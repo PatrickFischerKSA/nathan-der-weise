@@ -1,92 +1,89 @@
-// Stichwortgruppen und Leitfragen zu den Kerngedanken der Musterantworten.
-const leitfragen = `
-I.1|ruckkehr heimkehr reise zuruck heimkomm heimgekehr wiederkomm|Woher kommt Nathan gerade?|brand verbrann feuer umkam gefahr verlust erschrick erschrock|Bei welcher Nachricht verändert sich Nathans Ton?
-I.2|kaufmann handler handel geschaft schulden kaufleut|Womit verdient Nathan sein Geld?|vater tochter recha schach familie|Welche privaten Bindungen lernen wir kennen?
-I.3|christ erzieh gesellsch pfleg|Welche Stellung hat Daja bei Recha?|mann gatt schweiz palastina kreuzzug friedrich|Wie kam Daja nach Jerusalem?
-I.4|gefang verschont begnad gerettet schenk|Was widerfährt dem Ritter im Unterschied zu den anderen?|bruder ahnlich assad erinner|Warum macht Saladin eine Ausnahme?
-I.5|gewissen recht christ jud schuld|Warum belastet Rechas Erziehung Daja?|schwarm engel wund fromm phantas|Worin unterscheiden sich ihre Urteile über Rechas Vorstellung?
-I.6|engel himml gottlich|Wie deutet Daja den Retter?|mensch mantel ritter begnad tatig handel|Wie erklärt Nathan dieselbe Beobachtung und was folgt daraus?
-I.7|fantas phantas engel schwarm glaub fromm wunder|Was zeigt Rechas Vorstellung vom Retter?|sorg mitgefuhl einfuhl angst furcht zittern|Wie reagiert Recha auf die mögliche Not eines anderen?
-I.8|verschwind verschwand ablehn weist wies spott palmen ausbleib|Wie verhält sich der Ritter nach der Rettung?|krank fieber hilflos leid notlage|Welche Möglichkeit spielt Nathan durch und warum?
-I.9|such hol bring besuch einlad begegn treff|Was plant Nathan konkret?|dank engel wahn wahrheit recha schwarm|Was soll die Begegnung bewirken?
-I.10|arm besitz geld schatz bettel kasse|Warum wirkt die Wahl des Schatzmeisters paradox?|kredit geldgeber darlehen freund leih borg|Wie verändert das Amt die Erwartungen an Nathan?
-I.11|vorschi vorschu leih kredit borg geld kasse|Was soll Nathan bei leerer Kasse tun?|zins ehren amt finanz|Welchen Anreiz bietet Al-Hafi und was erhofft er sich?
-I.12|freund privat derwisch personlich|Wem bietet Nathan Hilfe an?|amt schatz defterdar hof kredit staat|Welche Grenze setzt Nathan dem Amtsträger?
-I.13|ganges indien schach barfuss|Wohin möchte Al-Hafi zurückkehren?|bett arm belast druck hilf bedurftig grosszug|Warum schien ihm das Amt sinnvoll und woran scheitert das Ideal?
-I.14|einlad besuch komm haus ablehn|Was erwartet Daja von einer Einladung?|jud vorurteil herkunft religi|Worauf gründet sie diese Erwartung?
-I.15|bett aushorch absicht gesprach argwohn misstrau frag|Wie verändert sich der erste Eindruck des Ritters?|milz schwermut melanchol geblut|Wie kontert der Ritter die Warnung vor den Datteln?
-I.16|erkund auftrag gewinn pruf dienst ausfrag spion|Was soll der Bruder über den Ritter herausfinden?|distanz abstand gehors gehorch wiederhol verantwort|Woran hört man seine Haltung zum Auftraggeber?
-I.17|philipp konig|Wer soll die Nachricht erhalten?|feldzug waffenstill spion militar trupp krieg|Wozu braucht der Empfänger die Informationen?
-I.18|ehre kampf schwert spion gefang|Welche Art zu kämpfen entspricht dem Ritter?|dank rett leben schuld begnad|Was schuldet er Saladin persönlich?
-I.19|dank rett leben verpflicht|Welche persönliche Pflicht spricht gegen den Anschlag?|feind gott christ eigennutz bruder|Wie versucht der Patriarch diese Pflicht zu entkräften?
-I.20|jud vorurteil abwert pauschal antisemit|Wie urteilt der Ritter über Nathan, bevor er ihn kennt?|reich weis geld dank|An welcher spöttischen Bemerkung zeigt sich das?
-I.21|schweiz ertrank ertrunk friedrich gatt witwe|Was wird aus Dajas Mann?|deutsch baren herkunft abstamm|Was verrät Dajas letzte Anrede über den Ritter?
-I.22|spontan dank besuch pflicht selbstverstand|Welche Anerkennung erwartet der Ritter?|brenn brand feuer nachfrag erkund droh|Wie passt seine Drohung zu seinem tatsächlichen Handeln?
-II.1|richard melek doppelhoch heirat ehen|Welche zwei Paare hat Saladin im Sinn?|acca mitgift ubertritt christ konver|Welche religiösen und territorialen Hindernisse gibt es?
-II.2|stolz mensch grupp zugehor|Was stellen die Christen laut Sittah an erste Stelle?|christus ubertritt bekehr schopfer wahrheit ehe|Wie zeigt sich der theologische Konflikt an der Heirat?
-II.3|tempel orden ritter|Wem genau gibt Saladin die Schuld?|acca land mitgift vorteil waffenruh|Welches politische Interesse erkennt er?
-II.4|schach gewinn kasse verzicht|Was geschieht mit Sittahs Gewinnen?|hof bezahl finanz ausgab mitteln aufwand|Was leistet sie zusätzlich aus eigenem Vermögen?
-II.5|reich vermog weis klug|Welche beiden Eigenschaften begründen Nathans Ruf?|grosszug freigeb geb spend hilf vorurteil tugend|Was schätzt Sittah am Umgang mit seinem Reichtum?
-II.6|arm spend geb mild wohltat bedurft|Wem hilft Nathan und welche Rolle spielt die Religion dabei?|leih kredit geset borg klische verweiger|Wie erklärt Al-Hafi die Ablehnung eines Darlehens?
-II.7|klug edel vorurteil offen tugend kaufmann|Was bewundert Sittah an Nathan?|schutz schon bewahr furcht angst auszehr aufzehr|Warum hält sich Al-Hafi mit Lob zurück?
-II.8|verleg schroff schwierig abweis angst unsicher|Welche Schwierigkeit erwartet Nathan?|gut gutig blick gang trotz gefall|Was gefällt ihm dennoch am Ritter?
-II.9|pflicht orden lebensmud lastig leben|Welche zwei Beweggründe nennt der Ritter?|bescheiden bewunder grosse abscheu lob|Wie deutet Nathan die abwertende Bemerkung?
-II.10|distanz zuruckhalt fernbleib meid besuch abstand|Welches Verhalten erklärt Nathan?|ruf ehre schutz schon ausnutz rucksicht|Wen könnte der Ritter dadurch geschützt haben?
-II.11|orden regel pflicht ritter|Womit begründet der Ritter seine Hilfe?|mensch land uberall allgemein|Wie erweitert Nathan den Geltungsbereich?
-II.12|erwahl stolz uberheb auserwahl|Was kritisiert der Ritter und wem wirft er es noch vor?|freund mensch volk|Wie verwandelt Nathan den Vorwurf in ein Angebot?
-II.13|freund anerkenn vorurteil vertrau|Was hat sich im Verhältnis zu Nathan verändert?|verlang brenn liebe besuch seh treff leidenschaft|Woran lässt sich die neue Haltung zu Recha ablesen?
-II.14|ruf horensag glaub bekannt bewunder|Worauf beruht Nathans erstes Urteil?|dank dienst begnad rett leben|Warum fühlt er sich dem Sultan nun verpflichtet?
-II.15|stauff curd oheim onkel vater|Bei welchen Angaben stockt der Ritter?|wolf filnek verdacht erinner ahnlich|Woran erinnert sich Nathan daraufhin?
-II.16|schach verschwender berat rat unbelehr hor|Was zeigt das Beispiel mit der Schachpartie?|bett borg leih wucher kredit|Warum belastet ihn die Geldbeschaffung?
-II.17|freiheit frei ausred aufschub uberleg sklav|Warum hält Al-Hafi Aufschub für gefährlich?|burg rechnung wart konig bewunder|Wie reagiert Nathan zunächst und beim Abschied?
-III.1|himmel gott vorsehung werkzeug gottlich|Welche höhere Aufgabe weist Daja dem Ritter zu?|europa christ heimat heirat ehe|Wohin soll er Recha führen?
-III.2|vorurteil jud abweis veracht|Was steht einer Begegnung zunächst im Weg?|mensch freund anerkenn respekt|Wann sprechen die beiden einander als Einzelne an?
-III.3|darlehen geld kredit borg nachfolg schatz|Was glaubt Al-Hafi über den Auftrag des Sultans?|schutz geiz verweig unwillig mild leih|Wie stellt er Nathan am Hof dar und warum?
-III.4|heirat ehe europa heimat|Welche Zukunft wünscht Daja für Recha und sich selbst?|verrat verriet taufe getauft christ geheimnis herkunft|Welche Information gibt sie dafür preis?
-III.5|ring kopie beweis unterscheid uberliefer vertrau|Warum lässt sich der Wahrheitsanspruch nicht entscheiden?|liebe gute tat handel vertrag sanftmut wohltun toleranz|Welche praktische Aufgabe stellt der Richter?
-Ring.1|jesus wurzel jud geschicht ursprung|Welche gemeinsame Herkunft könnte der Bruder betonen?|kind liebe unterscheid trenn|Womit könnte er seine Kritik am Bild der Ringe begründen?
-Ring.2|macht interesse land geld acca|Welche politischen Hindernisse kennt Sittah?|gut liebe fried wettstreit vorsatz|Was kann der Rat des Richters daran ändern?
-Ring.3|vorfahr tradition uberliefer vertrau treue|Warum hält diese einzelne Stimme am eigenen Glauben fest?|falsch richter uberlegen herrsch beweis|Welcher Aussage des Richters könnte sie widersprechen?
-Ring.4|urteil richter macht grenze|Was erkennt Saladin über sein eigenes Richteramt?|freund frei glaub toleranz|Wie könnte er den Rat selbst vorleben?
-Ring.5|rett brand feuer recha hilfe|Welche eigene Erfahrung könnte der Ritter anführen?|tat handel vorurteil jud wort|Was lehrt ihn die Parabel über sein Verhalten?
-Ring.6|fried liebe gut tat vertrag vertrau|Welches Prinzip lässt sich auf heutige Konflikte übertragen?|heute projekt gemein beispiel zusammen geflucht|Wie könnte eine konkrete Umsetzung aussehen?
-IV.1|daja christ herkunft enthull pflege|Welche Nachricht hat die Lage verändert?|rat urteil partei entscheid unsicher|Warum sucht der Ritter gerade jetzt fremden Rat?
-IV.2|anschlag saladin geld ehre auftrag|Was glaubt der Bruder über den Sinneswandel?|prunk pracht dick freundlich amt schlicht|Was fällt dem Ritter beim Auftritt des Patriarchen auf?
-IV.3|gehorch gehors rat autoritat|Welche Bedingung stellt der Patriarch seinem Rat voran?|getauft jud christ erzieh kind|Wie formuliert der Ritter den Fall, ohne Nathan zu nennen?
-IV.4|name wirklich tatsach real verfolgen|Welche Information will der Patriarch zuerst?|scheiterhauf verbrenn verbrann tod recht abfall|Welche Strafe fordert er und wie rechtfertigt er sie?
-IV.5|sterb gestorb rett vernunft glaube|Mit welchen Einwänden versucht der Ritter das Kind zu verteidigen?|name problem blut grausam abschreck|Wie entzieht sich der Ritter am Schluss?
-IV.6|assad ahnlich bruder erinn|Was bewegt Saladin bei der Begegnung?|freund vertrau warn versohn schutz|Wie bewährt sich die Nähe im Streit um Nathan?
-IV.7|zoger krankung heirat zuruckweis ablehn werbung|Weshalb fühlt der Ritter sich persönlich verletzt?|daja christ vorurteil jud verdacht|Welche Verdächtigung macht er daraus?
-IV.8|assad vaterschaft mutter ahnlich|Auf welche mögliche Verbindung deutet das Bildnis?|recht retter rett pflege gewalt zwang|Wessen Ansprüche an Recha wägt Saladin ab?
-IV.9|braut kleid stoff heirat ehe|Welchen Anlass nutzt Daja für ihren Vorschlag?|geduld wart tage verwand aufschub|Was erbittet Nathan und warum?
-IV.10|reitknecht einsiedler eremit flucht|Woher kennt der Bruder Nathan?|filnek mutter eltern kind vater|Welche Familiengeschichte könnte Nathan gefährden?
-IV.11|reitknecht uberbring beteilig anvertraut|Welche eigene Beteiligung legt der Bruder offen?|schad unheil schlimm liebe gewissen|Welchen Grundsatz nennt er für sein Handeln?
-IV.12|gath sohn familie ermord frau|Was ist Nathan kurz vor der Begegnung widerfahren?|darun kind annahm aufnahm vernunft|Wie reagiert Nathan, als ihm das Kind gebracht wird?
-IV.13|christ morder ermord hass vergelt feind|Welches Unrecht hat Nathan erlebt?|liebe kind vergeb nachsten annahm aufnahm|Was ist aus Sicht des Bruders vorbildlich an seiner Antwort darauf?
-IV.14|gewissen mitgefuhl schutz wurzel jesus|Was schätzt Nathan an der Haltung des Bruders?|anerkenn lob erwider ideal gegenseit|Was bedeutet die Umkehrung des Kompliments?
-IV.15|angehor verwand recht familie blut|Unter welcher Bedingung würde Nathan Recha gehen lassen?|stauff brevier buch conrad|Welche Spur möchte Nathan überprüfen?
-IV.16|patriarch kirche verfolg zugriff|Wen vermutet Nathan zuerst hinter der Einladung?|muslim muselmann heirat ehe ritter|Welche andere Gefahr sieht Daja?
-V.1|eifer partei vorurteil verdacht christ|Welchen eigenen Vorbehalt entdeckt der Ritter?|erzieh vater eigenschaft pragung|Wem verdankt Recha, was er an ihr liebt?
-V.2|patriarch verrat nachforsch gefahr verfolg|Welche Folgen seines Gesprächs fürchtet er?|leidenschaft funke feuer brenn schuld|Mit welchem Bild beurteilt er sein Verhalten?
-V.3|gebet brevier erbe|Um welche Art von Buch handelt es sich?|handschrift eintrag angehor familie arabisch|Wie dient es als Nachweis der Herkunft?
-V.4|verdacht gesprach auslos patriarch|Worauf stützt sich der Verdacht des Bruders?|freund edel offen verteidig|Wie beschreibt Nathan den Verdächtigen?
-V.5|spion spurhund werkzeug stober naiv einfalt|Welche Funktion schreibt der Ritter dem Bruder zu?|fromm gewissen unrecht vertrau burg|Warum vertraut Nathan ihm trotzdem?
-V.6|allgemein name anonym fall genannt|Welche Einschränkung macht der Ritter bei seinem Geständnis?|heirat ehe frau kloster rett|Welche Lösung schlägt er im eigenen Interesse vor?
-V.7|pflege christ rechenschaft entschuldig|Was gibt Nathan zu und wem schuldet er eine Erklärung?|bruder angehor verwand spat|An wen verweist er den Bewerber?
-V.8|zwang spiel gewohnheit unkraut christ|Welche Entwicklung befürchtet der Ritter bei den Verwandten?|eifersucht urteil frei bestimm einfluss drang|Inwiefern beeinflusst sein eigener Wunsch diese Sorge?
-V.9|bescheiden direkt schlagfertig naturlich les|Wie antwortet Recha auf Sittahs Lob?|angst vater verlust hilfe trane wein|Wann verändert sich der Ton des Gesprächs?
-V.10|gesprach mund mundlich erinner erfahr|Wie hat Recha ihr Wissen erworben?|buch sittah vater urteil|An welchem eigenen Urteil zeigt sich Nathans Einfluss?
-V.11|mutter pfleg liebe fursorge|Wofür ist Recha Daja dankbar?|qual taufe getauft vater enthull herkunft|Wie wird dieselbe Fürsorge zur Belastung?
-V.12|vater lassen bleib verlier trenn|Worum bittet sie für sich und Nathan?|blut abstamm daja herkunft|Was veranlasst sie zu dieser Bitte?
-V.13|blut verdien vater dritt|Welche Bedeutung gibt Saladin der Abstammung?|partner heirat tempel gefahrt leben mann|Auf wen lenkt er das Gespräch danach?
-V.14|geschwister schwester bruder leu blanda|Welche Verbindung besteht zwischen den jungen Leuten?|assad wolf stauff eltern onkel|Wie hängen die beiden Familien zusammen?
-V.15|onkel oheim ohm mutter|Wer ist Curd für den Ritter?|erzieh erzog deutschland ziehvater adoption angenommen|Wie gelangte der Junge in dessen Obhut?
-V.16|assad bruder|Unter welchem anderen Namen kennen wir Wolf?|persisch schrift buch erkenn|Woran erkennt Saladin ihn?
-V.17|geburt christ taufe taufname|Welchen Status hat der Name Blanda?|buch filnek familie vater aufzeichn|Woher stammt die Zuordnung zu dieser Familie?
-V.18|assad bruder|Über wen verläuft die Verwandtschaft?|neffe nichte onkel oheim|Wie lauten die genauen Verwandtschaftsbezeichnungen?
-V.19|tochter recha verlier behalt bleibt|Was bleibt trotz der Enthüllung bestehen?|sohn kind freiwill will familie|Welche neue Bindung bietet Nathan unter welcher Bedingung an?
-`.trim().split('\n').map(line=>line.split('|'))
-const feedbackRaster=Object.fromEntries(leitfragen.map(([id,a,p,b,q])=>[id,[[a.split(' '),p],[b.split(' '),q]]]))
+// Leitfragen zu den beiden Vergleichsaspekten je Aufgabe.
+const leitfragen={"I.1": ["Woher kommt Nathan gerade?", "Bei welcher Nachricht verändert sich Nathans Ton?"],
+"I.2": ["Womit verdient Nathan sein Geld?", "Welche privaten Bindungen lernen wir kennen?"],
+"I.3": ["Welche Stellung hat Daja bei Recha?", "Wie kam Daja nach Jerusalem?"],
+"I.4": ["Was widerfährt dem Ritter im Unterschied zu den anderen?", "Warum macht Saladin eine Ausnahme?"],
+"I.5": ["Warum belastet Rechas Erziehung Daja?", "Worin unterscheiden sich ihre Urteile über Rechas Vorstellung?"],
+"I.6": ["Wie deutet Daja den Retter?", "Wie erklärt Nathan dieselbe Beobachtung und was folgt daraus?"],
+"I.7": ["Was zeigt Rechas Vorstellung vom Retter?", "Wie reagiert Recha auf die mögliche Not eines anderen?"],
+"I.8": ["Wie verhält sich der Ritter nach der Rettung?", "Welche Möglichkeit spielt Nathan durch und warum?"],
+"I.9": ["Was plant Nathan konkret?", "Was soll die Begegnung bewirken?"],
+"I.10": ["Warum wirkt die Wahl des Schatzmeisters paradox?", "Wie verändert das Amt die Erwartungen an Nathan?"],
+"I.11": ["Was soll Nathan bei leerer Kasse tun?", "Welchen Anreiz bietet Al-Hafi und was erhofft er sich?"],
+"I.12": ["Wem bietet Nathan Hilfe an?", "Welche Grenze setzt Nathan dem Amtsträger?"],
+"I.13": ["Wohin möchte Al-Hafi zurückkehren?", "Warum schien ihm das Amt sinnvoll und woran scheitert das Ideal?"],
+"I.14": ["Was erwartet Daja von einer Einladung?", "Worauf gründet sie diese Erwartung?"],
+"I.15": ["Wie verändert sich der erste Eindruck des Ritters?", "Wie kontert der Ritter die Warnung vor den Datteln?"],
+"I.16": ["Was soll der Bruder über den Ritter herausfinden?", "Woran hört man seine Haltung zum Auftraggeber?"],
+"I.17": ["Wer soll die Nachricht erhalten?", "Wozu braucht der Empfänger die Informationen?"],
+"I.18": ["Welche Art zu kämpfen entspricht dem Ritter?", "Was schuldet er Saladin persönlich?"],
+"I.19": ["Welche persönliche Pflicht spricht gegen den Anschlag?", "Wie versucht der Patriarch diese Pflicht zu entkräften?"],
+"I.20": ["Wie urteilt der Ritter über Nathan, bevor er ihn kennt?", "An welcher spöttischen Bemerkung zeigt sich das?"],
+"I.21": ["Was wird aus Dajas Mann?", "Was verrät Dajas letzte Anrede über den Ritter?"],
+"I.22": ["Welche Anerkennung erwartet der Ritter?", "Wie passt seine Drohung zu seinem tatsächlichen Handeln?"],
+"II.1": ["Welche zwei Paare hat Saladin im Sinn?", "Welche religiösen und territorialen Hindernisse gibt es?"],
+"II.2": ["Was stellen die Christen laut Sittah an erste Stelle?", "Wie zeigt sich der theologische Konflikt an der Heirat?"],
+"II.3": ["Wem genau gibt Saladin die Schuld?", "Welches politische Interesse erkennt er?"],
+"II.4": ["Was geschieht mit Sittahs Gewinnen?", "Was leistet sie zusätzlich aus eigenem Vermögen?"],
+"II.5": ["Welche beiden Eigenschaften begründen Nathans Ruf?", "Was schätzt Sittah am Umgang mit seinem Reichtum?"],
+"II.6": ["Wem hilft Nathan und welche Rolle spielt die Religion dabei?", "Wie erklärt Al-Hafi die Ablehnung eines Darlehens?"],
+"II.7": ["Was bewundert Sittah an Nathan?", "Warum hält sich Al-Hafi mit Lob zurück?"],
+"II.8": ["Welche Schwierigkeit erwartet Nathan?", "Was gefällt ihm dennoch am Ritter?"],
+"II.9": ["Welche zwei Beweggründe nennt der Ritter?", "Wie deutet Nathan die abwertende Bemerkung?"],
+"II.10": ["Welches Verhalten erklärt Nathan?", "Wen könnte der Ritter dadurch geschützt haben?"],
+"II.11": ["Womit begründet der Ritter seine Hilfe?", "Wie erweitert Nathan den Geltungsbereich?"],
+"II.12": ["Was kritisiert der Ritter und wem wirft er es noch vor?", "Wie verwandelt Nathan den Vorwurf in ein Angebot?"],
+"II.13": ["Was hat sich im Verhältnis zu Nathan verändert?", "Woran lässt sich die neue Haltung zu Recha ablesen?"],
+"II.14": ["Worauf beruht Nathans erstes Urteil?", "Warum fühlt er sich dem Sultan nun verpflichtet?"],
+"II.15": ["Bei welchen Angaben stockt der Ritter?", "Woran erinnert sich Nathan daraufhin?"],
+"II.16": ["Was zeigt das Beispiel mit der Schachpartie?", "Warum belastet ihn die Geldbeschaffung?"],
+"II.17": ["Warum hält Al-Hafi Aufschub für gefährlich?", "Wie reagiert Nathan zunächst und beim Abschied?"],
+"III.1": ["Welche höhere Aufgabe weist Daja dem Ritter zu?", "Wohin soll er Recha führen?"],
+"III.2": ["Was steht einer Begegnung zunächst im Weg?", "Wann sprechen die beiden einander als Einzelne an?"],
+"III.3": ["Was glaubt Al-Hafi über den Auftrag des Sultans?", "Wie stellt er Nathan am Hof dar und warum?"],
+"III.4": ["Welche Zukunft wünscht Daja für Recha und sich selbst?", "Welche Information gibt sie dafür preis?"],
+"III.5": ["Warum lässt sich der Wahrheitsanspruch nicht entscheiden?", "Welche praktische Aufgabe stellt der Richter?"],
+"Ring.1": ["Welche gemeinsame Herkunft könnte der Bruder betonen?", "Womit könnte er seine Kritik am Bild der Ringe begründen?"],
+"Ring.2": ["Welche politischen Hindernisse kennt Sittah?", "Was kann der Rat des Richters daran ändern?"],
+"Ring.3": ["Warum hält diese einzelne Stimme am eigenen Glauben fest?", "Welcher Aussage des Richters könnte sie widersprechen?"],
+"Ring.4": ["Was erkennt Saladin über sein eigenes Richteramt?", "Wie könnte er den Rat selbst vorleben?"],
+"Ring.5": ["Welche eigene Erfahrung könnte der Ritter anführen?", "Was lehrt ihn die Parabel über sein Verhalten?"],
+"Ring.6": ["Welches Prinzip lässt sich auf heutige Konflikte übertragen?", "Wie könnte eine konkrete Umsetzung aussehen?"],
+"IV.1": ["Welche Nachricht hat die Lage verändert?", "Warum sucht der Ritter gerade jetzt fremden Rat?"],
+"IV.2": ["Was glaubt der Bruder über den Sinneswandel?", "Was fällt dem Ritter beim Auftritt des Patriarchen auf?"],
+"IV.3": ["Welche Bedingung stellt der Patriarch seinem Rat voran?", "Wie formuliert der Ritter den Fall, ohne Nathan zu nennen?"],
+"IV.4": ["Welche Information will der Patriarch zuerst?", "Welche Strafe fordert er und wie rechtfertigt er sie?"],
+"IV.5": ["Mit welchen Einwänden versucht der Ritter das Kind zu verteidigen?", "Wie entzieht sich der Ritter am Schluss?"],
+"IV.6": ["Was bewegt Saladin bei der Begegnung?", "Wie bewährt sich die Nähe im Streit um Nathan?"],
+"IV.7": ["Weshalb fühlt der Ritter sich persönlich verletzt?", "Welche Verdächtigung macht er daraus?"],
+"IV.8": ["Auf welche mögliche Verbindung deutet das Bildnis?", "Wessen Ansprüche an Recha wägt Saladin ab?"],
+"IV.9": ["Welchen Anlass nutzt Daja für ihren Vorschlag?", "Was erbittet Nathan und warum?"],
+"IV.10": ["Woher kennt der Bruder Nathan?", "Welche Familiengeschichte könnte Nathan gefährden?"],
+"IV.11": ["Welche eigene Beteiligung legt der Bruder offen?", "Welchen Grundsatz nennt er für sein Handeln?"],
+"IV.12": ["Was ist Nathan kurz vor der Begegnung widerfahren?", "Wie reagiert Nathan, als ihm das Kind gebracht wird?"],
+"IV.13": ["Welches Unrecht hat Nathan erlebt?", "Was ist aus Sicht des Bruders vorbildlich an seiner Antwort darauf?"],
+"IV.14": ["Was schätzt Nathan an der Haltung des Bruders?", "Was bedeutet die Umkehrung des Kompliments?"],
+"IV.15": ["Unter welcher Bedingung würde Nathan Recha gehen lassen?", "Welche Spur möchte Nathan überprüfen?"],
+"IV.16": ["Wen vermutet Nathan zuerst hinter der Einladung?", "Welche andere Gefahr sieht Daja?"],
+"V.1": ["Welchen eigenen Vorbehalt entdeckt der Ritter?", "Wem verdankt Recha, was er an ihr liebt?"],
+"V.2": ["Welche Folgen seines Gesprächs fürchtet er?", "Mit welchem Bild beurteilt er sein Verhalten?"],
+"V.3": ["Um welche Art von Buch handelt es sich?", "Wie dient es als Nachweis der Herkunft?"],
+"V.4": ["Worauf stützt sich der Verdacht des Bruders?", "Wie beschreibt Nathan den Verdächtigen?"],
+"V.5": ["Welche Funktion schreibt der Ritter dem Bruder zu?", "Warum vertraut Nathan ihm trotzdem?"],
+"V.6": ["Welche Einschränkung macht der Ritter bei seinem Geständnis?", "Welche Lösung schlägt er im eigenen Interesse vor?"],
+"V.7": ["Was gibt Nathan zu und wem schuldet er eine Erklärung?", "An wen verweist er den Bewerber?"],
+"V.8": ["Welche Entwicklung befürchtet der Ritter bei den Verwandten?", "Inwiefern beeinflusst sein eigener Wunsch diese Sorge?"],
+"V.9": ["Wie antwortet Recha auf Sittahs Lob?", "Wann verändert sich der Ton des Gesprächs?"],
+"V.10": ["Wie hat Recha ihr Wissen erworben?", "An welchem eigenen Urteil zeigt sich Nathans Einfluss?"],
+"V.11": ["Wofür ist Recha Daja dankbar?", "Wie wird dieselbe Fürsorge zur Belastung?"],
+"V.12": ["Worum bittet sie für sich und Nathan?", "Was veranlasst sie zu dieser Bitte?"],
+"V.13": ["Welche Bedeutung gibt Saladin der Abstammung?", "Auf wen lenkt er das Gespräch danach?"],
+"V.14": ["Welche Verbindung besteht zwischen den jungen Leuten?", "Wie hängen die beiden Familien zusammen?"],
+"V.15": ["Wer ist Curd für den Ritter?", "Wie gelangte der Junge in dessen Obhut?"],
+"V.16": ["Unter welchem anderen Namen kennen wir Wolf?", "Woran erkennt Saladin ihn?"],
+"V.17": ["Welchen Status hat der Name Blanda?", "Woher stammt die Zuordnung zu dieser Familie?"],
+"V.18": ["Über wen verläuft die Verwandtschaft?", "Wie lauten die genauen Verwandtschaftsbezeichnungen?"],
+"V.19": ["Was bleibt trotz der Enthüllung bestehen?", "Welche neue Bindung bietet Nathan unter welcher Bedingung an?"]}
 const feedbackVerse={"I.1": [[13, 13], [17, 18], [19, 20]],
 "I.2": [[5, 6], [9, 10], [20, 22], [371, 371]],
 "I.3": [[19, 20], [66, 69], [84, 87], [752, 756], [757, 761]],
@@ -173,29 +170,8 @@ const feedbackVerse={"I.1": [[13, 13], [17, 18], [19, 20]],
 "V.18": [[3829, 3832], [3835, 3839], [3844, 3844]],
 "V.19": [[3703, 3708], [3812, 3814], [3833, 3834]]}
 
-function feedbackWords(text){
- return text.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replaceAll('ß','ss').match(/[a-z]+/g)||[]
-}
-function feedbackFor(id,text){
- const refs=feedbackVerse[id]
- const own=text.replace(/«[^»]*»|„[^“]*“|"[^"]*"|»[^«]*«/g,' ')
- const words=feedbackWords(own.replace(/\(Akt [IVX]+,[^)]*\)/gi,'').replace(/\b(?:V\.|Verse?n?)\s*\d+(?:\s*[-–—]\s*\d+)?/gi,''))
- const messages=[]
- if(!text.trim())return ['Formulieren Sie zunächst Ihre Antwort in eigenen Worten.']
- const found=[],missing=[]
- for(const [terms,hint] of feedbackRaster[id]){
-  const word=words.find(w=>terms.some(t=>w.startsWith(t)))
-  if(word)found.push(word)
-  else missing.push(hint)
- }
- if(words.length<5)messages.push('Erklären Sie Ihren Gedanken in einem eigenen Satz. Ein Zitat allein genügt nicht.')
- if(words.length>=5&&found.length){
-  const original=own.match(/\p{L}+/gu)||[]
-  const hits=Array.from(new Set(found.map(w=>original.find(x=>feedbackWords(x)[0]===w)||w)))
-  messages.push('Diese Wörter greifen Themen der Aufgabe auf – '+hits.map(w=>'«'+w+'»').join(', ')+'.')
- }
- if(missing.length)messages.push(...missing)
- else messages.push(id.startsWith('Ring.')?'Prüfen Sie, ob Ihr Urteil aus der gewählten Rolle heraus verständlich ist.':'Zeigen Sie, wie Ihre Beobachtungen zusammenhängen. Welcher Ausdruck im Text stützt Ihre Deutung?')
+function belegHinweise(id,text){
+ const messages=[],refs=feedbackVerse[id]
  const citations=[...text.matchAll(/\b(?:V\.|Vers(?:e|en)?)\s*(\d+)(?:\s*[-–—]\s*(\d+))?/gi)]
  const invalid=[],other=[],matches=[]
  for(const [,a,b=a] of citations){
@@ -213,45 +189,182 @@ function feedbackFor(id,text){
  }
  return messages
 }
+// Das Sprachmodell läuft einmal pro Tab. Nur lokale Vektoren werden verglichen.
+let sprachWorker,vergleichsdaten,auftrag=0,geladen=false
+const laufend=new Map()
+function stoppen(){
+ sprachWorker?.terminate()
+ sprachWorker=vergleichsdaten=null
+ geladen=false
+ for(const job of laufend.values())job.reject(Error('Sprachmodell nicht verfügbar'))
+ laufend.clear()
+}
+function analysieren(texts,status){
+ if(!sprachWorker){
+  sprachWorker=new Worker('sprache/vergleich.js',{type:'module'})
+  sprachWorker.onerror=stoppen
+  sprachWorker.onmessage=({data})=>{
+   if(data.error)return stoppen()
+   if(data.progress){
+    for(const j of laufend.values())j.status('Sprachmodell wird vorbereitet · Teil '+data.progress+' von 3')
+    return
+   }
+   geladen=true
+   laufend.get(data.id)?.resolve(data.vectors)
+   laufend.delete(data.id)
+  }
+  vergleichsdaten=Promise.all(['ziele.json','sinn.bin'].map(async name=>{
+   const res=await fetch('sprache/'+name)
+   if(!res.ok)throw Error()
+   return name.endsWith('json')?res.json():new Int8Array(await res.arrayBuffer())
+  }))
+ }
+ const id=++auftrag
+ const analyse=new Promise((resolve,reject)=>{
+  const timeout=setTimeout(()=>{if(laufend.has(id))stoppen()},180000)
+  laufend.set(id,{status,resolve:v=>{clearTimeout(timeout);resolve(v)},reject:e=>{clearTimeout(timeout);reject(e)}})
+  sprachWorker.postMessage({id,texts})
+ })
+ return Promise.all([analyse,vergleichsdaten])
+}
+function eigeneSaetze(text){
+ const own=text.replace(/«[^»]*»|„[^“]*“|"[^"]*"|»[^«]*«|“[^”]*”/g,' ')
+  .replace(/\(Akt [IVX]+,[^)]*\)/gi,' ').replace(/\b(?:V\.|Vers(?:e|en)?)\s*\d+(?:\s*[-–—]\s*\d+)?/gi,' ')
+  .replace(/\(\s*\)/g,' ')
+ return own.split(/(?<=[.!?])\s+|[;\n]+/).flatMap(s=>s.match(/.{1,350}(?:\s+|$)|.{350}/g)||[])
+  .map(s=>s.trim()).filter(s=>(s.match(/\p{L}+/gu)||[]).length>=3)
+}
+function sinnvergleich(id,saetze,[vectors,[ziele,werte]]){
+ const {themes,wrong,q,negated}=ziele[id]
+ const kurz=s=>'«'+(s.length>145?s.slice(0,142)+'…':s)+'»'
+ const zeilen=vectors.map((v,i)=>{
+  function score(index){
+   let dot=0,norm=0
+   for(let n=0;n<384;n++){
+    const a=werte[index*384+n]
+    dot+=a*v[n]
+    norm+=a*a
+   }
+   return dot/Math.sqrt(norm)
+  }
+  const max=indices=>Math.max(-1,...indices.map(score))
+  const gut=themes.map(([,indices])=>max(indices))
+  const top=Math.max(...gut),gegen=max(wrong)
+  const frage=score(q)>.85&&score(q)>top+.04
+  const konflikt=!frage&&gegen>.55&&gegen>top+.035
+  // Hohe Ähnlichkeit kann auch bei umgekehrter Aussage entstehen.
+  const verneint=/\b(?:nicht|nie|niemals|niemand|kein(?:e|er|em|en|es)?|ohne|weder)\b/i.test(saetze[i])
+  const gleich=themes.flatMap(([,ix])=>ix).filter(n=>negated.includes(n)===verneint)
+  const unsicher=top>.6&&top<.97&&max(gleich)<top-.08
+  const nah=!frage&&((gegen>.55&&gegen>=top-.035)||unsicher)
+  return {satz:saetze[i],gut,top,frage,konflikt,nah}
+ })
+ const ergebnis=[]
+ const zweifel=zeilen.find(z=>z.konflikt)||zeilen.find(z=>z.nah)
+ if(zweifel)ergebnis.push([zweifel.konflikt?'Möglicher Widerspruch':'Genauer prüfen',kurz(zweifel.satz)+' '+(zweifel.konflikt?'Diese Aussage ähnelt einer Gegenposition stärker als der Musterdeutung.':'Eine mögliche Verneinung oder Rollenverwechslung erschwert den Vergleich.')+' Prüfen Sie am Text, wer was tut und ob die Aussage bejaht oder verneint wird.'])
+ if(zeilen.some(z=>z.frage))ergebnis.push(['Eigene Aussage ergänzen','Ein Teil Ihrer Antwort wiederholt die Frage. Formulieren Sie dazu eine These.'])
+ const belegt=new Set()
+ for(const [i,[titel]] of themes.entries()){
+  const best=zeilen.filter(z=>!z.frage&&!z.nah&&z.gut[i]>=.54&&z.gut[i]>=z.top-.13)
+    .sort((a,b)=>b.gut[i]-a.gut[i])[0]
+  if(!best){
+   ergebnis.push(['Noch offen · '+titel,leitfragen[id][i]])
+   continue
+  }
+  const stark=best.gut[i]>=.67
+  const begruendung=belegt.has(best)?'Derselbe Satz berührt auch diesen Aspekt. Erläutern Sie den Zusammenhang.':kurz(best.satz)
+  belegt.add(best)
+  ergebnis.push([(stark?'Inhaltliche Nähe':'Möglicher Ansatz')+' · '+titel,begruendung+(stark?'':' '+leitfragen[id][i])])
+ }
+ if(ergebnis.length===2&&ergebnis.every(([h])=>h.startsWith('Inhaltliche Nähe'))){
+  ergebnis.push(['Weiterdenken',id.startsWith('Ring.')?'Welche andere Figur würde Ihrem Urteil widersprechen? Begründen Sie Ihre Position mit der Ringparabel.':'Verbinden Sie beide Beobachtungen. An welcher Formulierung im Drama lässt sich Ihre Deutung zeigen?'])
+ }
+ if(saetze.length>vectors.length)ergebnis.push(['Lange Antwort','Für diesen Vergleich wurden die ersten '+vectors.length+' Abschnitte berücksichtigt.'])
+ return ergebnis
+}
 function attachFeedback(area,panel){
- const details=document.createElement('details'),summary=document.createElement('summary'),body=document.createElement('div')
+ const details=document.createElement('details'),summary=document.createElement('summary')
+ const body=document.createElement('div'),belege=document.createElement('div')
  details.className='feedback'
  summary.textContent='Sofortfeedback'
  summary.setAttribute('aria-label','Sofortfeedback · '+tag(area.id))
  body.setAttribute('aria-live','polite')
  const note=document.createElement('div')
  note.className='hint'
- note.textContent='Lokale Stichwort- und Versprüfung anhand der Musterantwort. Sie bewertet weder die Richtigkeit noch den Wortlaut von Zitaten.'
- details.append(summary,body,note)
+ note.textContent='Der Bedeutungsvergleich läuft auf diesem Gerät. Er kann Rollen, Verneinungen und eigene Deutungen missverstehen. Die Hinweise sind keine Note.'
+ details.append(summary,body,belege,note)
  panel.append(details)
- let timer,manual=false
- function refresh(){
-  body.replaceChildren(...feedbackFor(area.id,area.value).map(text=>{
+ let timer,manual=false,revision=0
+ function hinweis(titel,text){
+  const p=document.createElement('p'),b=document.createElement('b')
+  b.textContent=titel
+  p.append(b,text)
+  body.append(p)
+ }
+ async function refresh(){
+  const nr=++revision,id=area.id,text=area.value
+  const aktuell=()=>nr===revision&&area.isConnected
+  body.replaceChildren()
+  belege.replaceChildren()
+  if(!text.trim()){
+   body.textContent='Formulieren Sie zunächst Ihre Antwort in eigenen Worten.'
+   return
+  }
+  for(const msg of belegHinweise(id,text)){
    const p=document.createElement('p')
-   p.textContent=text
-   if(text.startsWith('Zum Nachlesen')){
-    const [first,last]=feedbackVerse[area.id][0]
-    const k=keys.find(key=>versnummern[key].includes(first)&&versnummern[key].includes(last))
+   p.textContent=msg
+   if(msg.startsWith('Zum Nachlesen')){
+    const [a,b]=feedbackVerse[id][0],k=keys.find(key=>versnummern[key].includes(a)&&versnummern[key].includes(b))
     if(k){
      const link=document.createElement('a')
-     link.href='index.html?verse='+first+'-'+last+'#'+k
+     link.href='index.html?verse='+a+'-'+b+'#'+k
      link.target='_blank'
      link.rel='noopener'
-     link.textContent=roman[k[0]]+','+k.slice(2)+' · V. '+first+(first===last?'':'–'+last)+' ↗'
+     link.textContent=roman[k[0]]+','+k.slice(2)+' · V. '+a+(a===b?'':'–'+b)+' ↗'
      p.replaceChildren('Zum Nachlesen und Belegen · ',link)
     }
    }
-   return p
-  }))
+   belege.append(p)
+  }
+  const saetze=eigeneSaetze(text)
+  if(!saetze.length){
+   hinweis('Eigene Erklärung ergänzen','Schreiben Sie mindestens einen eigenen Satz. Übernommene Zitate werden getrennt betrachtet.')
+   return
+  }
+  function status(t){if(aktuell())body.textContent=t}
+  try{
+   status(geladen?'Aussagen werden verglichen …':'Lokales Sprachmodell wird geladen. Beim ersten Mal ca. 145 MB …')
+   const daten=await analysieren(saetze.slice(0,20),status)
+   if(!aktuell())return
+   const tipps=sinnvergleich(id,saetze,daten)
+   body.replaceChildren()
+   for(const t of tipps)hinweis(...t)
+  }catch{
+   if(!aktuell())return
+   stoppen()
+   body.replaceChildren()
+   hinweis('Inhaltsvergleich nicht verfügbar','Öffnen Sie die Lernumgebung über GitHub Pages und prüfen Sie die Verbindung. Bis dahin helfen diese Leitfragen zur Selbstkontrolle.')
+   for(const frage of leitfragen[id])hinweis('',frage)
+   const retry=document.createElement('button')
+   retry.textContent='Erneut versuchen'
+   retry.onclick=refresh
+   body.append(retry)
+  }
  }
- summary.addEventListener('click',()=>{manual=true;refresh()})
+ details.addEventListener('toggle',()=>{if(details.open)refresh()})
+ summary.addEventListener('click',()=>{manual=true})
  area.addEventListener('input',()=>{
   clearTimeout(timer)
+  revision++
+  if(details.open){
+   body.textContent='Warte auf Schreibpause …'
+   belege.replaceChildren()
+  }
   timer=setTimeout(()=>{
    if(!area.isConnected)return
-   refresh()
-   if(!manual)details.open=!!area.value.trim()
-  },700)
+   if(!manual&&!area.value.trim())details.open=false
+   else if(details.open)refresh()
+   else if(!manual)details.open=true
+  },850)
  })
- refresh()
 }

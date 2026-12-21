@@ -74,6 +74,10 @@ Die Sortierung nach Auftritt folgt dem Lesetext. Bei der Sortierung nach Arbeits
 
 ## Sofortfeedback
 
-Zu jeder Arbeitsblattfrage und jeder Rollenaufgabe enthält `feedback.js` zwei Stichwortgruppen mit Leitfragen und die Versbereiche der Musterbelege. Nach einer kurzen Schreibpause öffnet sich der Hinweis unter der Antwort. Wer ihn zuklappt, kann ihn wieder von Hand öffnen. Die Auswertung läuft lokal und benötigt keinen Lehrpersonenzugang. Die Leitfragen und das Raster sind öffentlich.
+Nach einer kurzen Schreibpause vergleicht ein mehrsprachiges Satzmodell die eigenen Aussagen mit Sätzen aus der Musterantwort und sinngleichen Formulierungen. Die Rückmeldung zeigt für zwei Aspekte der jeweiligen Frage, welche eigenen Sätze ihnen nahekommen und wo eine weitere Erklärung helfen könnte. Bei den Sachfragen dienen auch Gegenbeispiele als Vergleich. Die Rollenreden lassen abweichende Standpunkte zu. Die Prüfung von Versbereichen läuft separat. Markierte Zitate gelten dabei nicht als eigene Begründung.
 
-Die Prüfung berücksichtigt eigene Formulierungen getrennt von markierten Zitaten und vergleicht Angaben wie «V. 120–124» mit den Belegen. Sie kann Synonyme übersehen, Verneinungen falsch deuten und alternative Belege nicht inhaltlich bewerten. Eine Übereinstimmung ist kein Nachweis für eine richtige Antwort.
+Das Modell läuft in einem Web Worker auf dem Gerät. Die Seite sendet keine Antworten an einen KI-Dienst. Über GitHub Pages werden beim ersten Vergleich rund 145 MB an Sprachdaten geladen. Der Browser speichert grosse Dateien nach Möglichkeit zwischen. Bei direktem Öffnen als lokale Datei oder einem Ladefehler stehen nur die Leitfragen und Vershinweise zur Verfügung. Bei langen Antworten sind die ersten 20 Satzabschnitte berücksichtigt.
+
+Die öffentlichen Vergleichsdaten unter `sprache/` enthalten numerische Satzvektoren, Themen und Zuordnungen. Die ausformulierten Lösungen werden für den Vergleich nicht geladen. Änderungen an den Musterantworten erfordern eine erneute Erzeugung der Vektoren und der Zuordnungen. Details zum Modell und zu den Lizenzen stehen in [sprache/README.md](sprache/README.md).
+
+Die Ähnlichkeit von Aussagen ist kein Wahrheitsbeweis. Insbesondere bei verneinten Sätzen, vertauschten Figuren, Ironie oder abweichenden Lesarten kann die Rückmeldung irren. Sie dient der Überarbeitung und ist keine Benotung.

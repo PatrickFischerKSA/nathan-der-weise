@@ -164,3 +164,5 @@ main.watching{width:min(1720px,96%)}
 .feedback p{margin:5px 0 9px}
 .feedback .hint{margin:10px 0 0;border-top:1px solid #bfd4c9;padding-top:8px;font-size:13px}
 .feedback a{color:#15584b;font-weight:650;text-underline-offset:3px}
+.feedback p b{display:block;font-size:14px;margin-bottom:2px}
+.feedback p+p{margin-top:12px}
