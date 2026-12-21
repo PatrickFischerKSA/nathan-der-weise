@@ -64,3 +64,11 @@ h3{font-size:24px;margin-top:24px}
 #cast{line-height:2}
 @media(max-width:680px){#people{margin:0;padding:7px}}
 @media print{body:has(#notes[open]) #entries div{break-after:avoid}#entries h3{break-after:avoid}#notes:not([open]){display:none!important}}
+#clips{display:flex;align-items:center;flex-wrap:wrap;gap:10px;margin:-10px 0 20px}
+#clips button:first-of-type{background:var(--ink);color:white;border-color:var(--ink)}
+#clips button:first-of-type:hover{background:#265c54}
+#clips span{width:100%;font-size:15px}
+#replay{margin-bottom:10px}
+#movie h2{font-size:26px}
+#movieInfo{font-size:14px}
+@media(max-width:680px){#clips{margin:0 0 14px}#clips button{width:100%}#movie{padding:14px}#movie button{padding:8px;font-size:14px}#movie h2{font-size:21px}}

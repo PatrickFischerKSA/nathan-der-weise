@@ -26,6 +26,7 @@ function render(){
  $('acts').innerHTML=roman.slice(1).map((r,i)=>'<a href="#'+(i+1)+'.1" '+(a==i+1?'aria-current="page"':'')+'>Akt '+r+'</a>').join('')
  $('scene').replaceChildren(...keys.filter(x=>x[0]===a).map(x=>new Option(x.slice(2)+'. Auftritt · '+werk[x].title,x)))
  $('scene').value=k
+ showClips(k)
  for(const [id,d] of [['prev',-1],['next',1]]){
   $(id).disabled=!keys[index+d]
   $(id).onclick=()=>location.hash=keys[index+d]
@@ -106,30 +107,99 @@ $('download').onclick=()=>{
 }
 const video=$('player')
 const movieUrl='https://github.com/PatrickFischerKSA/nathan-der-weise/releases/download/film-v1/Nathan.mp4'
+// Sekunden in der veröffentlichten Bühnenaufnahme. Null kennzeichnet gestrichene Szenen.
+const starts={
+ '1.1':116,'1.2':712,'1.3':1300,'1.4':1725,'1.5':1805,'1.6':2418,
+ '2.1':2673,'2.2':3048.65,'2.3':3512,'2.4':3637,'2.5':3736,
+ '2.6':4229,'2.7':4275,'2.8':4363,'2.9':4379,
+ '3.1':4786,'3.2':5169.8,'3.3':5600,'3.4':5769,'3.5':5961,
+ '3.6':6208,'3.7':6326,'3.8':7000,'3.9':7260,'3.10':7420,
+ '4.1':7850,'4.2':8033.6,'4.3':8557,'4.4':8655,'4.5':9108,
+ '4.6':9195,'4.7':9366,'4.8':10078,
+ '5.1':null,'5.2':null,'5.3':10188.44,'5.4':10320.8,'5.5':10331,
+ '5.6':10619,'5.7':10919,'5.8':11043
+}
+const clock=t=>new Date(t*1000).toISOString().slice(11,19)
+function showClips(k){
+ const box=$('clips')
+ box.replaceChildren()
+ function add(title,name,start,end){
+  const btn=document.createElement('button')
+  btn.textContent='▶  '+title+' · '+clock(start)
+  btn.onclick=()=>openMovie({name,start,end})
+  box.append(btn)
+ }
+ function note(message){
+  const hint=document.createElement('span')
+  hint.textContent=message
+  box.append(hint)
+ }
+ if(starts[k]===null){
+  note('Dieser Auftritt entfällt in der Inszenierung. Akt V beginnt im Film mit dem dritten Auftritt.')
+  add('Zu V,3',label('5.3')+' · '+werk['5.3'].title,starts['5.3'],starts['5.4'])
+  return
+ }
+ const end=keys.slice(keys.indexOf(k)+1).map(x=>starts[x]).find(t=>t!=null)??11596.28
+ if(k==='5.4') note('Nur Nathans Auftritt ist zu sehen. Das Gespräch mit dem Klosterbruder entfällt.')
+ add(k==='5.4'?'Nathans Auftritt':'Auftritt ansehen',label(k)+' · '+(k==='5.4'?'Nathans Auftritt':werk[k].title),starts[k],end)
+ if(k==='3.7') add('Zur Erzählung','III,7 · Die Ringparabel ab „Vor grauen Jahren“',6398,end)
+ if(k==='5.4') add('Brevier in IV,7','IV,7 · Der Klosterbruder erwähnt das Brevier',10016,starts['4.8'])
+}
+let clip=null,pending=null
+function setClip(selection){
+ clip=selection
+ $('movieTitle').textContent=clip?clip.name:'Film zur Lektüre'
+ $('movieInfo').textContent=clip?clock(clip.start)+' – '+clock(clip.end)+' · Automatische Pause am Ende der Szene':'3 Std. 15 Min. 37 Sek. · 15 Filmkapitel'
+ $('replay').hidden=!clip
+}
+function seekMovie(){
+ if(pending!==null && video.readyState>=1){
+  video.currentTime=pending
+  pending=null
+ }
+}
+function openMovie(selection){
+ setClip(selection)
+ if(!$('movie').open) $('movie').showModal()
+ pending=clip?.start??null
+ playMovie()
+}
 function playMovie(){
  $('filmError').hidden=true
  if(!video.src || video.error){
   $('chapters').disabled=true
   video.src=movieUrl
  }
+ seekMovie()
  video.play().catch(error=>{
   if(error.name!=='NotAllowedError' && error.name!=='AbortError') $('filmError').hidden=false
  })
 }
-$('film').onclick=()=>{
- $('movie').showModal()
- playMovie()
-}
-$('retry').onclick=playMovie
+$('film').onclick=()=>openMovie(null)
+$('retry').onclick=()=>openMovie(clip)
+$('again').onclick=()=>openMovie(clip)
+$('continueMovie').onclick=()=>openMovie(null)
+video.addEventListener('play',()=>{
+ if(clip && pending===null && video.currentTime>=clip.end) setClip(null)
+})
 video.onerror=()=>{$('filmError').hidden=false}
 $('movie').onclose=()=>{if(!document.pictureInPictureElement)video.pause()}
 const times=[0,115.2,1803.84,2671.68,3635.52,4784.64,5767.2,6997.88,7849.88,8556.44,9194.36,10188.44,10618.04,11596.28,11726.84]
 times.forEach((t,i)=>$('chapters').add(new Option('Kapitel '+(i+1)+' · '+new Date(t*1000).toISOString().slice(11,19),t)))
 video.onloadedmetadata=()=>{
+ seekMovie()
  $('chapters').disabled=Math.abs(video.duration-11736.88)>2
  $('pip').hidden=!document.pictureInPictureEnabled
 }
-$('chapters').onchange=e=>video.currentTime=+e.target.value
-video.ontimeupdate=()=>$('chapters').selectedIndex=times.findLastIndex(t=>t<=video.currentTime)
+$('chapters').onchange=e=>{
+ setClip(null)
+ pending=null
+ video.currentTime=+e.target.value
+ playMovie()
+}
+video.ontimeupdate=()=>{
+ $('chapters').selectedIndex=times.findLastIndex(t=>t<=video.currentTime)
+ if(clip && pending===null && !video.seeking && video.currentTime>=clip.end) video.pause()
+}
 $('pip').onclick=async()=>{await video.requestPictureInPicture();$('movie').close()}
 render()

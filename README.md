@@ -19,3 +19,11 @@ Antworten und freie Notizen liegen im lokalen Browserspeicher. Beim Wechsel des 
 ## Text und Dateien
 
 Gotthold Ephraim Lessing, [Nathan der Weise](https://projekt-gutenberg.org/authors/gotthold-ephraim-lessing/books/nathan-der-weise/), Personen und Aufzüge I–V nach Projekt Gutenberg. Szenenkurztitel und Querverweise wurden für die Lernumgebung ergänzt. Text und Fragen stehen in `werk.js`, Funktionen in `app.js`, Layout in `stil.css`. Die Illustration ist eine eigene SVG-Grafik.
+
+## Film zum Auftritt
+
+«Auftritt ansehen» springt zum Beginn der zugeordneten Sequenz und pausiert am Ende. «Film fortsetzen» hebt die Begrenzung auf. «Film» im Kopfbereich öffnet die fortlaufende Wiedergabe. Die Zeitmarken in `app.js` beziehen sich auf diese Inszenierung und enthalten teilweise den Bühneneintritt vor dem ersten gesprochenen Satz. Einzelne Verse sind gekürzt.
+
+- III,7 bietet einen zweiten Einstieg direkt bei Nathans Erzählung.
+- V,1 und V,2 entfallen. Der Link führt zum ersten gespielten Auftritt V,3.
+- V,4 zeigt nur den Übergang mit Nathan. Das Gespräch fehlt. Ein zweiter Link führt zur Erklärung des Breviers in IV,7.
