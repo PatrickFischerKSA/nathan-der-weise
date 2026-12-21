@@ -145,6 +145,7 @@ async function oeffneBuch(daten){
   if(buch.numPages!==55){buch.destroy();throw Error()}
   pdf?.destroy()
   pdf=buch
+  document.querySelectorAll("#questions textarea").forEach(el=>el.dispatchEvent(new Event("buchwechsel")))
   $('laden').textContent='PDF wechseln'
   document.body.classList.add('mitText')
   $('seitenleiste').hidden=$('blatt').hidden=false
@@ -294,30 +295,47 @@ function messiasFeedback(box,area,f,von){
  const body=add(details,'div')
  body.setAttribute('aria-live','polite')
  add(details,'p','Der automatische Vergleich ordnet Deutungen nur ungefähr ein. Auch eine andere Lesart kann mit einem Textbeleg überzeugen.','hint')
+ const auswahl=new Map()
  let timer,revision=0,lauf=-1
  async function pruefen(){
   if(lauf===revision)return
   const n=lauf=revision
   const text=area.value
-  const teile=[]
-  // Quellen beim Vergleich auslassen und die Positionen im Eingabefeld erhalten.
-  const eigen=text.replace(/(?:«[^»]*»\s*)?\((?:Akt [IV]+ · (?:(?:Predigtteil|Szene) \d+|Predigt)|Nathan Messias), S\. \d+(?:–\d+)?\)/g,m=>' '.repeat(m.length))
-  for(const m of eigen.matchAll(/[^.!?\n]+[.!?]*/gu)){
-   const satz=m[0].trim(),start=m.index+m[0].search(/\S/)
-   if(!satz||!/[\p{L}]/u.test(satz))continue
-   const end=start+satz.length
-   teile.push({start,end,satz,ranges:[[start,end]]})
+  const belege=erkenneBelege(text)
+  belege.ohneFilm=true
+  const teile=aussagen(text,belege)
+  for(const z of belege.zitate){
+   z.i=auswahl.get(z.start)??Math.max(0,teile.findLastIndex(t=>t.start<z.start))
+  }
+  const urteile=[],gefunden=new Set(),vektorenText=[]
+  const update=()=>{
+   feld.draw(teile,urteile,belege)
+   zeigeBelege(body,belege,teile,feld,auswahl,()=>{revision++;pruefen()})
   }
   const aktuell=()=>area.isConnected&&revision===n
   const status=t=>{if(aktuell())body.textContent=t}
-  if(!teile.length){status('Schreiben Sie zunächst eine eigene Antwort.');return}
+  let index
+  if(belege.zitate.length&&pdf){
+   status('Vergleiche den Wortlaut mit der PDF …')
+   if(!messiasIndex.has(pdf))messiasIndex.set(pdf,leseMessias(pdf))
+   try{index=await messiasIndex.get(pdf)}catch{if(aktuell())messiasIndex.delete(pdf)}
+   if(!aktuell())return
+  }
+  pruefeFundstellen(belege,index,von)
+  if(!teile.length){
+   status('Schreiben Sie zunächst eine eigene Antwort.')
+   for(const z of belege.zitate)pruefeBezug(z)
+   update()
+   return
+  }
   status(geladen?'Vergleiche Ihre Aussagen …':'Sprachmodell wird geladen. Beim ersten Mal ca. 145 MB …')
   try{
-   const urteile=[],gefunden=new Set()
+
    for(let i=0;i<teile.length;i+=12){
     const saetze=teile.slice(i,i+12).map(t=>t.satz.slice(0,420))
     const [vektoren,[indizes,werte]]=await analysieren(saetze,status,['messias.json','messias.bin'])
     if(!aktuell())return
+    vektorenText.push(...vektoren)
     vektoren.forEach((v,j)=>{
      const scores=[0,1,2,3].map(k=>{
       const offset=(indizes[f.id]+k)*v.length
@@ -344,26 +362,36 @@ function messiasFeedback(box,area,f,von){
      }})
     })
    }
+   const gefundenZitate=belege.zitate.filter(z=>z.seite)
+   for(let i=0;i<gefundenZitate.length;i+=12){
+    const gruppe=gefundenZitate.slice(i,i+12)
+    const [vektoren]=await analysieren(gruppe.map(z=>(z.figur?z.figur+' sagt „'+z.wort+'“':z.wort).slice(0,420)),status,['messias.json','messias.bin'])
+    if(!aktuell())return
+    gruppe.forEach((z,j)=>pruefeBezug(z,teile[z.i],urteile[z.i],vektorenText[z.i],vektoren[j],f))
+   }
    body.replaceChildren()
    add(body,'b',gefunden.size===2?'Beide Hauptgedanken erkannt':gefunden.size?'Ein Hauptgedanke erkannt':'Bezug zur Frage prüfen')
    add(body,'p',gefunden.size===2?'Verbinden Sie Ihre Beobachtungen zu einer begründeten Deutung.':f.h)
-   if(!/\bS\.\s*\d+/.test(text))add(body,'p','Ergänzen Sie die Seite Ihres Belegs. Die Schaltfläche „Quelle einfügen“ hilft dabei.')
+   if(!belege.zitate.length&&!belege.stellen.length)add(body,'p','Markieren Sie eine Stelle im Stück und übernehmen Sie sie mit Quellenangabe als Zitat.')
    urteile.forEach((u,i)=>{
     const b=add(body,'button',(i+1)+' · '+kategorie[u.art],'satzwahl '+u.art)
     add(b,'span',teile[i].satz)
     b.onclick=()=>feld.select(teile[i])
    })
    add(body,'p','Klick auf die Markierung oder Alt + Enter öffnet den Hinweis.','hint')
-   feld.draw(teile,urteile,{zitate:[],stellen:[]})
+   update()
   }catch{
    if(!aktuell())return
    stoppen()
-   body.textContent='Vergleich derzeit nicht verfügbar. '+f.h
+   body.textContent='Inhaltlicher Vergleich derzeit nicht verfügbar. '+f.h
+   update()
    add(body,'button','Erneut versuchen').onclick=()=>{lauf=-1;pruefen()}
   }
  }
  details.ontoggle=()=>{if(details.open)pruefen()}
+ area.addEventListener('buchwechsel',()=>{revision++;if(details.open)pruefen()})
  area.addEventListener('input',()=>{
+  auswahl.clear()
   revision++
   feld.clear()
   clearTimeout(timer)

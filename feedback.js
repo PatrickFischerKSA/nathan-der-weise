@@ -529,7 +529,7 @@ function markierfeld(area){
   draw(teile,urteile,befund){
    // Alle Bereiche verwenden dieselben Zeichenpositionen im unveränderten Eingabewert.
    const bereiche=[]
-   const zielFuer=stelle=>zitatZiel(stelle,teile,befund,area.value)
+   const zielFuer=stelle=>befund.ohneFilm?null:zitatZiel(stelle,teile,befund,area.value)
    for(const [i,z] of urteile.entries()){
     const ziel=z.inhalt?null:zielFuer(teile[i])
     for(const [start,end] of teile[i].ranges){
