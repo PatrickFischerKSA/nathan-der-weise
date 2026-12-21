@@ -425,7 +425,7 @@ function zeigeTipp(area,mark,zeile,tastatur=false){
  text.id='tippText'
  text.setAttribute('aria-live','polite')
  text.append(inhalt())
- tippFilmLinks(text,area,{start,end,typ})
+ tippFilmLinks(text,area,{start,end,typ,ziel:mark.info.ziel})
  const bearbeiten=document.createElement('button')
  bearbeiten.type='button'
  bearbeiten.textContent='Stelle markieren'
@@ -529,9 +529,11 @@ function markierfeld(area){
   draw(teile,urteile,befund){
    // Alle Bereiche verwenden dieselben Zeichenpositionen im unveränderten Eingabewert.
    const bereiche=[]
+   const zielFuer=stelle=>zitatZiel(stelle,teile,befund,area.value)
    for(const [i,z] of urteile.entries()){
+    const ziel=zielFuer(teile[i])
     for(const [start,end] of teile[i].ranges){
-     bereiche.push({start,end,art:z.art,typ:'aussage',inhalt:()=>{
+     bereiche.push({start,end,ziel,art:z.art,typ:'aussage',inhalt:()=>{
       const p=document.createElement('p'),b=document.createElement('b')
       b.textContent=kategorie[z.art]
       p.append(b,hinweisText(area.id,z),' ',versLink(area.id,z.thema))
@@ -539,8 +541,8 @@ function markierfeld(area){
      }})
     }
    }
-   for(const z of befund.zitate)bereiche.push({...z,typ:'zitat'})
-   for(const s of befund.stellen)bereiche.push({...s,typ:'quelle'})
+   for(const z of befund.zitate)bereiche.push({...z,ziel:zielFuer(z),typ:'zitat'})
+   for(const s of befund.stellen)bereiche.push({...s,ziel:zielFuer(s),typ:'quelle'})
    let cursor=0
    const fragment=document.createDocumentFragment()
    for(const info of bereiche.sort((a,b)=>a.start-b.start)){

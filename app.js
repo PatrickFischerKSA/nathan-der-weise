@@ -423,7 +423,17 @@ function tippAbspielen(area,seq,stelle){
  $('player').focus({preventScroll:true})
 }
 // Im Popup bleibt die Zielantwort fest mit der ursprünglichen Frage verbunden.
-function popupZitat(block,area,k,a,b){
+function zitatZiel(stelle,teile,befund,text){
+ // Die ganze Aussage kann durch einen eingeschobenen Beleg in mehrere
+ // farbige Bereiche geteilt sein. Alle führen zum selben Aussageende.
+ const beleg=befund.zitate.find(z=>z===stelle||z.stelle===stelle)??stelle
+ const direkt=teile.indexOf(stelle)
+ const index=direkt>=0?direkt:beleg.bezug??zuordnung(beleg,teile,text)
+ if(teile[index])return {pos:teile[index].end,nummer:index+1}
+ // Ohne eigene Aussage den vorhandenen Beleg samt Quelle zusammenlassen.
+ return {pos:Math.max(beleg.end,beleg.stelle?.end??0)}
+}
+function popupZitat(block,area,k,a,b,ziel){
  const auswahl=document.createElement('details')
  auswahl.className='popupZitat'
  const titel=document.createElement('summary')
@@ -487,10 +497,10 @@ function popupZitat(block,area,k,a,b){
    if(!zitat.source||!area.isConnected)return
    knopf.closest('dialog')?.close()
    schliesseTipp()
-   zitatEinfuegen(area,area.value.length,zitat)
-   area.scrollTop=area.scrollHeight
+   zitatEinfuegen(area,ziel.pos,zitat)
   }
-  auswahl.append(info,feld,quelleZeile,knopf,'Am Ende von '+tag(area.id)+' einfügen')
+  const ort=ziel.nummer?'Nach Aussage '+ziel.nummer:'Nach dem markierten Beleg'
+  auswahl.append(info,feld,quelleZeile,knopf,ort+' · '+tag(area.id))
   lesen()
  }
 }
@@ -516,14 +526,14 @@ function tippFilmLinks(text,area,stelle){
   el.append(hinweis)
  }
  for(const link of links){
-  const stelle=link.dataset.filmstelle
-  if(gesehen.has(stelle))continue
-  gesehen.add(stelle)
-  const [k,a,b]=stelle.split(':')
+  const ref=link.dataset.filmstelle
+  if(gesehen.has(ref))continue
+  gesehen.add(ref)
+  const [k,a,b]=ref.split(':')
   const sequenzen=tippSequenzen(k,+a,+b)
   const block=document.createElement('div')
   link.after(block)
-  popupZitat(block,area,k,+a,+b)
+  popupZitat(block,area,k,+a,+b,stelle.ziel)
   if(!sequenzen.length){
    notiz(block,'Für diese Verse gibt es keine direkte Filmsequenz.')
    continue

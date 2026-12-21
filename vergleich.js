@@ -45,7 +45,7 @@ function vergleichFuer(area,details){
   requestAnimationFrame(()=>{if(mark.isConnected)zeigeTipp(area,mark,0,true)})
  }
  const farben={ursprung:'Später verbessert',verbessert:'Verbessert',pruefen:'Noch prüfen'}
- function erklaeren(parent,{titel,vorher,nachher,grund,links},mark,start,end){
+ function erklaeren(parent,{titel,vorher,nachher,grund,links,ziel},mark,start,end){
   schliesseTipp()
   const dialog=element(parent,'dialog','','fortschritt')
   dialog.setAttribute('aria-label',titel)
@@ -62,7 +62,7 @@ function vergleichFuer(area,details){
    const zeile=element(original,'div','','versbezug')
    zeile.append(link)
   }
-  tippFilmLinks(original,area,{typ:'verbesserung',mark,start,end})
+  tippFilmLinks(original,area,{typ:'verbesserung',mark,start,end,ziel})
   taste(dialog,'Schliessen',()=>dialog.close())
   dialog.onclose=()=>dialog.remove()
   dialog.showModal()
@@ -130,7 +130,7 @@ function vergleichFuer(area,details){
      if(!links.some(l=>l.dataset.filmstelle===link.dataset.filmstelle))links.push(link)
     }
     if(!links.length&&index>=0)links.push(versLink(id,tipps[index].thema))
-    erklaerungen.set(neu,{titel,vorher,nachher,grund,links})
+    erklaerungen.set(neu,{titel,vorher,nachher,grund,links,ziel:zitatZiel(neu,teile,befund,text)})
     if(alt)vorherFarben.set(alt,'ursprung')
    }
    const kurz=t=>'«'+(t.length>85?t.slice(0,82)+'…':t)+'»'
