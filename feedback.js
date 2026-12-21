@@ -170,25 +170,6 @@ const feedbackVerse={"I.1": [[13, 13], [17, 18], [19, 20]],
 "V.18": [[3829, 3832], [3835, 3839], [3844, 3844]],
 "V.19": [[3703, 3708], [3812, 3814], [3833, 3834]]}
 
-function belegHinweise(id,text){
- const messages=[],refs=feedbackVerse[id]
- const citations=[...text.matchAll(/\b(?:V\.|Vers(?:e|en)?)\s*(\d+)(?:\s*[-–—]\s*(\d+))?/gi)]
- const invalid=[],other=[],matches=[]
- for(const [,a,b=a] of citations){
-  const range=a===b?a:a+'–'+b
-  if(+a<1||+b<+a||+b>3849)invalid.push(range)
-  else if(refs.some(([start,end])=>+a<=end&&+b>=start)&&b-a<40)matches.push(range)
-  else other.push(range)
- }
- if(invalid.length)messages.push('Prüfen Sie die Verszählung (1–3849) bei V. '+invalid.join(', ')+'.')
- if(matches.length)messages.push('V. '+matches.join(', ')+' überschneidet sich mit einem Musterbeleg. Erläutern Sie die Verbindung zu Ihrer Aussage.')
- if(other.length)messages.push('V. '+other.join(', ')+' liegt ausserhalb der Musterbelege oder ist sehr weit gefasst. Auch andere Stellen sind möglich. Begründen Sie Ihre Wahl.')
- if(!matches.length){
-  const [a,b]=refs[0]
-  messages.push('Zum Nachlesen und Belegen eignen sich z. B. V. '+a+(a===b?'':'–'+b)+'.')
- }
- return messages
-}
 // Das Sprachmodell läuft einmal pro Tab. Nur lokale Vektoren werden verglichen.
 let sprachWorker,vergleichsdaten,auftrag=0,geladen=false
 const laufend=new Map()
@@ -313,12 +294,14 @@ const pruefhilfen={"I.1": ["13", "Vergleichen Sie Nathans Satzbau vor und nach D
 "V.18": ["12", "Gehen Sie im Stammbaum von den Kindern zuerst zum leiblichen Vater und dann von ihm zum Sultan."],
 "V.19": ["12", "Vergleichen Sie Nathans Anrede vor und nach der Enthüllung. Wem bietet er welche Beziehung an?"]}
 // Die Positionen bleiben auf den ursprünglichen Text im Eingabefeld bezogen.
-function aussagen(text){
- const ausgespart=[]
- const own=text.replace(/«[^»]*»|„[^“]*“|"[^"]*"|»[^«]*«|“[^”]*”|\(Akt [IVX]+,[^)]*\)|\b(?:V\.|Vers(?:e|en)?)\s*\d+(?:\s*[-–—]\s*\d+)?/gi,(s,i)=>{
-  ausgespart.push([i,i+s.length])
-  return ' '.repeat(s.length)
- })
+function aussagen(text,belege=leseBelege(text)){
+ const ausgespart=[...belege.zitate,...belege.stellen].map(z=>[z.start,z.end]).sort((a,b)=>a[0]-b[0])
+ let own='',offset=0
+ for(const [a,b] of ausgespart){
+  own+=text.slice(offset,a)+' '.repeat(b-a)
+  offset=b
+ }
+ own+=text.slice(offset)
  const result=[]
  function segment(a,b){
   const s=own.slice(a,b)
@@ -459,7 +442,7 @@ function attachFeedback(area,panel){
  body.setAttribute('aria-live','polite')
  const note=document.createElement('div')
  note.className='hint'
- note.textContent='Der Bedeutungsvergleich läuft auf diesem Gerät. Er kann Rollen, Verneinungen und eigene Deutungen missverstehen. Die Farben sind Lernhinweise und keine Note. Zitate bleiben unmarkiert.'
+ note.textContent='Der Bedeutungsvergleich läuft auf diesem Gerät. Er kann Rollen, Verneinungen und eigene Deutungen missverstehen. Die Belegkraft ist eine Einschätzung. Der Wortvergleich ignoriert Grossschreibung, Satzzeichen und den Unterschied zwischen ß und ss. Die Farben sind keine Note.'
  details.append(summary,body,belege,note)
  panel.append(details)
  let timer,manual=false,revision=0,geprueft=null
@@ -479,23 +462,9 @@ function attachFeedback(area,panel){
    body.textContent='Formulieren Sie zunächst Ihre Antwort in eigenen Worten.'
    return
   }
-  for(const msg of belegHinweise(id,text)){
-   const p=document.createElement('p')
-   p.textContent=msg
-   if(msg.startsWith('Zum Nachlesen')){
-    const [a,b]=feedbackVerse[id][0],k=keys.find(key=>versnummern[key].includes(a)&&versnummern[key].includes(b))
-    if(k){
-     const link=document.createElement('a')
-     link.href='index.html?verse='+a+'-'+b+'#'+k
-     link.target='_blank'
-     link.rel='noopener'
-     link.textContent=roman[k[0]]+','+k.slice(2)+' · V. '+a+(a===b?'':'–'+b)+' ↗'
-     p.replaceChildren('Zum Nachlesen und Belegen · ',link)
-    }
-   }
-   belege.append(p)
-  }
-  const teile=aussagen(text)
+  const befund=leseBelege(text)
+  const teile=aussagen(text,befund)
+  belegAnsicht(id,area,belege,teile,befund)
   const saetze=teile.map(t=>t.satz)
   if(!saetze.length){
    hinweis('Eigene Erklärung ergänzen','Schreiben Sie mindestens einen eigenen Satz. Übernommene Zitate werden getrennt betrachtet.')
@@ -504,16 +473,19 @@ function attachFeedback(area,panel){
   function status(t){if(aktuell())body.textContent=t}
   try{
    status(geladen?'Aussagen werden verglichen …':'Lokales Sprachmodell wird geladen. Beim ersten Mal ca. 145 MB …')
+   const eingaben=saetze.concat(befund.zitate.map(z=>z.zitat))
    let daten
-   for(let i=0;i<saetze.length;i+=12){
-    const batch=await analysieren(saetze.slice(i,i+12).map(s=>s.slice(0,420)),status)
+   for(let i=0;i<eingaben.length;i+=12){
+    const batch=await analysieren(eingaben.slice(i,i+12).map(s=>s.slice(0,420)),status)
     if(!aktuell())return
     if(!daten)daten=batch
     else daten[0].push(...batch[0])
-    if(saetze.length>12)status('Aussagen verglichen · '+daten[0].length+' von '+saetze.length)
+    if(eingaben.length>12)status('Aussagen und Zitate verglichen · '+daten[0].length+' von '+eingaben.length)
    }
    if(!aktuell())return
+   const zitate=daten[0].splice(saetze.length)
    const tipps=sinnvergleich(id,saetze,daten)
+   for(const z of befund.zitate)z.update({tipps,vektoren:daten[0],zitate})
    body.replaceChildren()
    feld.draw(teile,tipps)
    geprueft=text
@@ -541,6 +513,7 @@ function attachFeedback(area,panel){
    }
   }catch{
    if(!aktuell())return
+   for(const z of befund.zitate)z.update(null)
    feld.clear()
    stoppen()
    body.replaceChildren()

@@ -92,3 +92,9 @@ Die farbige Hintergrundebene verändert weder die gespeicherte Antwort noch den 
 - Grau lässt unsichere Fälle offen. Dazu gehören zum Beispiel sehr kurze Aussagen und mehrdeutige Verneinungen.
 
 Die Markierungen sind automatische Einschätzungen. Eine grüne Aussage bedeutet nicht, dass die gesamte Aufgabe gelöst ist. Die Rollenreden haben keine fest hinterlegten falschen Positionen. Die Rückmeldung gibt keine Lösungssätze aus.
+
+### Zitate und Belegkraft
+
+Die Zitatprüfung verwendet den vollständigen Lesetext und dieselbe Verszählung wie die Lektüre. Sie erkennt «…», „…“, “…” sowie gerade doppelte Anführungszeichen und »…«. Die Quellenangabe steht am besten direkt hinter dem Zitat, etwa in der Form (Akt I, 1. Auftritt, V. 87–88). Markieren Sie Auslassungen mit […]. Grossschreibung, Satzzeichen sowie ß und ss werden beim Wortvergleich gleich behandelt. Bei mehreren Fundorten hilft eine längere Wortfolge. Bei einer blossen Versangabe wird nur die Gültigkeit des Bereichs geprüft.
+
+Das Auswahlfeld unter jedem Zitat zeigt die automatisch zugeordnete Aussage. Ändern Sie die Zuordnung bei Bedarf für die aktuelle Prüfung. Bei einer Textänderung wird sie neu bestimmt. Die Belegkraft wird anhand der Aussage, des tatsächlichen Zitattexts, der zugehörigen Teilfrage und der markierten Verse eingeschätzt. Auch andere Textstellen als die hinterlegten können passen. Ein passender Wortlaut garantiert keinen gültigen Schluss. Die inhaltliche Rückmeldung kann insbesondere bei indirekter Rede und Ironie irren.

@@ -178,3 +178,9 @@ main.watching{width:min(1720px,96%)}
 .satzwahl span{display:block;margin-top:3px;font-weight:400;line-height:1.35;overflow-wrap:anywhere}
 .satzwahl:is(:hover,:focus-visible){outline:2px solid var(--ton)}
 .feedback [aria-live]>div{font-size:13px}
+.belegPruefung section{margin:14px 0 0;padding:12px;background:#fffefa;border:1px solid #cddbd2;border-radius:8px;min-width:0}
+.belegPruefung .zitatwahl{display:block;width:100%;text-align:left;background:none;border:0;padding:0 0 6px;color:#19554b;line-height:1.45;overflow-wrap:anywhere}
+.belegPruefung .zitatwahl:hover{text-decoration:underline}
+.belegPruefung select{display:block;width:100%;min-width:0;margin:12px 0 8px;font-size:14px;padding:8px;text-overflow:ellipsis}
+.feedback .belegStatus{width:fit-content;color:var(--ton);background:var(--farbe);padding:2px 7px;border-radius:4px;margin-bottom:5px}
+.belegPruefung a{display:block;margin-top:4px}

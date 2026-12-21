@@ -260,13 +260,9 @@ $('insertQuote').onclick=()=>{
  area.focus({preventScroll:true})
  area.scrollIntoView({block:'nearest'})
 }
-function loadText(k){
- dismissQuote()
- displayedKey=k
- highlighted=null
- verses=[]
+function verseAufbauen(reader,k){
+ const verses=[]
  reader.innerHTML=werk[k].html
- $('readLabel').textContent=k===$('scene').value?'Lesetext':roman[k[0]]+','+k.slice(2)
  for(const p of reader.querySelectorAll('p:not(.scene)')){
   let group=[]
   function wrap(){
@@ -300,6 +296,14 @@ function loadText(k){
    line.replaceChildren(a,document.createElement('br'),b)
   }else line.dataset.vers=number
  })
+ return verses
+}
+function loadText(k){
+ dismissQuote()
+ displayedKey=k
+ highlighted=null
+ verses=verseAufbauen(reader,k)
+ $('readLabel').textContent=k===$('scene').value?'Lesetext':roman[k[0]]+','+k.slice(2)
  const timings=zeitmarken[k]
  if(timings && timings.count===verses.length){
   for(const [start,,index] of timings.cues){
