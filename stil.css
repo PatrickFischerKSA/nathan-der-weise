@@ -273,3 +273,8 @@ dialog.fortschritt{width:min(92vw,490px);max-height:85dvh;overflow:auto;overscro
 .belegKontext small{color:#486257;font:12px/2 system-ui}
 .belegKontext mark{background:#ffebaf;color:#382b11}
 .belegKontext .tippFilm{display:block;width:100%;padding:10px 8px;margin-top:7px;background:#175638;color:white;font-size:14px}
+#historie{margin-left:auto;padding-inline:12px}
+#historie+#people{margin-left:0}
+@media(max-width:1090px){nav:has(#historie) #acts{gap:0}nav:has(#historie) a{padding-inline:9px}}
+@media(max-width:820px){nav:has(#historie) .row{flex-wrap:wrap}nav:has(#historie) #acts{width:100%;justify-content:space-between}#historie{margin-left:0}#historie+#people{margin:0}}
+@media(max-width:390px){nav:has(#historie) a,#historie+#people{font-size:13px;padding-inline:4px}}

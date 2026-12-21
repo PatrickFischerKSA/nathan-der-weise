@@ -1,0 +1,46 @@
+.heim{color:#fffaf0;text-decoration:none;font:bold 20px Georgia}
+.cover h1{font-size:clamp(40px,5vw,68px)}
+nav .wrap{display:flex;flex-wrap:wrap;justify-content:space-between}
+nav a{padding:14px 0}
+.einstieg{max-width:810px;margin:28px auto}
+.einstieg p:first-child{font:23px/1.4 Georgia}
+.einstieg .row{gap:12px;flex-wrap:wrap;font-weight:600}
+article{padding:clamp(18px,3vw,38px);margin:26px 0;scroll-margin-top:16px}
+.paar{display:grid;grid-template-columns:1.18fr 1fr;gap:4%;align-items:start}
+.paar section{font:19px/1.53 Georgia;color:#292e28}
+.paar b{color:var(--ink)}
+.paar section a{display:block;font:600 15px/1.55 system-ui;margin-top:8px}
+.bruecke,.hinweis{border-left:3px solid #ac5732;background:#fbefdf;padding:12px 16px}
+.filmliste{background:#edf3ee;border-radius:12px;padding:18px;margin:18px 0}
+.filmwahl{display:block;width:100%;padding:12px;text-align:left;margin:10px 0;line-height:1.45}
+.filmwahl span{display:block}
+.filmwahl span+span{font-weight:400;font-size:14px;margin-top:4px}
+.filmwahl[aria-pressed=true]{background:var(--ink);color:white}
+.medium{font-size:14px}
+.blickpunkt{border-left:3px solid #427e71;padding-left:10px;font-size:16px}
+.medium button{margin:6px;font-size:13px;padding:6px}
+.medium iframe,.medium video{display:block;width:100%;aspect-ratio:16/9;border:0;background:#102623;margin:14px 0 6px}
+.quellen{font-size:14px;line-height:1.8}
+.auftrag{margin-top:20px;border-top:1px solid var(--line);padding-top:18px}
+.auftrag b{font-size:17px}
+.auftrag textarea{margin-bottom:10px}
+.kontrolle{display:flex;justify-content:space-between;gap:15px;align-items:baseline}
+.kontrolle summary{cursor:pointer;font-weight:600}
+.kontrolle span{flex:none}
+@media(max-width:850px){
+ .paar{display:block}
+ .cover{background-size:65% auto;padding-bottom:100px}
+ .heim{font-size:17px}
+ nav a{padding:8px 4px}
+ .kontrolle{display:block}
+ .filmliste{padding:12px}
+ .paar section{font-size:18px}
+ h2{font-size:28px}
+}
+@media print{
+ header,nav,.filme,footer,.kontrolle,.einstieg .row{display:none}
+ article{overflow:visible;box-shadow:none;border:0;padding:0}
+ .paar{display:block}
+ .auftrag{break-inside:avoid}
+ textarea{field-sizing:content;overflow:visible}
+}

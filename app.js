@@ -129,6 +129,20 @@ for(const [id,d] of [['minus',-2],['plus',2]])$(id).onclick=()=>{
 $('book').onclick=()=>{
  const list=$('entries')
  list.replaceChildren()
+ const geschichte=document.createElement('section')
+ geschichte.id='geschichtsheft'
+ const titel=document.createElement('h3')
+ titel.textContent='Geschichte · Jerusalem im Wandel'
+ geschichte.append(titel)
+ for(const {id,frage} of geschichtsfragen){
+  const link=document.createElement('a')
+  link.href='geschichte.html#'+id
+  link.textContent=frage
+  const antwort=document.createElement('p')
+  antwort.textContent=geschichtsAntwort(id)||'—'
+  geschichte.append(link,antwort)
+ }
+ list.append(geschichte)
  for(const k of keys){
   if(!werk[k].q.length&&!state['N'+k]?.trim())continue
   list.insertAdjacentHTML('beforeend','<h3><a href="#'+k+'">'+label(k)+' · '+werk[k].title+'</a></h3>')
@@ -844,6 +858,10 @@ $('pip').onclick=async()=>{if(document.pictureInPictureElement) await document.e
 render()
 
 // Direktlink aus dem Lehrpersonenbereich, auch bei geteilten Versen.
+if(new URLSearchParams(location.search).get('heft')==='geschichte'){
+ $('book').click()
+ history.replaceState(null,'',location.pathname+location.hash)
+}
 const beleg=new URLSearchParams(location.search).get('verse')?.match(/^(\d+)-(\d+)$/)
 if(beleg){
  const hits=[...reader.querySelectorAll('[data-vers]')].filter(e=>+e.dataset.vers>=+beleg[1]&&+e.dataset.vers<=+beleg[2])
