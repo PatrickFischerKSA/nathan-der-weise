@@ -78,9 +78,7 @@
   if(!woerter.length)return
   if(box.hidden)vorher=automatisch
   folgeModus(false)
-  const beginn=zeit(Math.floor(hoertext[von][0]))
-  const ende=zeit(Math.floor(hoertext[bis+1]?.[0]??1825))
-  const quelle='Hörbeitrag, '+beginn+'–'+ende
+  const quelle='Hörbeitrag, '+hoerZeit(von,bis).label
   const wortlaut='«'+woerter.join(' ')+'»'
   zitat=wortlaut+' ('+quelle+')'
   $('zeitraum').textContent='Zitat einfügen · '+quelle

@@ -74,24 +74,43 @@ function feedback(area,f,box){
  const body=element(panel,'div','')
  body.setAttribute('aria-live','polite')
  element(panel,'p','Der automatische Vergleich ist eine Lernhilfe. Prüfen Sie die Hinweise am Hörtext.','hint')
+ const wahl=new Map()
  let timer,revision=0,lauf=-1
  async function pruefen(){
   if(lauf===revision)return
   const n=lauf=revision,text=area.value
-  // Eingefügte Belege sind keine eigenen Aussagen. Zeichenpositionen bleiben erhalten.
-  const zitate=Array.from(text.matchAll(/«[^»]*» \(Hörbeitrag, \d{2}:\d{2}–\d{2}:\d{2}\)/gu),
-   m=>({start:m.index,end:m.index+m[0].length}))
-  const teile=aussagen(text,{zitate,stellen:[]})
+  const befund=leseHoerbelege(text),teile=aussagen(text,befund)
+  for(const z of befund.zitate)z.i=wahl.get(z.start)??Math.max(0,teile.findLastIndex(t=>t.start<z.start))
+  function zeichne(urteile=[]){
+   zeigeHoerbelege(body,f,befund,teile,feld,area,wahl,()=>{revision++;pruefen()})
+   feld.draw(teile,urteile,befund)
+  }
   const status=s=>{if(n===revision)body.textContent=s}
-  if(!teile.length){status('Formulieren Sie eine eigene Antwort.');return}
+  if(!teile.length){
+   status('Formulieren Sie eine eigene Antwort.')
+   for(const z of befund.zitate)hoerBezug(f,z)
+   zeichne()
+   return
+  }
   status(geladen?'Vergleiche Aussagen …':'Das Sprachmodell wird geladen. Beim ersten Mal ca. 145 MB …')
   try{
-   const urteile=[]
+   const urteile=[],aussageVektoren=[]
    for(let k=0;k<teile.length;k+=10){
     const gruppe=teile.slice(k,k+10)
     const [vektoren,[index,daten]]=await analysieren(gruppe.map(t=>t.satz.slice(0,420)),status,['hoeren.json','hoeren.bin'])
     if(n!==revision)return
+    aussageVektoren.push(...vektoren)
     gruppe.forEach((t,j)=>urteile.push(auswerten(f,t.satz,vektoren[j],index[f.id],daten)))
+   }
+   for(const z of befund.zitate)z.thema=urteile[z.i].i
+   const zitate=befund.zitate.filter(z=>z.fund)
+   for(let k=0;k<zitate.length;k+=10){
+    const gruppe=zitate.slice(k,k+10)
+    const [vektoren]=await analysieren(gruppe.map(z=>z.wort.slice(0,420)),status,['hoeren.json','hoeren.bin'])
+    if(n!==revision)return
+    gruppe.forEach((z,j)=>{
+     hoerBezug(f,z,teile[z.i],urteile[z.i],aussageVektoren[z.i],vektoren[j])
+    })
    }
    body.replaceChildren()
    const erkannt=new Set(urteile.filter(u=>u.art==='richtig').map(u=>u.i))
@@ -112,18 +131,20 @@ function feedback(area,f,box){
     b.onclick=()=>feld.select(teile[j])
     element(body,'p',u.hinweis)
    })
-   element(body,'p','Klicken Sie auf eine farbige Aussage oder drücken Sie Alt + Enter, um die passende Stelle nochmals zu hören.','hint')
-   feld.draw(teile,urteile,{zitate:[],stellen:[]})
+   element(body,'p','Klicken Sie auf eine markierte Aussage, ein Zitat oder eine Zeitangabe oder drücken Sie Alt + Enter, um die passende Stelle nochmals zu hören.','hint')
+   zeichne(urteile)
   }catch{
    if(n!==revision)return
    stoppen()
    status('Der Vergleich konnte nicht geladen werden. ')
+   zeichne()
    element(body,'button','Erneut versuchen').onclick=()=>{lauf=-1;pruefen()}
   }
  }
  panel.ontoggle=()=>{if(panel.open)pruefen()}
  area.addEventListener('input',()=>{
   revision++
+  wahl.clear()
   feld.clear()
   clearTimeout(timer)
   body.textContent='Warte auf Schreibpause …'
