@@ -51,7 +51,7 @@ small,h2,article>p{break-after:avoid}
 <main>
 <small>Lehrpersonen · Lessing</small>
 <h1>Musterantworten</h1>
-<p>79 Fragen und 6 Rollen zur Ringparabel · Akt I bis V</p>
+<p>79 Fragen und 6 Rollen zur Ringparabel · Akt I bis V · 3 Geschichtsaufgaben</p>
 <form id="login">
 <label for="password">Passwort für Lehrpersonen</label>
 <input id="password" type="password" required autocomplete="current-password">
@@ -60,7 +60,7 @@ small,h2,article>p{break-after:avoid}
 </form>
 <section id="content" hidden>
 <p>Die Antworten zeigen mögliche Lesarten. Auch andere Deutungen können überzeugen, wenn sie am Text begründet sind. Die Verszählung folgt der Lernumgebung. Ein Klick auf eine Quellenangabe öffnet die markierte Stelle in einem neuen Tab.</p>
-<nav aria-label="Nach Akt filtern"></nav>
+<nav aria-label="Nach Akt oder Geschichte filtern"></nav>
 <div class="row">
 <select id="sort" aria-label="Reihenfolge"><option>Nach Auftritt</option><option>Nach Arbeitsblatt</option></select>
 <input id="search" type="search" placeholder="Frage, Stichwort oder Vers …" aria-label="Suchen">
@@ -83,16 +83,17 @@ function add(parent,tag,text){
 function scene(k){return roman[k[0]]+','+k.slice(2)}
 function label(id){
  const [sheet,num]=id.split('.')
+ if(sheet==='G')return 'Geschichte · Aufgabe '+num
  return sheet==='Ring'?'Ringparabel · Rolle '+num:'Blatt '+sheet+' · Frage '+num
 }
 function render(){
  const bySheet=$('sort').selectedIndex,term=$('search').value.trim().toLowerCase()
- const group=x=>x.id.startsWith('Ring')?3:roman.indexOf(x.id.split('.')[0])
- const view=rows.filter(x=>(!act||act===(bySheet?group(x):+x.k[0]))&&(!term||
+ const group=x=>x.k==='G'?6:x.id.startsWith('Ring')?3:roman.indexOf(x.id.split('.')[0])
+ const view=rows.filter(x=>(!act||act===(bySheet||x.k==='G'?group(x):+x.k[0]))&&(!term||
  [x.id,label(x.id),x.title,x.q,x.a,...x.r.flatMap(r=>r.parts.map(([n,s,t])=>n+' '+s+' '+t))].join(' ').toLowerCase().includes(term)))
  if(bySheet)view.sort((x,y)=>group(x)-group(y)||Number(x.id.startsWith('Ring'))-Number(y.id.startsWith('Ring'))||parseInt(x.id.split('.')[1])-parseInt(y.id.split('.')[1]))
  Array.from(nav.children).forEach((b,i)=>{
-  b.textContent=i?(bySheet?'Blatt ':'Akt ')+roman[i]:'Alle'
+  b.textContent=i===6?'Geschichte':i?(bySheet?'Blatt ':'Akt ')+roman[i]:'Alle'
   b.setAttribute('aria-pressed',String(i===act))
  })
  $('status').textContent=view.length?view.length+' von '+rows.length+' Musterantworten':'Keine Treffer. Ändern Sie die Suche oder den Filter.'
@@ -100,10 +101,24 @@ function render(){
  $('list').replaceChildren()
  for(const x of view){
   const a=add($('list'),'article')
-  add(a,'small',label(x.id)+' · '+scene(x.k)+' · '+x.title)
+  add(a,'small',label(x.id)+' · '+(x.k==='G'?'':scene(x.k)+' · ')+x.title)
   add(a,'h2',x.q)
   if(x.id.startsWith('Ring'))add(a,'em','Erfundene Rollenrede zur Diskussion')
   add(a,'p',x.a)
+  if(x.k==='G'){
+   const aufgabe=add(a,'a','Zur Aufgabe ↗')
+   aufgabe.href='geschichte.html#'+x.ziel
+   aufgabe.target='_blank'
+   const box=add(a,'details')
+   add(box,'summary','Quellen und Belege')
+   for(const [titel,url] of x.quellen){
+    const link=add(add(box,'p'),'a',titel+' ↗')
+    link.href=url
+    link.target='_blank'
+    link.rel='noopener'
+   }
+   continue
+  }
   const box=add(a,'details')
   add(box,'summary','Textbelege · '+x.r.map(r=>r.first===r.last?'V. '+r.first:'V. '+r.first+'–'+r.last).join(' · '))
   for(const r of x.r){
@@ -124,7 +139,7 @@ function render(){
   }
  }
 }
-roman.forEach((_,i)=>add(nav,'button').onclick=()=>{act=i;render()})
+roman.concat('G').forEach((_,i)=>add(nav,'button').onclick=()=>{act=i;render()})
 $('search').oninput=$('sort').onchange=render
 $('print').onclick=()=>window.print()
 let restore=[]
@@ -148,7 +163,7 @@ $('login').onsubmit=async event=>{
  $('error').hidden=true
  let message='Die Lösungsdatei konnte nicht geladen werden. Öffnen Sie diese Seite über GitHub Pages und prüfen Sie die Verbindung.'
  try{
-  const res=await fetch('loesungen.dat?v=2')
+  const res=await fetch('loesungen.dat?v=3')
   if(!res.ok)throw Error()
   const bytes=new Uint8Array(await res.arrayBuffer())
   const key=await crypto.subtle.importKey('raw',new TextEncoder().encode($('password').value.trim()),'PBKDF2',false,['deriveKey'])
@@ -156,6 +171,7 @@ $('login').onsubmit=async event=>{
   message='Öffnen fehlgeschlagen. Bitte prüfen Sie das Passwort.'
   const plain=await crypto.subtle.decrypt({name:'AES-GCM',iv:bytes.slice(16,28)},secret,bytes.slice(28))
   rows=JSON.parse(new TextDecoder().decode(plain))
+  if(location.hash==='#geschichte')act=6
   render()
   $('login').hidden=true
   $('content').hidden=false

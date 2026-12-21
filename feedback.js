@@ -180,7 +180,7 @@ function stoppen(){
  for(const job of laufend.values())job.reject(Error('Sprachmodell nicht verfügbar'))
  laufend.clear()
 }
-function analysieren(texts,status){
+function analysieren(texts,status,dateien=['ziele.json','sinn.bin']){
  if(!sprachWorker){
   sprachWorker=new Worker('sprache/vergleich.js',{type:'module'})
   sprachWorker.onerror=stoppen
@@ -194,7 +194,7 @@ function analysieren(texts,status){
    laufend.get(data.id)?.resolve(data.vectors)
    laufend.delete(data.id)
   }
-  vergleichsdaten=Promise.all(['ziele.json','sinn.bin'].map(async name=>{
+  vergleichsdaten=Promise.all(dateien.map(async name=>{
    const res=await fetch('sprache/'+name)
    if(!res.ok)throw Error()
    return name.endsWith('json')?res.json():new Int8Array(await res.arrayBuffer())
@@ -425,7 +425,7 @@ function zeigeTipp(area,mark,zeile,tastatur=false){
  text.id='tippText'
  text.setAttribute('aria-live','polite')
  text.append(inhalt())
- tippFilmLinks(text,area,{start,end,typ,ziel:mark.info.ziel})
+ if(mark.info.ziel)tippFilmLinks(text,area,{start,end,typ,ziel:mark.info.ziel})
  const bearbeiten=document.createElement('button')
  bearbeiten.type='button'
  bearbeiten.textContent='Stelle markieren'
@@ -531,14 +531,14 @@ function markierfeld(area){
    const bereiche=[]
    const zielFuer=stelle=>zitatZiel(stelle,teile,befund,area.value)
    for(const [i,z] of urteile.entries()){
-    const ziel=zielFuer(teile[i])
+    const ziel=z.inhalt?null:zielFuer(teile[i])
     for(const [start,end] of teile[i].ranges){
-     bereiche.push({start,end,ziel,art:z.art,typ:'aussage',inhalt:()=>{
+     bereiche.push({start,end,ziel,art:z.art,typ:'aussage',inhalt:z.inhalt||(()=>{
       const p=document.createElement('p'),b=document.createElement('b')
       b.textContent=kategorie[z.art]
       p.append(b,hinweisText(area.id,z),' ',versLink(area.id,z.thema))
       return p
-     }})
+     })})
     }
    }
    for(const z of befund.zitate)bereiche.push({...z,ziel:zielFuer(z),typ:'zitat'})

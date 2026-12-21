@@ -104,10 +104,17 @@ geschichtsfragen.forEach(({id,frage,titel,check},i)=>{
   }catch{status.textContent='Speichern nicht möglich'}
   fortschritt()
  }
+ geschichtsFeedback(feld,id,aufgabe)
 })
 fortschritt()
 window.addEventListener('pageshow',e=>{
  if(!e.persisted)return
- for(const {id} of geschichtsfragen)document.getElementById('antwort-'+id).value=geschichtsAntwort(id)
+ for(const {id} of geschichtsfragen){
+  const feld=document.getElementById('antwort-'+id)
+  if(feld.value!==geschichtsAntwort(id)){
+   feld.value=geschichtsAntwort(id)
+   feld.dispatchEvent(new Event('input'))
+  }
+ }
  fortschritt()
 })
