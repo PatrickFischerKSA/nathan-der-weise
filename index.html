@@ -17,9 +17,10 @@
 </main>
 <dialog id="cast"><form method="dialog"><button aria-label="Schliessen">×</button></form><h2>Personen</h2>
 <p class="center"><span class="speaker">Sultan Saladin</span> <br/> <span class="speaker">Sittah</span>, <span class="em">dessen Schwester</span> <br/> <span class="speaker">Nathan</span>, <span class="em">ein reicher Jude in Jerusalem</span> <br/> <span class="speaker">Recha</span>, <span class="em">dessen angenommene Tochter</span> <br/> <span class="speaker">Daja</span>, <span class="em">eine Christin, aber in dem Hause des Juden, <br/> als Gesellschafterin der Recha</span> <br/> <span class="speaker">Ein junger Tempelherr</span> <br/> <span class="speaker">Ein Derwisch</span> <br/> <span class="speaker">Der Patriarch von Jerusalem</span> <br/> <span class="speaker">Ein Klosterbruder</span> <br/> <span class="speaker">Ein Emir</span> <br/> <span class="em">nebst verschiednen Mamelucken des Saladin</span></p><p class="center">Die Szene ist in Jerusalem</p> </dialog><dialog id="movie"><form method="dialog"><button aria-label="Schliessen">×</button></form><h2>Film zur Lektüre</h2>
-<p>Wählen Sie <b>Nathan.mp4</b> auf Ihrem Gerät. Der Film bleibt lokal. Die Kapitel entsprechen den Marken der Filmdatei.</p>
-<input type="file" id="file" accept="video/mp4"><video controls playsinline id="player"></video>
+<p>3 Std. 15 Min. 37 Sek. · 15 Filmkapitel</p>
+<video controls playsinline preload="none" id="player" aria-label="Nathan der Weise"></video>
+<p id="filmError" role="alert" hidden>Der Film konnte nicht geladen werden. <button id="retry">Erneut laden</button></p>
 <select aria-label="Filmkapitel" disabled id="chapters"></select> <button id="pip" hidden>Bild im Bild</button></dialog>
 <dialog id="notes"><form method="dialog"><button aria-label="Schliessen">×</button></form><h2>Mein Heft</h2>
 <button id="download">Als Text speichern</button> <button id="print">Drucken / PDF</button><div id="entries"></div></dialog>
-<script src="werk.js"></script><script src="app.js"></script></html>
+<script src="werk.js"></script><script src="app.js?v=film1"></script></html>

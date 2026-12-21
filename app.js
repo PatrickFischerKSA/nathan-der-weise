@@ -105,14 +105,24 @@ $('download').onclick=()=>{
  setTimeout(()=>URL.revokeObjectURL(a.href),5000)
 }
 const video=$('player')
-$('film').onclick=()=>$('movie').showModal()
-$('movie').onclose=()=>{if(!document.pictureInPictureElement)video.pause()}
-$('file').onchange=e=>{
- const f=e.target.files[0]
- if(!f)return
- if(video.src)URL.revokeObjectURL(video.src)
- video.src=URL.createObjectURL(f)
+const movieUrl='https://github.com/PatrickFischerKSA/nathan-der-weise/releases/download/film-v1/Nathan.mp4'
+function playMovie(){
+ $('filmError').hidden=true
+ if(!video.src || video.error){
+  $('chapters').disabled=true
+  video.src=movieUrl
+ }
+ video.play().catch(error=>{
+  if(error.name!=='NotAllowedError' && error.name!=='AbortError') $('filmError').hidden=false
+ })
 }
+$('film').onclick=()=>{
+ $('movie').showModal()
+ playMovie()
+}
+$('retry').onclick=playMovie
+video.onerror=()=>{$('filmError').hidden=false}
+$('movie').onclose=()=>{if(!document.pictureInPictureElement)video.pause()}
 const times=[0,115.2,1803.84,2671.68,3635.52,4784.64,5767.2,6997.88,7849.88,8556.44,9194.36,10188.44,10618.04,11596.28,11726.84]
 times.forEach((t,i)=>$('chapters').add(new Option('Kapitel '+(i+1)+' · '+new Date(t*1000).toISOString().slice(11,19),t)))
 video.onloadedmetadata=()=>{

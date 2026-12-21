@@ -1,6 +1,6 @@
 # Nathan der Weise – Lesewerkstatt
 
-Die Datei `index.html` direkt öffnen. Alle Inhalte funktionieren ohne Installation und ohne Server.
+Die Datei `index.html` direkt öffnen. Lesetexte und Aufgaben funktionieren auch offline. Für den Film ist eine Internetverbindung erforderlich.
 
 ## GitHub Pages
 
@@ -14,7 +14,7 @@ Die 62 Fragen und sechs Rollen stammen aus den zwei PDFs und dem Word-Dokument. 
 
 Antworten und freie Notizen liegen im lokalen Browserspeicher. Beim Wechsel des Geräts oder der Website werden sie nicht übertragen. Vor dem Löschen von Browserdaten über «Mein Heft» als Text oder PDF sichern. Es gibt keine automatische Abgabe.
 
-Über «Film» die separat bereitgestellte Nathan.mp4 auswählen. Der Player verwendet die 15 Kapitelmarken der Originaldatei (3 h 15 min 37 s). Diese entsprechen nicht zwingend den Auftritten. Die Datei verbleibt auf dem jeweiligen Gerät.
+Über «Film» startet der Player direkt in der Lesewerkstatt. Die öffentliche MP4-Datei liegt im GitHub Release `film-v1` und wird erst beim Öffnen des Players über das Internet geladen. Die 15 Kapitelmarken der Filmdatei entsprechen nicht zwingend den Auftritten. Beim Schliessen pausiert der Film, ausser bei aktivem Bild-im-Bild-Modus.
 
 ## Text und Dateien
 
