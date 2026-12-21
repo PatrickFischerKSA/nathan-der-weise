@@ -116,3 +116,12 @@ main.watching{width:min(1720px,96%)}
 .verse.spoken .regie{background:#fffefa}
 .watching article .bar>div{white-space:nowrap}
 @media(max-width:1120px){.watching article .bar button{padding:5px}.watching #follow{font-size:12px;padding:4px 6px}}
+.jumpHint{font:500 14px/1.4 system-ui;color:#246554;margin-bottom:16px}
+.verse[data-start]{position:relative;cursor:pointer}
+.verse[data-start]::before{content:"";position:absolute;left:-10px;top:.17em;height:.85em;width:3px;background:#51957c;border-radius:2px}
+.verse[data-start] .regie{cursor:text}
+.verse[data-start]:focus-visible{outline:2px solid #246554;outline-offset:2px}
+@media(hover:hover){
+ .verse[data-start]:hover:not(.spoken){background:#daefe5;border-radius:3px}
+ .verse[data-start]:hover::before{background:#145a45}
+}

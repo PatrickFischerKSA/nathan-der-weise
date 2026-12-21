@@ -37,3 +37,7 @@ Gotthold Ephraim Lessing, [Nathan der Weise](https://projekt-gutenberg.org/autho
 Die Datei `zeitmarken.js` enthält Zeitintervalle der veröffentlichten Aufnahme und die zugehörigen Versindizes. Die Zuordnung beruht auf dem automatischen Abgleich der Tonspur mit dem Dramentext und einzelnen manuellen Korrekturen. Bei schnellen Wechseln oder abweichendem Wortlaut kann ein Vers kurz versetzt aufleuchten oder ohne Markierung bleiben. In V,1, V,2 und V,4 fehlt der gesprochene Dialog. Bei Änderungen am Text, an den Zeilenumbrüchen oder am Filmschnitt müssen die Zuordnungen überprüft werden.
 
 Im fortlaufenden Film wechselt nur die Lesespalte zur gespielten Szene. Die Aufgaben bleiben beim gewählten Auftritt, damit begonnene Eingaben nicht unterbrochen werden. Die Sprachverarbeitung ist abgeschlossen. Im Browser werden nur die fertigen Zeitmarken verwendet.
+
+## Vom Vers zum Film
+
+Ein Klick oder Fingertipp auf eine Zeile mit grünem Strich startet die Wiedergabe an ihrer Zeitmarke. Der Film pausiert am Ende des Auftritts. Zeilen ohne zugeordnete Filmstelle bleiben normaler Lesetext. Mit Tab erreichen Sie den ersten verknüpften Vers, mit ↑ und ↓ wechseln Sie die Zeile. Enter oder die Leertaste startet den Film. Zum Kopieren können Sie den Text wie gewohnt markieren.

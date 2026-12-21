@@ -148,8 +148,54 @@ function loadText(k){
   }
   wrap()
  }
+ const timings=zeitmarken[k]
+ if(timings && timings.count===verses.length){
+  for(const [start,,index] of timings.cues){
+   const verse=verses[index]
+   verse.dataset.start=start
+   verse.setAttribute('role','button')
+   verse.tabIndex=-1
+   verse.title='Film ab '+clock(start/100)+' abspielen'
+  }
+  reader.querySelector('[data-start]').tabIndex=0
+  const hint=document.createElement('div')
+  hint.className='jumpHint'
+  hint.textContent='Klicken Sie auf einen Vers mit grünem Strich, um den Film dort zu starten.'
+  reader.prepend(hint)
+ }
  reader.scrollTop=0
 }
+function sceneEnd(k){
+ return keys.slice(keys.indexOf(k)+1).map(x=>starts[x]).find(t=>t!=null)??11596.28
+}
+function playVerse(verse){
+ const k=displayedKey
+ openMovie({key:k,name:label(k)+' · '+werk[k].title,start:Number(verse.dataset.start)/100,end:sceneEnd(k)})
+}
+reader.addEventListener('click',event=>{
+ const verse=event.target.closest('.verse[data-start]')
+ if(!verse || event.target.closest('.regie') || !window.getSelection().isCollapsed)return
+ playVerse(verse)
+})
+reader.addEventListener('keydown',event=>{
+ const verse=event.target.closest('.verse[data-start]')
+ if(!verse || event.shiftKey || event.ctrlKey || event.altKey || event.metaKey)return
+ if(event.key==='Enter'||event.key===' '){
+  event.preventDefault()
+  if(!event.repeat)playVerse(verse)
+ }else if(event.key==='ArrowUp'||event.key==='ArrowDown'){
+  event.preventDefault()
+  const choices=[...reader.querySelectorAll('[data-start]')]
+  const next=choices[choices.indexOf(verse)+(event.key==='ArrowUp'?-1:1)]
+  if(next)next.focus()
+ }
+})
+reader.addEventListener('focusin',event=>{
+ if(!event.target.matches('.verse[data-start]'))return
+ const old=reader.querySelector('.verse[tabindex="0"]')
+ if(old)old.tabIndex=-1
+ event.target.tabIndex=0
+})
 function markLine(line,instant=false){
  if(line===highlighted&&!instant)return
  highlighted?.classList.remove('spoken')
@@ -227,7 +273,7 @@ function showClips(k){
   add('Zu V,3',label('5.3')+' · '+werk['5.3'].title,starts['5.3'],starts['5.4'])
   return
  }
- const end=keys.slice(keys.indexOf(k)+1).map(x=>starts[x]).find(t=>t!=null)??11596.28
+ const end=sceneEnd(k)
  if(k==='5.4') note('Nur Nathans Auftritt ist zu sehen. Das Gespräch mit dem Klosterbruder entfällt.')
  add(k==='5.4'?'Nathans Auftritt':'Auftritt ansehen',label(k)+' · '+(k==='5.4'?'Nathans Auftritt':werk[k].title),starts[k],end)
  if(k==='3.7') add('Zur Erzählung','III,7 · Die Ringparabel ab „Vor grauen Jahren“',6398,end)
