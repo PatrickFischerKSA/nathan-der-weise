@@ -1,0 +1,84 @@
+'use strict'
+;(()=>{
+ const liste=$('protokoll'),folge=$('folgen'),kapitel=$('kapitel')
+ let aktiv=-1,automatisch=true,ausstehend=null
+ const abschnitte=[]
+ function springen(i){
+  const [start]=hoertext[i]
+  abspielen(start,null,'Gesamter Beitrag · 30:31',zurueck,false)
+ }
+ const zeilen=hoertext.map(([start,text,titel],i)=>{
+  if(titel){
+   element(liste,'h2',titel)
+   kapitel.add(new Option(zeit(Math.floor(start))+' · '+titel,i))
+  }
+  abschnitte.push(kapitel.options.length-1)
+  const knopf=element(liste,'button','')
+  knopf.type='button'
+  knopf.tabIndex=i===0?0:-1
+  element(knopf,'time',zeit(Math.floor(start)))
+  element(knopf,'span',text)
+  knopf.onclick=()=>springen(i)
+  return knopf
+ })
+ function folgeModus(an){
+  automatisch=an
+  folge.setAttribute('aria-pressed',String(an))
+  folge.textContent=an?'Mitscrollen an':'Mitscrollen fortsetzen'
+ }
+ function anzeigen(t,sofort=false){
+  let l=0,r=hoertext.length
+  while(l<r){
+   const m=(l+r)>>1
+   if(hoertext[m][0]<=t)l=m+1
+   else r=m
+  }
+  const i=l-1
+  if(aktiv===i&&!sofort)return
+  if(aktiv>=0){
+   zeilen[aktiv].removeAttribute('aria-current')
+   zeilen[aktiv].tabIndex=-1
+  }
+  aktiv=i
+  if(i<0){zeilen[0].tabIndex=0;return}
+  const knopf=zeilen[i]
+  knopf.tabIndex=0
+  knopf.setAttribute('aria-current','true')
+  kapitel.selectedIndex=abschnitte[i]
+  if(!automatisch)return
+  const weich=!sofort&&!matchMedia('(prefers-reduced-motion: reduce)').matches
+  liste.scrollTo({top:knopf.offsetTop-Math.max(0,(liste.clientHeight-knopf.offsetHeight)*.42),behavior:weich?'smooth':'instant'})
+ }
+ kapitel.onchange=()=>springen(+kapitel.value)
+ folge.onclick=()=>{
+  folgeModus(!automatisch)
+  if(automatisch)anzeigen(ausstehend??ton.currentTime,true)
+ }
+ for(const event of ['wheel','touchmove'])liste.addEventListener(event,()=>folgeModus(false),{passive:true})
+ liste.addEventListener('pointerdown',e=>{if(e.target===liste)folgeModus(false)})
+ liste.addEventListener('keydown',e=>{
+  if(['ArrowUp','ArrowDown','PageUp','PageDown','Home','End'].includes(e.key))folgeModus(false)
+  const i=zeilen.indexOf(e.target)
+  const ziel={ArrowUp:i-1,ArrowDown:i+1,Home:0,End:zeilen.length-1}[e.key]
+  if(i>=0&&zeilen[ziel]){
+   e.preventDefault()
+   zeilen[ziel].focus()
+  }
+ })
+ ton.addEventListener('hoersprung',e=>{
+  ausstehend=e.detail
+  folgeModus(true)
+  anzeigen(ausstehend,true)
+ })
+ ton.addEventListener('playing',()=>{
+  if(automatisch&&liste.getBoundingClientRect().top>innerHeight*.65)$('hoeren').scrollIntoView({block:'start'})
+ })
+ ton.addEventListener('timeupdate',()=>{
+  if(ausstehend!==null&&Math.abs(ton.currentTime-ausstehend)<1)ausstehend=null
+  if(ausstehend===null)anzeigen(ton.currentTime)
+ })
+ ton.addEventListener('seeked',()=>{ausstehend=null;anzeigen(ton.currentTime,true)})
+ ton.addEventListener('ended',()=>anzeigen(-1))
+ ton.addEventListener('error',()=>{ausstehend=null})
+ anzeigen(ton.currentTime,true)
+})()

@@ -9,36 +9,62 @@ header a{color:white;font:bold 18px Georgia;text-decoration:none}
 header .row{flex-wrap:wrap;gap:10px}
 .cover h1{font-size:clamp(34px,4.4vw,63px);max-width:14em}
 .cover em{display:block;max-width:27em}
-main.wrap{max-width:970px}
-#hoeren{position:sticky;top:0;background:#173e3a;color:white;padding:15px 20px;border-radius:12px;margin:20px 0;z-index:3}
+main.wrap{max-width:1260px}
+#hoeren{background:#173e3a;color:white;padding:15px 20px;border-radius:12px;margin:0 0 12px}
 #hoeren .row{gap:8px;flex-wrap:wrap}
 #hoeren button{color:var(--ink);font-size:14px;padding:6px 10px}
 #hoeren a{color:white}
 audio{display:block;width:100%;margin:10px 0}
 #questions{height:auto;overflow:visible;padding:0}
-article{padding:24px;margin:18px 0;scroll-margin-top:220px}
+article{padding:24px;margin:18px 0;scroll-margin-top:12px}
 article label{display:block;font:23px/1.35 Georgia;margin:8px 0 14px}
 .zeiten{display:flex;gap:6px;flex-wrap:wrap}
 .zeiten button,.wieder{padding:7px 10px;color:#19554b;font-size:14px}
 .feedback{margin:0}
 .direkttipp .wieder{display:block;margin-top:8px}
 @media(max-width:650px){article{padding:16px}#hoeren{position:static;padding:12px}article{scroll-margin-top:10px}article label{font-size:20px}}
+.hoerplatz{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);align-items:start;gap:24px;margin-top:22px}
+#mitlesen{position:sticky;top:10px;min-width:0}
+#schrift{background:#fffefa;border:1px solid var(--line);border-radius:12px;padding:12px}
+#schrift .row{gap:8px;flex-wrap:wrap}
+#schrift p{font-size:14px;margin:8px 0 12px}
+#folgen{font-size:14px;padding:7px 10px}
+#folgen[aria-pressed=true]{background:#e3efe9;color:var(--ink);border-color:#90ad9f}
+#protokoll{position:relative;max-height:clamp(205px,calc(100dvh - 340px),650px);overflow:auto;scrollbar-color:#93aba2 transparent;border-top:1px solid var(--line);padding:6px 0}
+#protokoll button{display:grid;grid-template-columns:3.1em 1fr;gap:8px;width:100%;align-items:baseline;text-align:left;border:0;border-left:4px solid transparent;border-radius:5px;padding:7px 9px;background:none;font:19px/1.5 Georgia;color:#262e2a}
+#protokoll time{font:600 13px system-ui;color:#476f65;font-variant-numeric:tabular-nums}
+#protokoll button:hover{background:#ecf3f0}
+#protokoll button[aria-current=true]{border-color:#a64c18;background:#ffe0a2;color:#442610}
+#protokoll button:focus-visible{outline:2px solid #17594f;outline-offset:-2px}
+#protokoll h2{font:bold 18px Georgia;padding:10px;margin:0;color:var(--rust)}
+#kapitel{max-width:100%;font:600 14px system-ui;padding:7px;margin:0 0 9px;width:100%}
+@media(max-width:860px){.hoerplatz{grid-template-columns:100%}#mitlesen{position:static}#protokoll{max-height:45dvh}#protokoll button{font-size:17px;padding:7px 4px;grid-template-columns:2.6em 1fr}#protokoll time{font-size:12px}}
+@media(max-height:560px){#mitlesen{position:static}}
 </style>
 <header><div class="wrap row"><a href="index.html">← Nathan der Weise</a><a href="lehrpersonen.html#hoeren">Lehrpersonen</a></div></header>
 <section class="cover"><div class="wrap"><small>Einführung · Meisterwerke der Worte</small><h1>Man verbot ihm das Streiten</h1><em>Seine Antwort war «Nathan der Weise»</em></div></section>
 <main class="wrap">
 <p>Lesen Sie vor dem Hören die drei Fragen. Halten Sie zu jeder Frage zwei Gedanken in eigenen Worten fest. Über die Zeitmarken können Sie einzelne Stellen erneut hören.</p>
+<div class="hoerplatz"><div id="mitlesen">
 <section id="hoeren" aria-label="Hörbeitrag">
 <div class="row"><b id="titel">Gesamter Beitrag · 30:31</b><button id="ganz">Von Anfang an</button></div>
 <audio id="ton" controls preload="none" aria-label="Man verbot ihm das Streiten"></audio>
 <div class="row"><button id="zurueck" hidden>Zur Antwort zurück</button><button id="weiter" hidden>Weiterhören</button><a id="extern" target="_blank" rel="noopener">MP3 auf Dropbox ↗</a></div>
 <div role="status" id="fehler"></div>
 </section>
-<div class="row"><small>Höraufgaben</small><span id="stand" role="status"></span></div>
-<div id="questions"></div>
+<section id="schrift" aria-label="Synchrones Transkript">
+<div class="row"><small>Transkript</small><button id="folgen" aria-pressed="true">Mitscrollen an</button></div>
+<p>Klicken Sie auf eine Textstelle, um sie zu hören. Beim eigenen Scrollen pausiert das Mitscrollen.</p>
+<select id="kapitel" aria-label="Kapitel hören"></select>
+<div id="protokoll" aria-label="Text mit Zeitmarken"></div>
+</section></div>
+<div><div class="row"><small>Höraufgaben</small><span id="stand" role="status"></span></div>
+<div id="questions"></div></div></div>
 <footer>Ihre Antworten finden Sie unter „Mein Heft“ in der Lektüre. · <a href="index.html#1.1">Weiter zu Akt I →</a></footer>
 </main>
 <script src="hoerfragen.js?v=1"></script>
 <script src="feedback.js?v=m4"></script>
-<script src="hoeren.js?v=1"></script>
+<script src="hoeren.js?v=2"></script>
+<script src="hoertext.js?v=1"></script>
+<script src="mitlesen.js?v=1"></script>
 </html>

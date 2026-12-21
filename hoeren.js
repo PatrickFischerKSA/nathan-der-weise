@@ -18,7 +18,7 @@ function fortsetzen(){
  $('weiter').hidden=true
  $('titel').textContent='Gesamter Beitrag · 30:31'
 }
-function abspielen(start,bis,titel,rueckweg){
+function abspielen(start,bis,titel,rueckweg,zeigePlayer=true){
  const nr=++spielauftrag
  schliesseTipp()
  $('fehler').textContent=''
@@ -27,7 +27,8 @@ function abspielen(start,bis,titel,rueckweg){
  $('weiter').hidden=!bis
  ende=bis
  $('titel').textContent=titel
- $('hoeren').scrollIntoView({block:'nearest'})
+ if(zeigePlayer)$('hoeren').scrollIntoView({block:'nearest'})
+ ton.dispatchEvent(new CustomEvent('hoersprung',{detail:start}))
  if(ton.error)ton.load()
  if(ton.readyState)ton.currentTime=start
  else ton.addEventListener('loadedmetadata',()=>{if(nr===spielauftrag)ton.currentTime=start},{once:true})
