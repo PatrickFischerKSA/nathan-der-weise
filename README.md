@@ -41,3 +41,9 @@ Im fortlaufenden Film wechselt nur die Lesespalte zur gespielten Szene. Die Aufg
 ## Vom Vers zum Film
 
 Ein Klick oder Fingertipp auf eine Zeile mit grünem Strich startet die Wiedergabe an ihrer Zeitmarke. Der Film pausiert am Ende des Auftritts. Zeilen ohne zugeordnete Filmstelle bleiben normaler Lesetext. Mit Tab erreichen Sie den ersten verknüpften Vers, mit ↑ und ↓ wechseln Sie die Zeile. Enter oder die Leertaste startet den Film. Zum Kopieren können Sie den Text wie gewohnt markieren.
+
+## Von der Frage zur passenden Stelle
+
+Eine Frage in der Aufgabenspalte oder in «Mein Heft» öffnet die passende Textstelle und startet den zugehörigen Filmausschnitt. Grün markiert die Passage, Gelb den gerade gesprochenen Vers. Am Ende des Ausschnitts pausiert der Film. Zusätzliche Schaltflächen führen zu weiteren Belegen. Die ursprüngliche Frage und das Antwortfeld bleiben dabei geöffnet.
+
+Bei V.3, V.4, V.10 und V.17 führt die Frage direkt zum Lesetext. Die entsprechende Passage ist in dieser Inszenierung ausgelassen. Die gesonderten Filmverweise zeigen verwandte Szenen. Die Zuordnungen in `fragen.js` verwenden dieselben Versindizes wie `zeitmarken.js`.

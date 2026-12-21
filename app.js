@@ -43,14 +43,44 @@ function render(){
   panel.append(jump,document.createElement('p'))
  }
  if(!s.q.length)panel.innerHTML='<p class="hint">Für diesen Auftritt gibt es keine eigene Arbeitsblattfrage.</p>'
- for(const [id,text,refs] of fields(k)){
+ for(const [id,text] of fields(k)){
   if(id==='Ring.1')panel.insertAdjacentHTML('beforeend','<h3>Lob und Tadel</h3><p>Wählen Sie eine der sechs Rollen. Sie zählen zusammen als eine Aufgabe. Begründen Sie Ihr Urteil mit einer Stelle aus der Parabel.</p>')
-  const l=document.createElement('label'),area=document.createElement('textarea')
-  l.htmlFor=area.id=id
-  l.innerHTML='<b>'+tag(id)+'</b>'
-  l.append(text)
-  panel.append(l)
-  if(refs.length)panel.insertAdjacentHTML('beforeend','<div class="hint">Dazu auch '+refs.map(x=>'<a href="#'+x+'">'+label(x)+'</a>').join(', ')+'</div>')
+  const area=document.createElement('textarea')
+  area.id=id
+  area.setAttribute('aria-label',tag(id)+' – '+text)
+  const targets=fragenZiele[id]
+  if(targets){
+   const group=document.createElement('div')
+   group.className='question'
+   group.id='question-'+id
+   targets.forEach((target,i)=>{
+    const [key,,,title]=target
+    const btn=document.createElement('button')
+    btn.className=i?'related':'prompt'
+    const ref=roman[key[0]]+','+key.slice(2)
+    if(i)btn.textContent='▶ '+title+' · '+ref
+    else{
+     const caption=document.createElement('b')
+     caption.textContent=tag(id)+(title==='Text'?' · Zum Text':' · ▶ Text und Film')
+     btn.append(caption,text)
+    }
+    btn.onclick=()=>jumpToQuestion(id,i)
+    group.append(btn)
+   })
+   if(targets[0][3]==='Text'){
+    const info=document.createElement('div')
+    info.className='hint'
+    info.textContent='Diese Passage fehlt im Film. Die weiteren Links zeigen verwandte Szenen.'
+    group.firstChild.after(info)
+   }
+   panel.append(group)
+  }else{
+   const l=document.createElement('label')
+   l.htmlFor=id
+   l.innerHTML='<b>'+tag(id)+'</b>'
+   l.append(text)
+   panel.append(l)
+  }
   area.placeholder='Ihre Antwort …'
   area.value=state[id]||''
   area.oninput=()=>{
@@ -81,7 +111,21 @@ $('book').onclick=()=>{
   list.insertAdjacentHTML('beforeend','<h3><a href="#'+k+'">'+label(k)+' · '+werk[k].title+'</a></h3>')
   for(const [id,t] of fields(k)){
    const q=document.createElement('div'),p=document.createElement('p')
-   q.textContent=tag(id)+' — '+t
+   if(fragenZiele[id]){
+    const link=document.createElement('button')
+    link.className='prompt'
+    link.textContent=tag(id)+' — '+t
+    link.onclick=()=>{
+     $('notes').close()
+     if(location.hash!=='#'+k){
+      history.pushState(null,'','#'+k)
+      if(!$('movie').hidden)closeMovie()
+      render()
+     }
+     jumpToQuestion(id,0)
+    }
+    q.append(link)
+   }else q.textContent=tag(id)+' — '+t
    p.textContent=state[id]||'—'
    list.append(q,p)
   }
@@ -167,6 +211,31 @@ function loadText(k){
 }
 function sceneEnd(k){
  return keys.slice(keys.indexOf(k)+1).map(x=>starts[x]).find(t=>t!=null)??11596.28
+}
+function jumpToQuestion(id,index){
+ const [k,first,last,title]=fragenZiele[id][index]
+ const group=$('question-'+id)
+ const panel=$('questions')
+ const textOnly=title==='Text'
+ if(textOnly && !$('movie').hidden)closeMovie()
+ if(displayedKey!==k)loadText(k)
+ reader.querySelectorAll('.passage').forEach(el=>el.classList.remove('passage'))
+ panel.querySelectorAll('.chosen').forEach(el=>el.classList.remove('chosen'))
+ group.querySelectorAll('button')[index].classList.add('chosen')
+ const lines=verses.slice(first,last+1)
+ lines.forEach(el=>el.classList.add('passage'))
+ let anchor=lines[0]
+ if(!textOnly){
+  const cues=zeitmarken[k].cues.filter(([, ,n])=>n>=first&&n<=last)
+  const start=cues[0][0]/100
+  const end=Math.min(sceneEnd(k),cues.at(-1)[1]/100)
+  anchor=verses[cues[0][2]]
+  openMovie({key:k,name:tag(id)+' · '+roman[k[0]]+','+k.slice(2)+' · '+werk[k].title,start,end,question:true})
+ }else{
+  document.querySelector('.columns').scrollIntoView({block:'start'})
+ }
+ reader.scrollBy({top:anchor.getBoundingClientRect().top-reader.getBoundingClientRect().top-18,behavior:'instant'})
+ panel.scrollTop+=group.getBoundingClientRect().top-panel.getBoundingClientRect().top-12
 }
 function playVerse(verse){
  const k=displayedKey
@@ -257,6 +326,7 @@ function showClips(k){
   const btn=document.createElement('button')
   btn.textContent='▶  '+title+' · '+clock(start)
   btn.onclick=()=>{
+   if(displayedKey!==k)loadText(k)
    openMovie({name,start,end,key:k})
    if(k==='3.7' && start===6398) scrollToParable()
    else if(start===starts[k]) $('reading').scrollTop=0
@@ -283,7 +353,7 @@ let clip=null,pending=null
 function setClip(selection){
  clip=selection
  $('movieTitle').textContent=clip?clip.name:'Film zur Lektüre'
- $('movieInfo').textContent=clip?clock(clip.start)+' – '+clock(clip.end)+' · Automatische Pause am Ende der Szene':'3 Std. 15 Min. 37 Sek. · 15 Filmkapitel'
+ $('movieInfo').textContent=clip?clock(clip.start)+' – '+clock(clip.end)+(clip.question?' · Pause am Ende der Textstelle':' · Automatische Pause am Ende der Szene'):'3 Std. 15 Min. 37 Sek. · 15 Filmkapitel'
  $('replay').hidden=!clip
 }
 function seekMovie(){
