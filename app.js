@@ -362,9 +362,9 @@ function merkeStelle(area,stelle){
  rueckziel=stelle?{area,...stelle,wert:area.value,scroll:area.scrollTop}:null
  btn.hidden=!rueckziel
  if(!rueckziel)return
- const name={aussage:'Zur Aussage',zitat:'Zum Zitat',quelle:'Zur Quellenangabe'}[stelle.typ]
+ const name={aussage:'Zur Aussage',zitat:'Zum Zitat',quelle:'Zur Quellenangabe',verbesserung:'Zur Verbesserung'}[stelle.typ]
  btn.textContent='↩ '+name+' zurück'
- btn.title=tag(area.id)+' · Markierte Stelle bearbeiten'
+ btn.title=tag(area.id)+(stelle.mark?' · Verbesserung erneut anzeigen':' · Markierte Stelle bearbeiten')
 }
 function zielBereich({area,wert,start,end}){
  const neu=area.value
@@ -387,6 +387,12 @@ $('zurAntwort').onclick=()=>{
  dismissQuote()
  closeMovie()
  $('quoteTarget').value=area.id
+ if(ziel.mark?.isConnected&&area.value===ziel.wert){
+  ziel.mark.scrollIntoView({block:'center',behavior:'instant'})
+  ziel.mark.focus({preventScroll:true})
+  ziel.mark.click()
+  return
+ }
  area.focus({preventScroll:true})
  area.setSelectionRange(start,end)
  const layer=area.previousElementSibling
@@ -423,7 +429,10 @@ function tippFilmLinks(text,area,stelle){
   btn.className='tippFilm'
   btn.textContent='▶ '+bezeichnung+' · '+clock(seq.start)
   btn.setAttribute('aria-label',bezeichnung+' · '+seq.ref+' · '+clock(seq.start)+' bis '+clock(seq.end))
-  btn.onclick=()=>tippAbspielen(area,seq,stelle)
+  btn.onclick=()=>{
+   btn.closest('dialog')?.close()
+   tippAbspielen(area,seq,stelle)
+  }
   return btn
  }
  function notiz(el,s){

@@ -45,7 +45,7 @@ function vergleichFuer(area,details){
   requestAnimationFrame(()=>{if(mark.isConnected)zeigeTipp(area,mark,0,true)})
  }
  const farben={ursprung:'Später verbessert',verbessert:'Verbessert',pruefen:'Noch prüfen'}
- function erklaeren(parent,{titel,vorher,nachher,grund}){
+ function erklaeren(parent,{titel,vorher,nachher,grund,links},mark,start,end){
   schliesseTipp()
   const dialog=element(parent,'dialog','','fortschritt')
   dialog.setAttribute('aria-label',titel)
@@ -56,6 +56,13 @@ function vergleichFuer(area,details){
   element(dialog,'p',nachher,'danach')
   element(dialog,'b','Warum ist das besser?')
   element(dialog,'p',grund)
+  const original=element(dialog,'section','','originalbezug')
+  element(original,'b','Im Original nachlesen')
+  for(const link of links){
+   const zeile=element(original,'div','','versbezug')
+   zeile.append(link)
+  }
+  tippFilmLinks(original,area,{typ:'verbesserung',mark,start,end})
   taste(dialog,'Schliessen',()=>dialog.close())
   dialog.onclose=()=>dialog.remove()
   dialog.showModal()
@@ -80,7 +87,7 @@ function vergleichFuer(area,details){
     m.title=gruen?'Verbesserung erklären':'Hinweis öffnen'
     m.setAttribute('aria-label',m.title+' für '+m.textContent)
     if(gruen)m.setAttribute('aria-haspopup','dialog')
-    m.onclick=()=>gruen?erklaeren(parent,info):pruefen(start)
+    m.onclick=()=>gruen?erklaeren(parent,info,m,start,end):pruefen(start)
     m.onkeydown=e=>{
      if(e.key==='Enter'||e.key===' '){e.preventDefault();m.click()}
     }
@@ -111,7 +118,19 @@ function vergleichFuer(area,details){
    function verbessert(neu,alt,titel,vorher,nachher,grund){
     if(!neu)return
     jetztFarben.set(neu,'verbessert')
-    erklaerungen.set(neu,{titel,vorher,nachher,grund})
+    // Für Zitate und Quellen zählt der geprüfte Fundort. Bei einer
+    // Aussage zuerst ihre passenden Belege, sonst die Leitverse verwenden.
+    const index=teile.indexOf(neu)
+    const links=[]
+    for(const z of befund.zitate){
+     const fund=z.pruefung.fund
+     if(!fund)continue
+     if(index>=0?z.bezug!==index||z.art!=='richtig':z!==neu&&z.stelle!==neu)continue
+     const link=fundLink(fund)
+     if(!links.some(l=>l.dataset.filmstelle===link.dataset.filmstelle))links.push(link)
+    }
+    if(!links.length&&index>=0)links.push(versLink(id,tipps[index].thema))
+    erklaerungen.set(neu,{titel,vorher,nachher,grund,links})
     if(alt)vorherFarben.set(alt,'ursprung')
    }
    const kurz=t=>'«'+(t.length>85?t.slice(0,82)+'…':t)+'»'

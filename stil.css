@@ -232,3 +232,8 @@ dialog.fortschritt{width:min(92vw,490px);max-height:85dvh;overflow:auto;overscro
 .fortschritt .zuvor,.fortschritt .danach{padding:9px 12px;background:#edf4ff;border-left:4px solid #527ca9}
 .fortschritt .danach{background:#e0f6e7;border-color:#27754b}
 .vergleich .fortschritt button{margin:0 0 0 auto;background:#175638;color:white;padding:9px 14px}
+.fortschritt .originalbezug{background:#eef6f0;border-radius:8px;padding:12px;margin-bottom:14px}
+.fortschritt .versbezug{margin-top:6px}
+.fortschritt .versbezug a{color:#13533f;text-decoration:underline;text-underline-offset:3px}
+.vergleich .fortschritt .tippFilm{display:block;width:100%;margin:9px 0 0;line-height:1.4;font-size:14px}
+.fortschritt .tippFilmInfo{margin-top:6px;color:#384f49;font-size:14px}
