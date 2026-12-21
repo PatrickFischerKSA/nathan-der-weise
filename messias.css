@@ -43,3 +43,7 @@ body.mitText h2{font-size:23px}
 #ziele{display:flex;flex-wrap:wrap;gap:6px}
 #ziele button{margin-top:6px;font-size:14px;padding:7px 10px;background:#18563e;color:white}
 #auswahl{overflow-wrap:anywhere}
+#wechsel{margin-top:12px;padding:12px;background:#fff4de;border-left:3px solid #9f6923;font-size:15px;scroll-margin-top:12px}
+#bisher{max-height:5em;overflow:auto;overflow-wrap:anywhere;margin:5px 0;font-family:Georgia,serif}
+#wechsel button,.ersatzZurueck{margin:6px 0;padding:6px 10px;font-size:14px}
+.direkttipp .ersatzStart{background:#18563e;color:white}

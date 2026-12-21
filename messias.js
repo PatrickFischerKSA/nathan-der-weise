@@ -23,10 +23,59 @@ function fortschritt(){
  $('progress').textContent=n+' von 34 bearbeitet'
  $('saved').textContent=speicher?'Lokal gespeichert':'Nur in diesem Tab'
 }
-let groesse
+let groesse,wechsel
+function beendeWechsel(){
+ wechsel=null
+ $('wechsel').hidden=true
+ $('bisher').textContent=''
+ leereZitat()
+}
+$('abbruch').onclick=()=>{
+ const {area,start,end}=wechsel
+ beendeWechsel()
+ area.focus()
+ area.setSelectionRange(start,end)
+ area.scrollIntoView({block:'nearest'})
+}
+function starteWechsel(area,z,text,von,auswahl,rueck){
+ if(!area.isConnected||area.value!==text)return
+ schliesseTipp()
+ const start=z.start,end=z.q?.end??z.end
+ wechsel={area,start,end,text,z,auswahl,rueck}
+ $('wechselTitel').textContent='Zitat in Antwort '+area.id.slice(2)+' ersetzen'
+ $('bisher').textContent=text.slice(start,end)
+ $('wechsel').hidden=false
+ springe(von)
+ $('wechsel').scrollIntoView({block:'start'})
+}
+function ersetzeBeleg(auftrag,zitat){
+ if(wechsel!==auftrag)return
+ const {area,start,end,text,z,auswahl,rueck}=auftrag
+ beendeWechsel()
+ if(!area.isConnected||area.value!==text)return
+ const zwischen=z.q?text.slice(z.end,z.q.start).trim():''
+ const neu=zitat+zwischen
+ const alt=text.slice(start,end)
+ const zuordnung=[...auswahl]
+ function tausche(wert,bis,delta){
+  area.setRangeText(wert,start,bis,'select')
+  area.dispatchEvent(new Event('input',{bubbles:true}))
+  for(const [pos,i] of zuordnung)auswahl.set(pos>start?pos+delta:pos,i)
+  area.focus()
+  area.scrollIntoView({block:'nearest'})
+ }
+ getSelection().removeAllRanges()
+ tausche(neu,end,neu.length-alt.length)
+ const stand=area.value
+ rueck.hidden=false
+ rueck.onclick=()=>{
+  if(area.value===stand)tausche(alt,start+neu.length,0)
+ }
+}
+
 function leereZitat(){
  $('ziele').replaceChildren()
- $('auswahl').textContent='Text im Stück markieren und als Zitat in eine Antwort übernehmen.'
+ $('auswahl').textContent=wechsel?'Markieren Sie den neuen Beleg auf dieser Seite.':'Text im Stück markieren und als Zitat in eine Antwort übernehmen.'
  $('zitate').hidden=!pdf||seite===1
 }
 async function textebene(blatt,papier){
@@ -53,8 +102,8 @@ function fundort(vorher){
  const a=teile[0]
  if(a.akt==='2')return 'Akt II · Predigt'
  if(teile.length===1)return nameVon(a)
- const wechsel=new RegExp(teile[1].szene+'\\.?\\s*Szene','i')
- return nameVon(wechsel.test(vorher)?teile[1]:a)
+ const grenze=new RegExp(teile[1].szene+'\\.?\\s*Szene','i')
+ return nameVon(grenze.test(vorher)?teile[1]:a)
 }
 function zitiere(f,text){
  const feld=$(f.id),pos=feld.selectionEnd
@@ -85,6 +134,13 @@ document.addEventListener('selectionchange',()=>{
  const quelle='('+start+', S. '+seite+')'
  const zitat='«'+wortlaut+'» '+quelle
  $('auswahl').textContent='«'+(wortlaut.length>84?wortlaut.slice(0,81)+'…':wortlaut)+'» '+quelle
+ if(wechsel){
+  const auftrag=wechsel
+  const b=add($('ziele'),'button','Zitat und Quelle ersetzen','ersatzOK')
+  b.onmousedown=e=>e.preventDefault()
+  b.onclick=()=>ersetzeBeleg(auftrag,zitat)
+  return
+ }
  for(const f of aktiv.fragen){
   const b=add($('ziele'),'button','Zitat in Antwort '+f.id.slice(2))
   b.onmousedown=e=>e.preventDefault()
@@ -224,6 +280,7 @@ function aufgabe(a,f){
  messiasFeedback(box,feld,f,von)
 }
 function render(){
+ if(wechsel)beendeWechsel()
  schliesseTipp()
  let i=abschnitte.findIndex(a=>schluessel(a)===location.hash.slice(1))
  if(i<0)i=0
@@ -295,6 +352,9 @@ function messiasFeedback(box,area,f,von){
  const body=add(details,'div')
  body.setAttribute('aria-live','polite')
  add(details,'p','Der automatische Vergleich ordnet Deutungen nur ungefähr ein. Auch eine andere Lesart kann mit einem Textbeleg überzeugen.','hint')
+ const rueck=add(box,'button','Ersetzung rückgängig machen','ersatzZurueck')
+ rueck.hidden=true
+ details.before(rueck)
  const auswahl=new Map()
  let timer,revision=0,lauf=-1
  async function pruefen(){
@@ -305,6 +365,7 @@ function messiasFeedback(box,area,f,von){
   belege.ohneFilm=true
   const teile=aussagen(text,belege)
   for(const z of belege.zitate){
+   z.ersetzen=()=>starteWechsel(area,z,text,von,auswahl,rueck)
    z.i=auswahl.get(z.start)??Math.max(0,teile.findLastIndex(t=>t.start<z.start))
   }
   const urteile=[],gefunden=new Set(),vektorenText=[]
@@ -391,6 +452,9 @@ function messiasFeedback(box,area,f,von){
  details.ontoggle=()=>{if(details.open)pruefen()}
  area.addEventListener('buchwechsel',()=>{revision++;if(details.open)pruefen()})
  area.addEventListener('input',()=>{
+  if(wechsel?.area===area)beendeWechsel()
+  rueck.hidden=true
+  rueck.onclick=null
   auswahl.clear()
   revision++
   feld.clear()

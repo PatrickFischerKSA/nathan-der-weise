@@ -46,6 +46,8 @@ function hinweisBeleg(obj,art,info,n){
   const p=document.createElement('p')
   add(p,'b',kategorie[art])
   p.append(info)
+  const z=obj.z||obj
+  if(z.ersetzen)add(p,'button','Zitat aus der PDF ersetzen','ersatzStart').onclick=z.ersetzen
   if(n)add(p,'button',(pdf?'Im Stück ansehen':'PDF öffnen')+' · S. '+n).onclick=()=>{schliesseTipp();springe(n)}
   return p
  }
