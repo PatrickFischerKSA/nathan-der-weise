@@ -77,7 +77,11 @@ function feedback(area,f,box){
  let timer,revision=0,lauf=-1
  async function pruefen(){
   if(lauf===revision)return
-  const n=lauf=revision,text=area.value,teile=aussagen(text,{zitate:[],stellen:[]})
+  const n=lauf=revision,text=area.value
+  // Eingefügte Belege sind keine eigenen Aussagen. Zeichenpositionen bleiben erhalten.
+  const zitate=Array.from(text.matchAll(/«[^»]*» \(Hörbeitrag, \d{2}:\d{2}–\d{2}:\d{2}\)/gu),
+   m=>({start:m.index,end:m.index+m[0].length}))
+  const teile=aussagen(text,{zitate,stellen:[]})
   const status=s=>{if(n===revision)body.textContent=s}
   if(!teile.length){status('Formulieren Sie eine eigene Antwort.');return}
   status(geladen?'Vergleiche Aussagen …':'Das Sprachmodell wird geladen. Beim ersten Mal ca. 145 MB …')
@@ -141,6 +145,7 @@ for(const f of hoerfragen){
  const area=element(box,'textarea','')
  area.id=label.htmlFor='antwort-'+f.id
  area.value=hoerAntwort(f.id)
+ area.setSelectionRange(area.value.length,area.value.length)
  area.placeholder='Ihre Antwort in eigenen Worten …'
  area.oninput=()=>{
   try{localStorage.setItem('lessing-hoeren-'+f.id,area.value)}catch{speicherbar=false}

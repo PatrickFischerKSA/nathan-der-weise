@@ -30,16 +30,29 @@ article label{display:block;font:23px/1.35 Georgia;margin:8px 0 14px}
 #schrift p{font-size:14px;margin:8px 0 12px}
 #folgen{font-size:14px;padding:7px 10px}
 #folgen[aria-pressed=true]{background:#e3efe9;color:var(--ink);border-color:#90ad9f}
-#protokoll{position:relative;max-height:clamp(205px,calc(100dvh - 340px),650px);overflow:auto;scrollbar-color:#93aba2 transparent;border-top:1px solid var(--line);padding:6px 0}
-#protokoll button{display:grid;grid-template-columns:3.1em 1fr;gap:8px;width:100%;align-items:baseline;text-align:left;border:0;border-left:4px solid transparent;border-radius:5px;padding:7px 9px;background:none;font:19px/1.5 Georgia;color:#262e2a}
+#protokoll{position:relative;max-height:clamp(185px,calc(100dvh - 405px),650px);overflow:auto;scrollbar-color:#93aba2 transparent;border-top:1px solid var(--line);padding:6px 0}
+#protokoll .passage{display:grid;grid-template-columns:3.1em 1fr;gap:8px;width:100%;align-items:baseline;text-align:left;border:0;border-left:4px solid transparent;border-radius:5px;padding:7px 9px;background:none;font:19px/1.5 Georgia;color:#262e2a}
 #protokoll time{font:600 13px system-ui;color:#476f65;font-variant-numeric:tabular-nums}
-#protokoll button:hover{background:#ecf3f0}
-#protokoll button[aria-current=true]{border-color:#a64c18;background:#ffe0a2;color:#442610}
-#protokoll button:focus-visible{outline:2px solid #17594f;outline-offset:-2px}
+#protokoll .passage:hover{background:#ecf3f0}
+#protokoll .passage[aria-current=true]{border-color:#a64c18;background:#ffe0a2;color:#442610}
+#protokoll .passage:focus-visible{outline:2px solid #17594f;outline-offset:-2px}
 #protokoll h2{font:bold 18px Georgia;padding:10px;margin:0;color:var(--rust)}
 #kapitel{max-width:100%;font:600 14px system-ui;padding:7px;margin:0 0 9px;width:100%}
-@media(max-width:860px){.hoerplatz{grid-template-columns:100%}#mitlesen{position:static}#protokoll{max-height:45dvh}#protokoll button{font-size:17px;padding:7px 4px;grid-template-columns:2.6em 1fr}#protokoll time{font-size:12px}}
+@media(max-width:860px){.hoerplatz{grid-template-columns:100%}#mitlesen{position:static}#protokoll{max-height:45dvh}#protokoll .passage{font-size:17px;padding:7px 4px;grid-template-columns:2.6em 1fr}#protokoll time{font-size:12px}}
 @media(max-height:560px){#mitlesen{position:static}}
+#protokoll .passage{cursor:pointer;-webkit-user-select:text;user-select:text}
+#protokoll .passage span{cursor:text}
+#protokoll time,#protokoll h2{-webkit-user-select:none;user-select:none}
+#protokoll .passage span::selection{background:#205e56;color:white}
+#hoerzitat{background:#e9f3ef;border-left:4px solid #216856;padding:9px 10px;font-size:14px}
+#vorschau{max-height:3em;overflow:auto;overflow-wrap:anywhere;margin:3px 0}
+#zitatwahl{display:flex;flex-wrap:wrap;gap:5px;align-items:center}
+#zitatwahl button{font-size:14px;padding:7px 9px}
+#zitatwahl button[data-ziel]{color:white;background:var(--ink)}
+#zitatbereich{height:130px;overflow:auto;display:grid;grid-template-columns:minmax(0,1fr);align-content:safe center}
+#zitatbereich:has(#hoerzitat:not([hidden])) #anleitung{display:none}
+@media(max-width:1040px){#zitatbereich{height:166px}}
+@media(max-width:420px){#zitatwahl button{padding:6px;font-size:13px}}
 </style>
 <header><div class="wrap row"><a href="index.html">← Nathan der Weise</a><a href="lehrpersonen.html#hoeren">Lehrpersonen</a></div></header>
 <section class="cover"><div class="wrap"><small>Einführung · Meisterwerke der Worte</small><h1>Man verbot ihm das Streiten</h1><em>Seine Antwort war «Nathan der Weise»</em></div></section>
@@ -54,8 +67,16 @@ article label{display:block;font:23px/1.35 Georgia;margin:8px 0 14px}
 </section>
 <section id="schrift" aria-label="Synchrones Transkript">
 <div class="row"><small>Transkript</small><button id="folgen" aria-pressed="true">Mitscrollen an</button></div>
-<p>Klicken Sie auf eine Textstelle, um sie zu hören. Beim eigenen Scrollen pausiert das Mitscrollen.</p>
+<div id="zitatbereich"><div id="anleitung">
+<p>Klicken Sie zum Anhören auf den Text. Markieren Sie einen Ausschnitt zum Zitieren. Die Zeitangabe umfasst die markierten Abschnitte.</p>
 <select id="kapitel" aria-label="Kapitel hören"></select>
+</div>
+<div id="hoerzitat" hidden>
+<b id="zeitraum"></b>
+<div id="vorschau"></div>
+<div id="zitatwahl" role="group" aria-label="Zitat einfügen in"></div>
+</div>
+</div>
 <div id="protokoll" aria-label="Text mit Zeitmarken"></div>
 </section></div>
 <div><div class="row"><small>Höraufgaben</small><span id="stand" role="status"></span></div>
@@ -64,7 +85,7 @@ article label{display:block;font:23px/1.35 Georgia;margin:8px 0 14px}
 </main>
 <script src="hoerfragen.js?v=1"></script>
 <script src="feedback.js?v=m4"></script>
-<script src="hoeren.js?v=2"></script>
+<script src="hoeren.js?v=3"></script>
 <script src="hoertext.js?v=1"></script>
-<script src="mitlesen.js?v=1"></script>
+<script src="mitlesen.js?v=2"></script>
 </html>
