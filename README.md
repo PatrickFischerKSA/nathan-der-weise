@@ -59,3 +59,5 @@ Das Zitat wird an der letzten Schreibposition eingefügt. Der vorhandene Text bl
 Die Lesewerkstatt zählt die Verse über alle fünf Akte fortlaufend von 1 bis 3849. Die Zuordnung in `verse.js` orientiert sich an der [nummerierten Ausgabe auf Wikimedia Commons](https://upload.wikimedia.org/wikipedia/commons/3/3c/Lessing_Nathan.pdf). Wortlaut und Schreibweise folgen weiterhin der Gutenberg-Ausgabe. Zwischen den Randzahlen 2010 und 2030 ist die gedruckte Marke 2020 um eine Zeile verschoben. Hier wurde lückenlos weitergezählt.
 
 Bei einem Sprecherwechsel innerhalb eines Verses erscheint dieselbe Nummer an beiden Teilen. Ein Umbruch auf dem Bildschirm erzeugt keinen neuen Vers. Rein szenische Angaben sind unnummeriert. Ein neues Zitat enthält beispielsweise den Nachweis (Akt III, 7. Auftritt, V. 1911–1913). Bereits gespeicherte Antworten bleiben unverändert.
+
+Die Versangaben bei jeder Frage und jedem Zusatzverweis beziehen sich auf die markierte Textpassage. „III,7 · V. 1911–1913“ bezeichnet beispielsweise den dritten Akt, siebten Auftritt, Verse 1911 bis 1913. Die Angaben erscheinen auch in „Mein Heft“, im Ausdruck und im Textexport.

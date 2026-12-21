@@ -154,3 +154,6 @@ main.watching{width:min(1720px,96%)}
  #quoteTarget,#insertQuote{order:2;font-size:14px;padding:9px}
  #quoteTarget{flex:1;min-width:0}
 }
+.questionRef{display:block;font:600 14px/1.45 system-ui;color:#216451;margin:3px 0 6px;font-variant-numeric:tabular-nums}
+.question .related{max-width:100%;overflow-wrap:anywhere}
+#entries .questionRef{font-size:13px;overflow-wrap:anywhere}

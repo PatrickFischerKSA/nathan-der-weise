@@ -12,6 +12,11 @@ function tag(id){
  if(id.startsWith('Ring'))return 'Lob und Tadel · Rolle '+id.split('.')[1]
  return 'Blatt '+id.split('.')[0]+' · Frage '+id.split('.')[1]
 }
+function questionRef([key,first,last]){
+ const numbers=versnummern[key]
+ const start=numbers[first],end=numbers[last]
+ return roman[key[0]]+','+key.slice(2)+' · V. '+start+(start===end?'':'–'+end)
+}
 function update(){
  const completed=answers.filter(([id])=>state[id]?.trim())
  const done=new Set(completed.map(([id])=>id.startsWith('Ring.')?'Ring':id)).size
@@ -55,15 +60,18 @@ function render(){
    group.className='question'
    group.id='question-'+id
    targets.forEach((target,i)=>{
-    const [key,,,title]=target
+    const title=target[3]
     const btn=document.createElement('button')
     btn.className=i?'related':'prompt'
-    const ref=roman[key[0]]+','+key.slice(2)
+    const ref=questionRef(target)
     if(i)btn.textContent='▶ '+title+' · '+ref
     else{
      const caption=document.createElement('b')
      caption.textContent=tag(id)+(title==='Text'?' · Zum Text':' · ▶ Text und Film')
-     btn.append(caption,text)
+     const source=document.createElement('span')
+     source.className='questionRef'
+     source.textContent=ref
+     btn.append(caption,source,text)
     }
     btn.onclick=()=>jumpToQuestion(id,i)
     group.append(btn)
@@ -127,7 +135,12 @@ $('book').onclick=()=>{
      }
      jumpToQuestion(id,0)
     }
-    q.append(link)
+    const sources=document.createElement('div')
+    sources.className='questionRef'
+    sources.textContent=fragenZiele[id].map((target,i)=>
+     (i?target[3]+' · ':'')+questionRef(target)
+    ).join('  /  ')
+    q.append(link,sources)
    }else q.textContent=tag(id)+' — '+t
    p.textContent=state[id]||'—'
    list.append(q,p)
