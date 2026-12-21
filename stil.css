@@ -108,3 +108,11 @@ main.watching{width:min(1720px,96%)}
  .watching label{font-size:15px;line-height:1.35}
  .watching .bar{height:34px}
 }
+#follow{display:none}
+.watching #follow{display:inline-block;border:1px solid #bdc9c0;font-size:13px;padding:4px 8px;white-space:nowrap}
+.watching #follow[aria-pressed=true]{background:#ffdf87;color:#493109;border-color:#dfb34d}
+.verse.spoken{background:#ffdf87;color:#322208;box-shadow:0 0 0 2px #ffdf87;box-decoration-break:clone;-webkit-box-decoration-break:clone;border-radius:2px}
+.verse.spoken .speaker{color:#823619}
+.verse.spoken .regie{background:#fffefa}
+.watching article .bar>div{white-space:nowrap}
+@media(max-width:1120px){.watching article .bar button{padding:5px}.watching #follow{font-size:12px;padding:4px 6px}}

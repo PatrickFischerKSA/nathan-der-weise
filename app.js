@@ -25,7 +25,6 @@ function render(){
  document.title=s.title+' · Nathan der Weise'
  $('acts').innerHTML=roman.slice(1).map((r,i)=>'<a href="#'+(i+1)+'.1" '+(a==i+1?'aria-current="page"':'')+'>Akt '+r+'</a>').join('')
  $('scene').replaceChildren(...keys.filter(x=>x[0]===a).map(x=>new Option(x.slice(2)+'. Auftritt · '+werk[x].title,x)))
- if(clip && clip.key!==k) closeMovie()
  $('scene').value=k
  showClips(k)
  for(const [id,d] of [['prev',-1],['next',1]]){
@@ -33,8 +32,7 @@ function render(){
   $(id).onclick=()=>location.hash=keys[index+d]
  }
  $('source').href='https://projekt-gutenberg.org/authors/gotthold-ephraim-lessing/books/nathan-der-weise/chapter/'+(+a+2)
- $('reading').innerHTML=s.html
- $('reading').scrollTop=0
+ loadText(k)
  $('tasks').textContent=s.q.length?'Aufgaben ('+s.q.length+')':'Notizen'
  const panel=$('questions')
  panel.replaceChildren()
@@ -67,7 +65,10 @@ function render(){
  if(location.hash)window.scrollTo(0,Math.min(scrollY,document.querySelector('nav').offsetTop))
 }
 $('scene').onchange=e=>location.hash=e.target.value
-window.onhashchange=render
+window.onhashchange=()=>{
+ if(!$('movie').hidden) closeMovie()
+ render()
+}
 for(const [id,d] of [['minus',-2],['plus',2]])$(id).onclick=()=>{
  const size=parseFloat(getComputedStyle($('reading')).fontSize)
  $('reading').style.fontSize=Math.min(32,Math.max(16,size+d))+'px'
@@ -118,7 +119,88 @@ const starts={
  '5.6':10619,'5.7':10919,'5.8':11043
 }
 const clock=t=>new Date(t*1000).toISOString().slice(11,19)
+// Verse am originalen Zeilenumbruch trennen. Rollen und Regie bleiben unverändert.
+let displayedKey, verses=[], highlighted=null, follow=true
+const filmScenes=keys.filter(k=>starts[k]!=null)
+const reader=$('reading')
+function loadText(k){
+ displayedKey=k
+ highlighted=null
+ verses=[]
+ reader.innerHTML=werk[k].html
+ $('readLabel').textContent=k===$('scene').value?'Lesetext':roman[k[0]]+','+k.slice(2)
+ for(const p of reader.querySelectorAll('p:not(.scene)')){
+  let group=[]
+  function wrap(){
+   const words=group.filter(n=>!n.matches?.('.speaker,.regie'))
+   if(words.some(n=>/[a-zäöüß]/i.test(n.textContent))){
+    const verse=document.createElement('span')
+    verse.className='verse'
+    group[0].before(verse)
+    verse.append(...group)
+    verses.push(verse)
+   }
+   group=[]
+  }
+  for(const n of [...p.childNodes]){
+   if(n.nodeName==='BR') wrap()
+   else group.push(n)
+  }
+  wrap()
+ }
+ reader.scrollTop=0
+}
+function markLine(line,instant=false){
+ if(line===highlighted&&!instant)return
+ highlighted?.classList.remove('spoken')
+ highlighted=line
+ if(!line)return
+ line.classList.add('spoken')
+ if(!follow)return
+ const box=reader.getBoundingClientRect(),r=line.getBoundingClientRect()
+ if(r.top<box.top+6||r.bottom>box.bottom-Math.min(90,box.height*.19)){
+  const gap=Math.max(6,(box.height-r.height)*.32)
+  reader.scrollBy({top:r.top-box.top-gap,behavior:instant||matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'})
+ }
+}
+function syncText(instant=false){
+ if($('movie').hidden||pending!==null||video.readyState===0)return
+ const t=video.currentTime
+ if(clip && t>=clip.end){markLine(null);return}
+ const k=filmScenes.findLast(key=>starts[key]<=t)
+ if(!k||t>=11596.28){markLine(null);return}
+ if(k!==displayedKey){
+  if(!follow){markLine(null);return}
+  loadText(k)
+ }
+ const cues=zeitmarken[k]?.cues
+ if(!cues){markLine(null);return}
+ const now=t*100
+ let low=0,high=cues.length
+ while(low<high){
+  const mid=(low+high)>>1
+  if(cues[mid][0]<=now)low=mid+1
+  else high=mid
+ }
+ const cue=cues[low-1]
+ markLine(cue&&now<cue[1]?verses[cue[2]]:null,instant)
+}
+$('follow').onclick=()=>{
+ follow=!follow
+ $('follow').setAttribute('aria-pressed',String(follow))
+ $('follow').textContent=follow?'Mitlaufen ✓':'Mitlaufen'
+ if(follow)syncText(true)
+ else reader.scrollTo({top:reader.scrollTop,behavior:'instant'})
+}
+let ticker
+video.addEventListener('playing',()=>{
+ clearInterval(ticker)
+ ticker=setInterval(()=>syncText(),80)
+})
+video.addEventListener('pause',()=>{clearInterval(ticker);syncText()})
+video.addEventListener('seeked',()=>syncText(true))
 function scrollToParable(){
+ if(displayedKey!=='3.7')loadText('3.7')
  const el=[...$('reading').children].find(p=>p.textContent.includes('Vor grauen Jahren'))
  if(el) $('reading').scrollTop+=el.getBoundingClientRect().top-$('reading').getBoundingClientRect().top-15
 }
@@ -172,6 +254,7 @@ function openMovie(selection){
   document.querySelector('main').classList.add('watching')
  }
  document.querySelector('.columns').scrollIntoView({block:'start'})
+ markLine(null)
  pending=clip?.start??null
  playMovie()
 }
@@ -198,6 +281,8 @@ function closeMovie(){
  video.pause()
  pending=null
  clip=null
+ markLine(null)
+ if(displayedKey!==$('scene').value)loadText($('scene').value)
  $('movie').hidden=true
  document.querySelector('main').classList.remove('watching')
 }
@@ -219,6 +304,7 @@ $('chapters').onchange=e=>{
  playMovie()
 }
 video.ontimeupdate=()=>{
+ syncText()
  $('chapters').selectedIndex=times.findLastIndex(t=>t<=video.currentTime)
  if(clip && pending===null && !video.seeking && video.currentTime>=clip.end) video.pause()
 }

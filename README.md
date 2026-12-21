@@ -30,4 +30,10 @@ Gotthold Ephraim Lessing, [Nathan der Weise](https://projekt-gutenberg.org/autho
 
 ## Gleichzeitig schauen, lesen und schreiben
 
-„Auftritt ansehen“ öffnet den Film direkt neben dem Text und den Aufgaben. Auf schmalen Bildschirmen steht der Film über beiden Bereichen. Text und Fragen lassen sich unabhängig scrollen. „Zur Erzählung“ in III,7 springt im Film und im Text zum Beginn der Ringparabel. Danach lesen Sie im eigenen Tempo weiter. Das × im Filmbereich pausiert den Film und vergrössert den Arbeitsbereich.
+„Auftritt ansehen“ öffnet den Film direkt neben dem Text und den Aufgaben. Auf schmalen Bildschirmen steht der Film über beiden Bereichen. Text und Fragen lassen sich unabhängig scrollen. „Zur Erzählung“ in III,7 springt im Film und im Text zum Beginn der Ringparabel. Der Lesetext folgt der Filmzeit. „Mitlaufen“ schaltet das automatische Scrollen aus und wieder ein. Die gelbe Markierung bleibt beim freien Lesen im selben Auftritt aktiv. Das × im Filmbereich pausiert den Film und vergrössert den Arbeitsbereich.
+
+## Synchronisierung
+
+Die Datei `zeitmarken.js` enthält Zeitintervalle der veröffentlichten Aufnahme und die zugehörigen Versindizes. Die Zuordnung beruht auf dem automatischen Abgleich der Tonspur mit dem Dramentext und einzelnen manuellen Korrekturen. Bei schnellen Wechseln oder abweichendem Wortlaut kann ein Vers kurz versetzt aufleuchten oder ohne Markierung bleiben. In V,1, V,2 und V,4 fehlt der gesprochene Dialog. Bei Änderungen am Text, an den Zeilenumbrüchen oder am Filmschnitt müssen die Zuordnungen überprüft werden.
+
+Im fortlaufenden Film wechselt nur die Lesespalte zur gespielten Szene. Die Aufgaben bleiben beim gewählten Auftritt, damit begonnene Eingaben nicht unterbrochen werden. Die Sprachverarbeitung ist abgeschlossen. Im Browser werden nur die fertigen Zeitmarken verwendet.
