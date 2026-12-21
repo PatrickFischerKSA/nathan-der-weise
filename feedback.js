@@ -51,7 +51,7 @@ const leitfragen={"I.1": ["Woher kommt Nathan gerade?", "Bei welcher Nachricht v
 "Ring.6": ["Welches Prinzip lässt sich auf heutige Konflikte übertragen?", "Wie könnte eine konkrete Umsetzung aussehen?"],
 "IV.1": ["Welche Nachricht hat die Lage verändert?", "Warum sucht der Ritter gerade jetzt fremden Rat?"],
 "IV.2": ["Was glaubt der Bruder über den Sinneswandel?", "Was fällt dem Ritter beim Auftritt des Patriarchen auf?"],
-"IV.3": ["Welche Bedingung stellt der Patriarch seinem Rat voran?", "Wie formuliert der Ritter den Fall, ohne Nathan zu nennen?"],
+"IV.3": ["Welche Bedingung stellt der Patriarch seinem Rat voran?", "Wie schildert der Ritter den Fall und welche Angaben lässt er weg?"],
 "IV.4": ["Welche Information will der Patriarch zuerst?", "Welche Strafe fordert er und wie rechtfertigt er sie?"],
 "IV.5": ["Mit welchen Einwänden versucht der Ritter das Kind zu verteidigen?", "Wie entzieht sich der Ritter am Schluss?"],
 "IV.6": ["Was bewegt Saladin bei der Begegnung?", "Wie bewährt sich die Nähe im Streit um Nathan?"],
@@ -227,16 +227,128 @@ function analysieren(texts,status){
  })
  return Promise.all([analyse,vergleichsdaten])
 }
-function eigeneSaetze(text){
- const own=text.replace(/«[^»]*»|„[^“]*“|"[^"]*"|»[^«]*«|“[^”]*”/g,' ')
-  .replace(/\(Akt [IVX]+,[^)]*\)/gi,' ').replace(/\b(?:V\.|Vers(?:e|en)?)\s*\d+(?:\s*[-–—]\s*\d+)?/gi,' ')
-  .replace(/\(\s*\)/g,' ')
- return own.split(/(?<=[.!?])\s+|[;\n]+/).flatMap(s=>s.match(/.{1,350}(?:\s+|$)|.{350}/g)||[])
-  .map(s=>s.trim()).filter(s=>(s.match(/\p{L}+/gu)||[]).length>=3)
+const pruefhilfen={"I.1": ["13", "Vergleichen Sie Nathans Satzbau vor und nach Dajas zweiter Nachricht. Worauf reagiert er heftiger?"],
+"I.2": ["23", "Trennen Sie den Zweck der Reise von Nathans Tätigkeiten zu Hause."],
+"I.3": ["14", "Unterscheiden Sie, was Daja über sich, ihren Mann und ihre Aufgabe bei Recha sagt."],
+"I.4": ["12", "Zeichnen Sie einen Pfeil von der Person, die über das Leben entscheidet, zu der Person, deren Leben auf dem Spiel steht."],
+"I.5": ["24", "Ordnen Sie die Äusserungen über Gewissen und Schwärmerei den beiden Sprechenden zu."],
+"I.6": ["13", "Ordnen Sie das Bild vom weissen Flügel und seine Erklärung den richtigen Personen zu."],
+"I.7": ["24", "Vergleichen Sie Rechas erste Vorstellung mit ihrer Reaktion auf Nathans Gedankenexperiment."],
+"I.8": ["15", "Unterscheiden Sie eine Vermutung Nathans von dem, was der Ritter später selbst bestätigt."],
+"I.9": ["12", "Achten Sie auf den Unterschied zwischen Dajas Erwartung und Nathans eigenem Vorhaben."],
+"I.10": ["23", "Vergleichen Sie Al-Hafis persönlichen Besitz mit dem Vermögen, über das er im Amt verfügt."],
+"I.11": ["12", "Verfolgen Sie den Geldfluss. Wer soll wem in welcher Situation etwas vorstrecken?"],
+"I.12": ["11", "Suchen Sie die Stelle, an der Nathan denselben Menschen mit zwei verschiedenen Bezeichnungen anspricht."],
+"I.13": ["13", "Trennen Sie Al-Hafis ursprüngliche Hoffnung von seinem Urteil nach der Erfahrung im Amt."],
+"I.14": ["22", "Prüfen Sie, ob Daja einen Wunsch äussert oder eine Erwartung über den Besuch begründet."],
+"I.15": ["32", "Unterscheiden Sie die Warnung des Bruders von der spöttischen Gegenfrage des Ritters."],
+"I.16": ["13", "Achten Sie darauf, wessen Worte der Bruder immer wieder ausdrücklich wiedergibt."],
+"I.17": ["13", "Notieren Sie Absender, Empfänger und den Nutzen der Nachricht für die nächste militärische Entscheidung."],
+"I.18": ["23", "Trennen Sie den Auftrag des Patriarchen von der Entscheidung des Ritters."],
+"I.19": ["13", "Prüfen Sie, wer das Argument zur Dankesschuld vorbringt und wer es entkräften will."],
+"I.20": ["31", "Prüfen Sie, ob der Ritter über eine eigene Begegnung spricht oder über ein ganzes Volk urteilt."],
+"I.21": ["12", "Ordnen Sie die beiden Herkunftsangaben getrennt Dajas Mann und dem Ritter zu."],
+"I.22": ["32", "Vergleichen Sie die tatsächliche Rettung mit der späteren Drohung. Wie ernst ist sie gemeint?"],
+"II.1": ["13", "Schreiben Sie die Namen auf beiden Seiten der geplanten Ehen auf. Wer soll wen heiraten?"],
+"II.2": ["12", "Prüfen Sie, ob Sittah das Verhalten beschreibt, das sie wünscht, oder das, das sie kritisiert."],
+"II.3": ["11", "Achten Sie genau darauf, welche Gruppe Saladin nennt und wie er sie eingrenzt."],
+"II.4": ["13", "Verfolgen Sie, aus welcher Kasse das Geld kommt und wer die Ausgaben trägt."],
+"II.5": ["14", "Unterscheiden Sie Sittahs bisherige Informationen von Al-Hafis späterer Darstellung."],
+"II.6": ["23", "Vergleichen Sie die verschiedenen Empfänger von Nathans Hilfe mit den möglichen Kreditnehmern."],
+"II.7": ["13", "Lesen Sie Al-Hafis spätere Erklärung neben seiner Aussage am Hof. Wem nützt sein Verhalten?"],
+"II.8": ["11", "Achten Sie darauf, was Nathan schon vor dem ersten Wort am Auftreten des Ritters bemerkt."],
+"II.9": ["12", "Prüfen Sie, welche Motive der Ritter selbst angibt und welche Nathan ihm zuschreibt."],
+"II.10": ["12", "Achten Sie auf den Grund, für den Nathan dem Ritter ausdrücklich dankt."],
+"II.11": ["12", "Vergleichen Sie, für welchen Personenkreis die beiden Sprecher ihre Aussage jeweils gelten lassen."],
+"II.12": ["12", "Prüfen Sie, welche Anrede und welches Angebot am Ende auf die Kritik folgen."],
+"II.13": ["12", "Vergleichen Sie die frühere Ablehnung der Einladung mit der letzten Zeitangabe des Ritters."],
+"II.14": ["12", "Trennen Sie Nathans frühere Einschätzung von dem, was er erst durch die Rettung erfährt."],
+"II.15": ["13", "Achten Sie auf die Selbstkorrektur des Ritters und die Namen, die Nathan danach verbindet."],
+"II.16": ["23", "Prüfen Sie, wie der Sultan auf einen konkreten Vorschlag zum Schachspiel reagiert."],
+"II.17": ["12", "Vergleichen Sie Nathans erste Bitte mit dem Versprechen, das er beim Abschied gibt."],
+"III.1": ["21", "Fragen Sie bei der Zukunftsvision, wessen Wunsch Daja ausdrückt und wie Recha darauf reagiert."],
+"III.2": ["13", "Vergleichen Sie die Anrede zu Beginn mit der gegenseitigen Anrede am Ende."],
+"III.3": ["32", "Unterscheiden Sie, wie Al-Hafi am Hof über Nathan spricht und wovor er ihn privat warnt."],
+"III.4": ["43", "Trennen Sie Dajas Ziel für Recha von der Information, die sie dafür weitergibt."],
+"III.5": ["24", "Unterscheiden Sie, was der Richter entscheiden kann, was er vertagt und was er den Brüdern rät."],
+"Ring.1": ["32", "Formulieren Sie in der gewählten Rolle einen Einwand und begründen Sie ihn am Text."],
+"Ring.2": ["13", "Vergleichen Sie den Rat des Richters mit einem Interessenkonflikt am Hof."],
+"Ring.3": ["23", "Erklären Sie in der Ichform, welcher Teil des Urteils Sie persönlich betrifft."],
+"Ring.4": ["23", "Zeigen Sie an einer Entscheidung des Sultans, wie er den Rat versteht."],
+"Ring.5": ["13", "Verknüpfen Sie eine Erfahrung des Ritters mit einem Satz aus dem Richterspruch."],
+"Ring.6": ["21", "Prüfen Sie Ihre Deutung an einem konkreten Konflikt der Gegenwart."],
+"IV.1": ["13", "Vergleichen Sie den alten Auftrag mit dem neuen Anlass für das Gespräch."],
+"IV.2": ["13", "Prüfen Sie, was der Bruder nur vermutet und was der Ritter tatsächlich beabsichtigt."],
+"IV.3": ["23", "Prüfen Sie die grammatische Form der Frage. Welche Angaben macht der Ritter, welche lässt er offen?"],
+"IV.4": ["12", "Lesen Sie den wiederholten Ausspruch des Patriarchen und unterscheiden Sie Forderung und Vollstreckung."],
+"IV.5": ["13", "Vergleichen Sie die Einwände des Ritters mit seiner Reaktion beim Abschied."],
+"IV.6": ["14", "Prüfen Sie, wovor Saladin den Ritter warnt und wem diese Warnung helfen soll."],
+"IV.7": ["12", "Unterscheiden Sie Nathans tatsächliche Reaktion von der Deutung des gekränkten Ritters."],
+"IV.8": ["12", "Unterscheiden Sie den Betrachter des Bildes von dem abgebildeten Mann."],
+"IV.9": ["13", "Prüfen Sie, ob Nathan über den Bewerber selbst oder über den Zeitpunkt der Entscheidung spricht."],
+"IV.10": ["14", "Trennen Sie die Person, die das Kind bringt, von der Person, die es ihr anvertraut."],
+"IV.11": ["12", "Prüfen Sie, welche Folgen seines Auftrags der Bruder unbedingt vermeiden will."],
+"IV.12": ["14", "Ordnen Sie den Verlust, die innere Auseinandersetzung und die Begegnung mit dem Kind zeitlich."],
+"IV.13": ["23", "Prüfen Sie, ob der Bruder ein Verhalten würdigt oder eine religiöse Zugehörigkeit feststellt."],
+"IV.14": ["13", "Vergleichen Sie den Wortlaut der beiden Komplimente. Was bewirkt die Umkehrung?"],
+"IV.15": ["13", "Achten Sie auf die Bedingung, die Nathan vor einer Übergabe stellt."],
+"IV.16": ["12", "Ordnen Sie die Befürchtungen den jeweiligen Sprechenden zu und prüfen Sie, wer tatsächlich einlädt."],
+"V.1": ["12", "Trennen Sie biologische Abstammung und Erziehung im Gedankengang des Ritters."],
+"V.2": ["11", "Prüfen Sie, wem der Ritter angesichts der Begegnung Vorwürfe macht."],
+"V.3": ["12", "Unterscheiden Sie den ursprünglichen Besitzer des Buches, seinen Überbringer und die Person, der es zusteht."],
+"V.4": ["12", "Trennen Sie den Verdacht des Bruders von Nathans persönlichem Urteil."],
+"V.5": ["12", "Ordnen Sie den Vergleich mit einem Spürhund und die anschliessende Verteidigung den richtigen Sprechern zu."],
+"V.6": ["23", "Prüfen Sie, welche Information der Ritter nach eigener Aussage weitergab und welche er verschwieg."],
+"V.7": ["13", "Achten Sie darauf, an wen sich der Bewerber laut Nathan als Nächstes wenden soll."],
+"V.8": ["13", "Vergleichen Sie die Befürchtung des Ritters mit dem, was er über den Bruder tatsächlich weiss."],
+"V.9": ["13", "Prüfen Sie am Wechsel des Gesprächstonfalls, welche Bindung Recha bewahren möchte."],
+"V.10": ["12", "Achten Sie darauf, aus welcher Quelle Recha nach eigener Aussage ihr Wissen bezieht."],
+"V.11": ["14", "Untersuchen Sie, warum Recha zwei gegensätzliche Eigenschaften derselben Person nennt."],
+"V.12": ["21", "Vergleichen Sie den genauen Wortlaut der Bitte mit dem, was Recha gerade erfahren hat."],
+"V.13": ["13", "Prüfen Sie, welche Rolle Saladin für sich erwägt und auf wen er danach anspielt."],
+"V.14": ["32", "Zeichnen Sie einen Stammbaum mit den Geburtsnamen und prüfen Sie, ob die anfänglich geplante Verbindung noch möglich ist."],
+"V.15": ["21", "Ordnen Sie dem Namen des Ritters die Person zu, bei der er aufgewachsen ist. Welche Rolle hat sie in der Familie?"],
+"V.16": ["13", "Unterscheiden Sie, wer das Buch geschrieben hat und wer die Schrift wiedererkennt."],
+"V.17": ["21", "Prüfen Sie, wann der Name erstmals erwähnt wird und ob das Gespräch eine neue Namensgebung schildert."],
+"V.18": ["12", "Gehen Sie im Stammbaum von den Kindern zuerst zum leiblichen Vater und dann von ihm zum Sultan."],
+"V.19": ["12", "Vergleichen Sie Nathans Anrede vor und nach der Enthüllung. Wem bietet er welche Beziehung an?"]}
+// Die Positionen bleiben auf den ursprünglichen Text im Eingabefeld bezogen.
+function aussagen(text){
+ const ausgespart=[]
+ const own=text.replace(/«[^»]*»|„[^“]*“|"[^"]*"|»[^«]*«|“[^”]*”|\(Akt [IVX]+,[^)]*\)|\b(?:V\.|Vers(?:e|en)?)\s*\d+(?:\s*[-–—]\s*\d+)?/gi,(s,i)=>{
+  ausgespart.push([i,i+s.length])
+  return ' '.repeat(s.length)
+ })
+ const result=[]
+ function segment(a,b){
+  const s=own.slice(a,b)
+  const start=a+s.search(/\p{L}/u)
+  if(start<a)return
+  const end=a+s.trimEnd().length
+  const satz=own.slice(start,end).replace(/\s+/g,' ').trim()
+  if(!satz)return
+  let cursor=start
+  const ranges=[]
+  for(const [links,rechts] of ausgespart){
+   if(rechts<=start||links>=end)continue
+   if(cursor<links)ranges.push([cursor,links])
+   cursor=rechts
+  }
+  if(cursor<end)ranges.push([cursor,end])
+  result.push({start,end,satz,ranges})
+ }
+ let pos=0
+ const trenner=/(?<=[.!?])\s+|[;\n]+|,?\s+(?:aber|hingegen|jedoch|und|doch)\s+(?=(?:der|die|das|ein|eine|er|sie|Nathan|Recha|Daja|Saladin|Sittah|Al-Hafi|Assad|Curd|beide|sein|ihr)\b)/gi
+ for(const m of own.matchAll(trenner)){
+  if(m[0].trim().length>1 && ((own.slice(pos,m.index).match(/\p{L}+/gu)||[]).length<3 || (own.slice(m.index+m[0].length).split(/[.!?;\n]/)[0].match(/\p{L}+/gu)||[]).length<3))continue
+  segment(pos,m.index)
+  pos=m.index+m[0].length
+ }
+ segment(pos,own.length)
+ return result
 }
 function sinnvergleich(id,saetze,[vectors,[ziele,werte]]){
  const {themes,wrong,q,negated}=ziele[id]
- const kurz=s=>'«'+(s.length>145?s.slice(0,142)+'…':s)+'»'
  const zeilen=vectors.map((v,i)=>{
   function score(index){
    let dot=0,norm=0
@@ -257,32 +369,88 @@ function sinnvergleich(id,saetze,[vectors,[ziele,werte]]){
   const gleich=themes.flatMap(([,ix])=>ix).filter(n=>negated.includes(n)===verneint)
   const unsicher=top>.6&&top<.97&&max(gleich)<top-.08
   const nah=!frage&&((gegen>.55&&gegen>=top-.035)||unsicher)
-  return {satz:saetze[i],gut,top,frage,konflikt,nah}
- })
- const ergebnis=[]
- const zweifel=zeilen.find(z=>z.konflikt)||zeilen.find(z=>z.nah)
- if(zweifel)ergebnis.push([zweifel.konflikt?'Möglicher Widerspruch':'Genauer prüfen',kurz(zweifel.satz)+' '+(zweifel.konflikt?'Diese Aussage ähnelt einer Gegenposition stärker als der Musterdeutung.':'Eine mögliche Verneinung oder Rollenverwechslung erschwert den Vergleich.')+' Prüfen Sie am Text, wer was tut und ob die Aussage bejaht oder verneint wird.'])
- if(zeilen.some(z=>z.frage))ergebnis.push(['Eigene Aussage ergänzen','Ein Teil Ihrer Antwort wiederholt die Frage. Formulieren Sie dazu eine These.'])
- const belegt=new Set()
- for(const [i,[titel]] of themes.entries()){
-  const best=zeilen.filter(z=>!z.frage&&!z.nah&&z.gut[i]>=.54&&z.gut[i]>=z.top-.13)
-    .sort((a,b)=>b.gut[i]-a.gut[i])[0]
-  if(!best){
-   ergebnis.push(['Noch offen · '+titel,leitfragen[id][i]])
-   continue
+  const thema=gut.indexOf(top)
+  const knapp=(saetze[i].match(/\p{L}+/gu)||[]).length<3
+  let art='offen'
+  const lang=saetze[i].length>420
+  if(!frage&&!knapp&&!lang&&!saetze[i].endsWith('?')){
+   if(konflikt&&gegen>=.72&&gegen-top>=.065)art='falsch'
+   else if(!nah&&top>=.72&&top-gegen>=.05)art='richtig'
+   else if(!nah&&top>=.53)art='teil'
   }
-  const stark=best.gut[i]>=.67
-  const begruendung=belegt.has(best)?'Derselbe Satz berührt auch diesen Aspekt. Erläutern Sie den Zusammenhang.':kurz(best.satz)
-  belegt.add(best)
-  ergebnis.push([(stark?'Inhaltliche Nähe':'Möglicher Ansatz')+' · '+titel,begruendung+(stark?'':' '+leitfragen[id][i])])
+  return {art,thema,frage,nah,knapp,lang}
+ })
+ return zeilen
+}
+
+const kategorie={richtig:'✓ Richtig',teil:'◐ Teilweise richtig',falsch:'× Wahrscheinlich falsch',offen:'? Nicht sicher beurteilbar'}
+function versLink(id,thema){
+ const [a,b]=feedbackVerse[id][Number(pruefhilfen[id][0][thema])-1]
+ const k=keys.find(key=>versnummern[key].includes(a)&&versnummern[key].includes(b))
+ const link=document.createElement('a')
+ link.href='index.html?verse='+a+'-'+b+'#'+k
+ link.target='_blank'
+ link.rel='noopener'
+ link.textContent=roman[k[0]]+','+k.slice(2)+' · V. '+a+(a===b?'':'–'+b)+' ↗'
+ return link
+}
+function hinweisText(id,z){
+ const frage=leitfragen[id][z.thema]
+ if(z.art==='falsch')return pruefhilfen[id][1]
+ if(z.art==='teil')return 'Präzisieren Sie diesen Gedanken. '+frage
+ if(z.art==='richtig')return 'Vertiefen Sie Ihren Gedanken mit einem kurzen Textbeleg zu dieser Frage. '+frage
+ if(z.frage)return 'Formulieren Sie eine eigene Antwort auf die Frage. '+frage
+ if(z.lang)return 'Trennen Sie die lange Passage in einzelne Aussagen. '+frage
+ if(z.knapp)return 'Formulieren Sie einen vollständigen Satz und benennen Sie die handelnde Person.'
+ if(z.nah)return 'Prüfen Sie die Formulierung und mögliche Verneinungen. '+pruefhilfen[id][1]
+ return 'Der Bezug zur Aufgabe ist noch unklar. '+frage
+}
+// Eine Hintergrundebene lässt die native Textauswahl, Tastatur und Zitatfunktion intakt.
+function markierfeld(area){
+ const frame=document.createElement('div'),layer=document.createElement('div')
+ frame.className='antwortfeld'
+ layer.className='farbebene'
+ layer.setAttribute('aria-hidden','true')
+ area.before(frame)
+ frame.append(layer,area)
+ function sync(){
+  layer.style.width=area.clientWidth+'px'
+  layer.style.height=area.clientHeight+'px'
+  layer.scrollTop=area.scrollTop
+  layer.scrollLeft=area.scrollLeft
  }
- if(ergebnis.length===2&&ergebnis.every(([h])=>h.startsWith('Inhaltliche Nähe'))){
-  ergebnis.push(['Weiterdenken',id.startsWith('Ring.')?'Welche andere Figur würde Ihrem Urteil widersprechen? Begründen Sie Ihre Position mit der Ringparabel.':'Verbinden Sie beide Beobachtungen. An welcher Formulierung im Drama lässt sich Ihre Deutung zeigen?'])
+ const resize=new ResizeObserver(sync)
+ resize.observe(area)
+ area.addEventListener('scroll',sync)
+ return {
+  clear:()=>layer.replaceChildren(),
+  draw(teile,urteile){
+   let cursor=0
+   layer.replaceChildren()
+   for(const [i,z] of urteile.entries()){
+    for(const [a,b] of teile[i].ranges){
+     const mark=document.createElement('mark')
+     mark.className=z.art
+     mark.textContent=area.value.slice(a,b)
+     layer.append(area.value.slice(cursor,a),mark)
+     cursor=b
+    }
+   }
+   layer.append(area.value.slice(cursor)+'\u200b')
+   sync()
+  },
+  select(i,teil){
+   const first=layer.querySelectorAll('mark')[i]
+   area.focus({preventScroll:true})
+   area.setSelectionRange(teil.start,teil.end)
+   if(first)area.scrollTop=Math.max(0,first.offsetTop-area.clientHeight/3)
+   area.scrollIntoView({block:'nearest'})
+   sync()
+  }
  }
- if(saetze.length>vectors.length)ergebnis.push(['Lange Antwort','Für diesen Vergleich wurden die ersten '+vectors.length+' Abschnitte berücksichtigt.'])
- return ergebnis
 }
 function attachFeedback(area,panel){
+ const feld=markierfeld(area)
  const details=document.createElement('details'),summary=document.createElement('summary')
  const body=document.createElement('div'),belege=document.createElement('div')
  details.className='feedback'
@@ -291,10 +459,10 @@ function attachFeedback(area,panel){
  body.setAttribute('aria-live','polite')
  const note=document.createElement('div')
  note.className='hint'
- note.textContent='Der Bedeutungsvergleich läuft auf diesem Gerät. Er kann Rollen, Verneinungen und eigene Deutungen missverstehen. Die Hinweise sind keine Note.'
+ note.textContent='Der Bedeutungsvergleich läuft auf diesem Gerät. Er kann Rollen, Verneinungen und eigene Deutungen missverstehen. Die Farben sind Lernhinweise und keine Note. Zitate bleiben unmarkiert.'
  details.append(summary,body,belege,note)
  panel.append(details)
- let timer,manual=false,revision=0
+ let timer,manual=false,revision=0,geprueft=null
  function hinweis(titel,text){
   const p=document.createElement('p'),b=document.createElement('b')
   b.textContent=titel
@@ -302,6 +470,7 @@ function attachFeedback(area,panel){
   body.append(p)
  }
  async function refresh(){
+  if(geprueft===area.value)return
   const nr=++revision,id=area.id,text=area.value
   const aktuell=()=>nr===revision&&area.isConnected
   body.replaceChildren()
@@ -326,7 +495,8 @@ function attachFeedback(area,panel){
    }
    belege.append(p)
   }
-  const saetze=eigeneSaetze(text)
+  const teile=aussagen(text)
+  const saetze=teile.map(t=>t.satz)
   if(!saetze.length){
    hinweis('Eigene Erklärung ergänzen','Schreiben Sie mindestens einen eigenen Satz. Übernommene Zitate werden getrennt betrachtet.')
    return
@@ -334,13 +504,44 @@ function attachFeedback(area,panel){
   function status(t){if(aktuell())body.textContent=t}
   try{
    status(geladen?'Aussagen werden verglichen …':'Lokales Sprachmodell wird geladen. Beim ersten Mal ca. 145 MB …')
-   const daten=await analysieren(saetze.slice(0,20),status)
+   let daten
+   for(let i=0;i<saetze.length;i+=12){
+    const batch=await analysieren(saetze.slice(i,i+12).map(s=>s.slice(0,420)),status)
+    if(!aktuell())return
+    if(!daten)daten=batch
+    else daten[0].push(...batch[0])
+    if(saetze.length>12)status('Aussagen verglichen · '+daten[0].length+' von '+saetze.length)
+   }
    if(!aktuell())return
    const tipps=sinnvergleich(id,saetze,daten)
    body.replaceChildren()
-   for(const t of tipps)hinweis(...t)
+   feld.draw(teile,tipps)
+   geprueft=text
+   const intro=document.createElement('div')
+   intro.textContent='Automatische Einschätzung · Zum Bearbeiten eine Aussage wählen.'
+   body.append(intro)
+   let markIndex=0
+   for(const [i,z] of tipps.entries()){
+    const p=document.createElement('p'),btn=document.createElement('button'),excerpt=document.createElement('span')
+    btn.type='button'
+    btn.className='satzwahl '+z.art
+    btn.textContent=(i+1)+' · '+kategorie[z.art]
+    const t=teile[i],index=markIndex
+    markIndex+=t.ranges.length
+    excerpt.textContent=t.satz.length>76?t.satz.slice(0,73)+'…':t.satz
+    btn.append(excerpt)
+    btn.onclick=()=>feld.select(index,t)
+    p.append(btn,hinweisText(id,z),' ',versLink(id,z.thema))
+    body.append(p)
+   }
+   const offen=[0,1].filter(i=>!tipps.some(t=>t.thema===i&&['richtig','teil'].includes(t.art)))
+   if(offen.length===1&&tipps.some(t=>t.art==='richtig')&&!tipps.some(t=>t.thema===offen[0])){
+    hinweis('Noch zu prüfen',leitfragen[id][offen[0]]+' ')
+    body.lastChild.append(versLink(id,offen[0]))
+   }
   }catch{
    if(!aktuell())return
+   feld.clear()
    stoppen()
    body.replaceChildren()
    hinweis('Inhaltsvergleich nicht verfügbar','Öffnen Sie die Lernumgebung über GitHub Pages und prüfen Sie die Verbindung. Bis dahin helfen diese Leitfragen zur Selbstkontrolle.')
@@ -356,6 +557,8 @@ function attachFeedback(area,panel){
  area.addEventListener('input',()=>{
   clearTimeout(timer)
   revision++
+  geprueft=null
+  feld.clear()
   if(details.open){
    body.textContent='Warte auf Schreibpause …'
    belege.replaceChildren()

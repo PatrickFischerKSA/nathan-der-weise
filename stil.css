@@ -166,3 +166,15 @@ main.watching{width:min(1720px,96%)}
 .feedback a{color:#15584b;font-weight:650;text-underline-offset:3px}
 .feedback p b{display:block;font-size:14px;margin-bottom:2px}
 .feedback p+p{margin-top:12px}
+.antwortfeld{position:relative;margin:12px 0 6px;background:#fbfaf6;border-radius:8px}
+#questions .antwortfeld textarea{position:relative;margin:0;background:transparent}
+.farbebene{position:absolute;inset:1px;pointer-events:none;overflow:hidden;white-space:pre-wrap;overflow-wrap:break-word;padding:14px;color:transparent;font:16px/1.45 system-ui}
+.richtig{--farbe:#c7efd5;--ton:#145431}
+.teil{--farbe:#ffdf95;--ton:#704100}
+.falsch{--farbe:#ffc7c5;--ton:#8a1d22}
+.offen{--farbe:#e0e6ed;--ton:#38465b}
+.farbebene mark{background:var(--farbe);color:transparent}
+.feedback .satzwahl{display:block;width:100%;text-align:left;background:var(--farbe);color:var(--ton);padding:7px 10px;border:none;border-left:4px solid var(--ton);font-size:14px;margin-bottom:6px}
+.satzwahl span{display:block;margin-top:3px;font-weight:400;line-height:1.35;overflow-wrap:anywhere}
+.satzwahl:is(:hover,:focus-visible){outline:2px solid var(--ton)}
+.feedback [aria-live]>div{font-size:13px}

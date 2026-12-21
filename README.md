@@ -76,8 +76,19 @@ Die Sortierung nach Auftritt folgt dem Lesetext. Bei der Sortierung nach Arbeits
 
 Nach einer kurzen Schreibpause vergleicht ein mehrsprachiges Satzmodell die eigenen Aussagen mit Sätzen aus der Musterantwort und sinngleichen Formulierungen. Die Rückmeldung zeigt für zwei Aspekte der jeweiligen Frage, welche eigenen Sätze ihnen nahekommen und wo eine weitere Erklärung helfen könnte. Bei den Sachfragen dienen auch Gegenbeispiele als Vergleich. Die Rollenreden lassen abweichende Standpunkte zu. Die Prüfung von Versbereichen läuft separat. Markierte Zitate gelten dabei nicht als eigene Begründung.
 
-Das Modell läuft in einem Web Worker auf dem Gerät. Die Seite sendet keine Antworten an einen KI-Dienst. Über GitHub Pages werden beim ersten Vergleich rund 145 MB an Sprachdaten geladen. Der Browser speichert grosse Dateien nach Möglichkeit zwischen. Bei direktem Öffnen als lokale Datei oder einem Ladefehler stehen nur die Leitfragen und Vershinweise zur Verfügung. Bei langen Antworten sind die ersten 20 Satzabschnitte berücksichtigt.
+Das Modell läuft in einem Web Worker auf dem Gerät. Die Seite sendet keine Antworten an einen KI-Dienst. Über GitHub Pages werden beim ersten Vergleich rund 145 MB an Sprachdaten geladen. Der Browser speichert grosse Dateien nach Möglichkeit zwischen. Bei direktem Öffnen als lokale Datei oder einem Ladefehler stehen nur die Leitfragen und Vershinweise zur Verfügung. Längere Antworten werden in Gruppen von zwölf Aussagen verarbeitet. Einzelne Abschnitte über 420 Zeichen bleiben zur Überarbeitung grau.
 
 Die öffentlichen Vergleichsdaten unter `sprache/` enthalten numerische Satzvektoren, Themen und Zuordnungen. Die ausformulierten Lösungen werden für den Vergleich nicht geladen. Änderungen an den Musterantworten erfordern eine erneute Erzeugung der Vektoren und der Zuordnungen. Details zum Modell und zu den Lizenzen stehen in [sprache/README.md](sprache/README.md).
 
 Die Ähnlichkeit von Aussagen ist kein Wahrheitsbeweis. Insbesondere bei verneinten Sätzen, vertauschten Figuren, Ironie oder abweichenden Lesarten kann die Rückmeldung irren. Sie dient der Überarbeitung und ist keine Benotung.
+
+### Markierungen im Antwortfeld
+
+Die farbige Hintergrundebene verändert weder die gespeicherte Antwort noch den Export. Ein Klick auf den nummerierten Hinweis markiert die Aussage im Eingabefeld zur Überarbeitung. Die Verslinks öffnen die zugehörige Passage.
+
+- Grün kennzeichnet eine hohe inhaltliche Übereinstimmung.
+- Gelb kennzeichnet eine teilweise Übereinstimmung und nennt eine Frage zur Präzisierung.
+- Rot weist auf einen wahrscheinlichen Widerspruch zum Text hin. Die Prüfung vergleicht die Aussage dafür auch mit typischen Fehlannahmen.
+- Grau lässt unsichere Fälle offen. Dazu gehören zum Beispiel sehr kurze Aussagen und mehrdeutige Verneinungen.
+
+Die Markierungen sind automatische Einschätzungen. Eine grüne Aussage bedeutet nicht, dass die gesamte Aufgabe gelöst ist. Die Rollenreden haben keine fest hinterlegten falschen Positionen. Die Rückmeldung gibt keine Lösungssätze aus.
