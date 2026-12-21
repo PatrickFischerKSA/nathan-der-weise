@@ -201,3 +201,8 @@ main.watching{width:min(1720px,96%)}
 .direkttipp .tippFilm{width:100%;padding:10px 8px;margin:7px 0 3px;background:var(--ink);color:white;border:0;font-size:14px;line-height:1.35}
 .direkttipp .tippFilm:hover,.direkttipp .tippFilm:focus-visible{background:#286455}
 .direkttipp .tippFilmInfo{margin:8px 0 2px;color:#425c55;font-size:13px}
+#zurAntwort{width:calc(100% - 20px);margin:6px 10px 10px;background:#ffdfac;color:#153c38;border-color:transparent;line-height:1.3}
+#zurAntwort:hover,#zurAntwort:focus-visible{background:#fff4dc;outline:2px solid #ffcc90}
+@media(max-width:959px){
+ #zurAntwort{margin:3px 10px 6px;padding:7px 10px;font-size:14px}
+}

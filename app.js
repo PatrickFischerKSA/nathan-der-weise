@@ -355,8 +355,49 @@ function tippSequenzen(k,a,b){
   ref:roman[k[0]]+','+k.slice(2)+' · V. '+a+(a===b?'':'–'+b)
  })).filter(s=>s.end>s.start)
 }
-function tippAbspielen(area,seq){
+// Nur im laufenden Film die Stelle merken, von der das Popup geöffnet wurde.
+let rueckziel=null
+function merkeStelle(area,stelle){
+ const btn=$('zurAntwort')
+ rueckziel=stelle?{area,...stelle,wert:area.value,scroll:area.scrollTop}:null
+ btn.hidden=!rueckziel
+ if(!rueckziel)return
+ const name={aussage:'Zur Aussage',zitat:'Zum Zitat',quelle:'Zur Quellenangabe'}[stelle.typ]
+ btn.textContent='↩ '+name+' zurück'
+ btn.title=tag(area.id)+' · Markierte Stelle bearbeiten'
+}
+function zielBereich({area,wert,start,end}){
+ const neu=area.value
+ if(neu===wert)return [start,end]
+ // Einfügungen vor der Stelle verschieben auch den Rücksprung.
+ const verschiebung=neu.length-wert.length
+ if(neu.startsWith(wert.slice(0,end)))return [start,end]
+ if(neu.endsWith(wert.slice(start)))return [start+verschiebung,end+verschiebung]
+ const teil=wert.slice(start,end),i=neu.indexOf(teil)
+ if(i>=0&&i===neu.lastIndexOf(teil))return [i,i+teil.length]
+ // Nach einer Änderung der Stelle keinen fremden Text zum Überschreiben auswählen.
+ return [area.selectionStart,area.selectionStart]
+}
+$('zurAntwort').onclick=()=>{
+ const ziel=rueckziel
+ if(!ziel?.area.isConnected)return
+ const {area,typ,scroll}=ziel
+ const [start,end]=zielBereich(ziel)
+ schliesseTipp()
+ dismissQuote()
+ closeMovie()
+ $('quoteTarget').value=area.id
+ area.focus({preventScroll:true})
+ area.setSelectionRange(start,end)
+ const layer=area.previousElementSibling
+ const mark=[...layer.querySelectorAll('mark.'+typ)].find(m=>+m.dataset.start===start)
+ area.scrollTop=mark?Math.max(0,mark.offsetTop-area.clientHeight/3):scroll
+ layer.scrollTop=area.scrollTop
+ area.scrollIntoView({block:'center',behavior:'instant'})
+}
+function tippAbspielen(area,seq,stelle){
  const {key:k,first,last,anker,start,end,ref}=seq
+ merkeStelle(area,stelle)
  schliesseTipp()
  area.blur()
  dismissQuote()
@@ -373,7 +414,7 @@ function tippAbspielen(area,seq){
  reader.scrollBy({top:verses[anker].getBoundingClientRect().top-reader.getBoundingClientRect().top-18,behavior:'instant'})
  $('player').focus({preventScroll:true})
 }
-function tippFilmLinks(text,area){
+function tippFilmLinks(text,area,stelle){
  const links=[...text.querySelectorAll('a[data-filmstelle]')]
  const gesehen=new Set()
  function knopf(seq,bezeichnung){
@@ -382,7 +423,7 @@ function tippFilmLinks(text,area){
   btn.className='tippFilm'
   btn.textContent='▶ '+bezeichnung+' · '+clock(seq.start)
   btn.setAttribute('aria-label',bezeichnung+' · '+seq.ref+' · '+clock(seq.start)+' bis '+clock(seq.end))
-  btn.onclick=()=>tippAbspielen(area,seq)
+  btn.onclick=()=>tippAbspielen(area,seq,stelle)
   return btn
  }
  function notiz(el,s){
@@ -605,6 +646,7 @@ video.addEventListener('play',()=>{
 })
 video.onerror=()=>{$('filmError').hidden=false}
 function closeMovie(){
+ merkeStelle(null,null)
  video.pause()
  pending=null
  clip=null

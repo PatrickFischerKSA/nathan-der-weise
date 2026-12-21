@@ -425,7 +425,7 @@ function zeigeTipp(area,mark,zeile,tastatur=false){
  text.id='tippText'
  text.setAttribute('aria-live','polite')
  text.append(inhalt())
- tippFilmLinks(text,area)
+ tippFilmLinks(text,area,{start,end,typ})
  const bearbeiten=document.createElement('button')
  bearbeiten.type='button'
  bearbeiten.textContent='Stelle markieren'
