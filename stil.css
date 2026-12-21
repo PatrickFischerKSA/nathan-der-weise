@@ -118,12 +118,16 @@ main.watching{width:min(1720px,96%)}
 @media(max-width:1120px){.watching article .bar button{padding:5px}.watching #follow{font-size:12px;padding:4px 6px}}
 .jumpHint{font:500 14px/1.4 system-ui;color:#246554;margin-bottom:16px}
 .verse[data-start]{position:relative;cursor:pointer}
-.verse[data-start]::before{content:"";position:absolute;left:-10px;top:.17em;height:.85em;width:3px;background:#51957c;border-radius:2px}
+#reading p:not(.scene){padding-left:3rem}
+#reading [data-vers]{position:relative}
+#reading [data-vers]::before{content:attr(data-vers);position:absolute;right:calc(100% + 8px);top:.18em;width:36px;padding-right:5px;border-right:3px solid transparent;text-align:right;font:500 12px/1.2 system-ui;font-variant-numeric:tabular-nums;color:#65736c;user-select:none;pointer-events:none}
+#reading [data-start][data-vers]::before,#reading [data-start] [data-vers]::before{border-color:#51957c}
+#reading .spoken[data-vers]::before,#reading .spoken [data-vers]::before{color:#813016;font-weight:750;border-color:#b74a20}
 .verse[data-start] .regie{cursor:text}
 .verse[data-start]:focus-visible{outline:2px solid #246554;outline-offset:2px}
 @media(hover:hover){
  .verse[data-start]:hover:not(.spoken){background:#daefe5;border-radius:3px}
- .verse[data-start]:hover::before{background:#145a45}
+
 }
 .prompt{display:block;width:100%;text-align:left;border:0;background:none;padding:0;font:500 16px/1.52 system-ui;border-radius:4px;color:var(--ink)}
 .prompt b{display:block;font-size:13px;color:var(--rust);margin-bottom:5px}

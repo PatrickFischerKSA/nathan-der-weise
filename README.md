@@ -52,4 +52,10 @@ Bei V.3, V.4, V.10 und V.17 führt die Frage direkt zum Lesetext. Die entspreche
 
 Markieren Sie im Lesetext ein Wort, einen Satz oder mehrere Verse. Auf dem Smartphone drücken Sie länger auf ein Wort und ziehen die Auswahlgriffe. Wählen Sie in der eingeblendeten Leiste die gewünschte Antwort und dann «Zitat einfügen». Die zuletzt gewählte Frage oder das zuletzt bearbeitete Feld ist vorausgewählt. Bei Auftritten ohne Fragen steht die eigene Notiz zur Verfügung.
 
-Das Zitat wird an der letzten Schreibposition eingefügt. Der vorhandene Text bleibt erhalten. Die Quellenangabe nennt den Akt und den Auftritt des Lesetextes, auch bei einem Querverweis. Versumbrüche bleiben erhalten. Während der Auswahl ruht das automatische Mitscrollen. Mit × oder Escape verwerfen Sie die Auswahl.
+Das Zitat wird an der letzten Schreibposition eingefügt. Der vorhandene Text bleibt erhalten. Die Quellenangabe nennt Akt, Auftritt und Versnummer oder Versbereich des angezeigten Lesetextes, auch bei einem Querverweis. Versumbrüche bleiben erhalten. Während der Auswahl ruht das automatische Mitscrollen. Mit × oder Escape verwerfen Sie die Auswahl.
+
+## Verszählung
+
+Die Lesewerkstatt zählt die Verse über alle fünf Akte fortlaufend von 1 bis 3849. Die Zuordnung in `verse.js` orientiert sich an der [nummerierten Ausgabe auf Wikimedia Commons](https://upload.wikimedia.org/wikipedia/commons/3/3c/Lessing_Nathan.pdf). Wortlaut und Schreibweise folgen weiterhin der Gutenberg-Ausgabe. Zwischen den Randzahlen 2010 und 2030 ist die gedruckte Marke 2020 um eine Zeile verschoben. Hier wurde lückenlos weitergezählt.
+
+Bei einem Sprecherwechsel innerhalb eines Verses erscheint dieselbe Nummer an beiden Teilen. Ein Umbruch auf dem Bildschirm erzeugt keinen neuen Vers. Rein szenische Angaben sind unnummeriert. Ein neues Zitat enthält beispielsweise den Nachweis (Akt III, 7. Auftritt, V. 1911–1913). Bereits gespeicherte Antworten bleiben unverändert.

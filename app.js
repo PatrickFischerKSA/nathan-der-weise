@@ -179,6 +179,27 @@ function dismissQuote(){
  const sel=window.getSelection()
  if(reader.contains(sel.anchorNode))sel.removeAllRanges()
 }
+// Nur tatsächlich markierte Zeichen zählen, auch an den Grenzen der Auswahl.
+function verseReference(range){
+ const numbers=[]
+ for(const line of reader.querySelectorAll('[data-vers]')){
+  if(!range.intersectsNode(line))continue
+  const nodes=document.createTreeWalker(line,NodeFilter.SHOW_TEXT)
+  while(nodes.nextNode()){
+   const node=nodes.currentNode
+   if(node.parentElement.closest('.speaker,.regie') || !range.intersectsNode(node))continue
+   const start=node===range.startContainer?range.startOffset:0
+   const end=node===range.endContainer?range.endOffset:node.length
+   if(/[a-zäöüß0-9]/i.test(node.data.slice(start,end))){
+    numbers.push(line.dataset.vers)
+    break
+   }
+  }
+ }
+ if(!numbers.length)return ''
+ const first=numbers[0],last=numbers.at(-1)
+ return ', V. '+first+(first===last?'':'–'+last)
+}
 function captureQuote(){
  const selection=window.getSelection()
  if(!selection.rangeCount || selection.isCollapsed || !reader.contains(selection.anchorNode) || !reader.contains(selection.focusNode))return
@@ -187,7 +208,7 @@ function captureQuote(){
  fragment.querySelectorAll('br,p').forEach(node=>node.after('\n'))
  const text=fragment.textContent.split(/\n/).map(row=>row.trim().replace(/\s+/g,' ')).filter(Boolean).join('\n')
  if(!text)return
- quotation={text,source:'Akt '+roman[displayedKey[0]]+', '+displayedKey.slice(2)+'. Auftritt'}
+ quotation={text,source:'Akt '+roman[displayedKey[0]]+', '+displayedKey.slice(2)+'. Auftritt'+verseReference(selection.getRangeAt(0))}
  $('quoteSource').textContent=quotation.source
  $('quotePreview').textContent='«'+text+'»'
  quoteBar.hidden=false
@@ -240,6 +261,20 @@ function loadText(k){
   }
   wrap()
  }
+ // Die Gutenberg-Zeile mit „Ihn her.“ enthält zwei Druckverse.
+ // Beide behalten den gemeinsamen Film- und Fragenindex.
+ verses.forEach((line,i)=>{
+  const number=versnummern[k][i]
+  if(k==='1.1' && i===195){
+   const parts=line.textContent.split('Ihn her.')
+   const a=document.createElement('span'),b=document.createElement('span')
+   a.dataset.vers=number
+   b.dataset.vers=number+1
+   a.textContent=parts[0].trimEnd()
+   b.textContent='Ihn her.'+parts[1]
+   line.replaceChildren(a,document.createElement('br'),b)
+  }else line.dataset.vers=number
+ })
  const timings=zeitmarken[k]
  if(timings && timings.count===verses.length){
   for(const [start,,index] of timings.cues){
