@@ -278,3 +278,9 @@ dialog.fortschritt{width:min(92vw,490px);max-height:85dvh;overflow:auto;overscro
 @media(max-width:1090px){nav:has(#historie) #acts{gap:0}nav:has(#historie) a{padding-inline:9px}}
 @media(max-width:820px){nav:has(#historie) .row{flex-wrap:wrap}nav:has(#historie) #acts{width:100%;justify-content:space-between}#historie{margin-left:0}#historie+#people{margin:0}}
 @media(max-width:390px){nav:has(#historie) a,#historie+#people{font-size:13px;padding-inline:4px}}
+.zweitesWerk{color:#ffdaaa;font-weight:600;font-size:15px}
+@media(max-width:560px){
+ header .wrap:has(.zweitesWerk){flex-wrap:wrap;gap:9px}
+ .tools:has(.zweitesWerk){width:100%}
+ .zweitesWerk{font-size:14px}
+}

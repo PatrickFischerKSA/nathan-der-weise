@@ -1,0 +1,35 @@
+header a{color:white;font:bold 20px Georgia;text-decoration:none}
+#leseteil{padding:20px 26px}
+#orientierung p{font:19px/1.55 Georgia}
+#orientierung a{font:600 15px system-ui}
+summary{cursor:pointer;font-weight:650}
+#dateiInfo,.hinweis{padding:12px 15px;background:#f7eddb;border-radius:8px;font-size:15px}
+#dateiInfo:empty{display:none}
+#fragen,#questions{height:auto;max-height:78vh}
+#questions .aufgabe+.aufgabe{border-top:1px solid var(--line);padding-top:18px}
+.aufgabe label{font-size:17px}
+.seiten{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:7px 0}
+.seiten button,.direkttipp p button{padding:6px 9px;color:#175638;font-size:14px}
+.seiten button[aria-pressed=true]{color:#fff;background:var(--ink)}
+.aufgabe .hinweis{margin:10px 0}
+#seitenleiste:not([hidden]){display:flex;gap:6px;margin:14px 0 8px;align-items:center;flex-wrap:wrap}
+#seitenleiste button{padding:8px}
+#blatt{overflow:auto;max-height:65vh;background:white}
+canvas{display:block;width:100%;height:auto}
+#blatt.gross canvas{width:155%}
+body.mitText #questions{max-height:95vh}
+
+body.mitText h2{font-size:23px}
+#entries h3{break-after:avoid}
+#entries p{padding-left:12px;border-left:3px solid #aac4b6}
+@media(max-width:900px){
+ #questions{max-height:none!important}
+ #leseteil{padding:12px 18px}
+ #blatt{max-height:52dvh}
+ nav .row{flex-wrap:wrap}
+ nav a{padding:10px}
+ #acts{gap:4px}
+ .cover em{font-size:16px}
+}
+@media(max-width:520px){header a{font-size:17px}#acts{width:100%}.cover em{font-size:15px}nav a{padding:8px 5px}}
+@media print{#entries p{white-space:pre-wrap}}

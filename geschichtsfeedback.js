@@ -149,7 +149,11 @@ function geschichtsFeedback(area,id,aufgabe){
    if(!luecken.length&&urteile.some(u=>u.art!=='richtig'))luecken.push('Die zentralen Aspekte sind angesprochen. Prüfen Sie noch die markierten Aussagen.')
    body.replaceChildren()
    element(body,'b',luecken.length?'Noch zu prüfen':'Alle zentralen Aspekte erkannt')
-   for(const frage of luecken)element(body,'p',frage)
+   for(const frage of luecken){
+    const p=element(body,'p',frage)
+    const thema=geschichtsKriterien[id].findIndex(x=>x[1]===frage)
+    if(thema>=0||frage.startsWith('Verbinden Sie zwei'))filmHinweis(p,id,thema>=0?[thema]:[0,1,2],()=>area.focus())
+   }
    element(body,'p','Tippen Sie auf eine farbige Aussage für den Hinweis. Mit Alt + Enter öffnen Sie ihn am Cursor.','hint')
    urteile.forEach((u,i)=>{
     u.inhalt=()=>{
@@ -157,12 +161,9 @@ function geschichtsFeedback(area,id,aufgabe){
      element(p,'b',kategorie[u.art])
      p.append(u.hinweis,' ')
      verweis(p,u.thema)
-     if(id!=='gewalt'||u.thema<2){
-      const filme=document.getElementById(id).querySelectorAll('.filmwahl')
-      const film=filme[id==='stadt'?Number(u.thema>=3):id==='staaten'?Number(u.thema!==1):u.thema]
-      const zumFilm=element(p,'button','Zum passenden Film')
-      zumFilm.onclick=()=>{schliesseTipp();film.focus({preventScroll:true});film.scrollIntoView({block:'center'})}
-     }
+     const themen=[...new Set([u.thema,...u.abgedeckt])]
+     if(id==='gewalt'&&/1972/.test(teile[i].satz)&&/2023/.test(teile[i].satz))themen.push(2)
+     filmHinweis(p,id,themen,()=>{if(area.value===text)feld.select(teile[i]);else area.focus()})
      return p
     }
     const p=element(body,'p','')

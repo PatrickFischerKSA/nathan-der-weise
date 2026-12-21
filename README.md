@@ -138,3 +138,11 @@ Die Seite `geschichte.html` verknüpft drei historische Einführungen mit sechs 
 Die fünf Dropbox-Freigaben und der YouTube-Link sind auf der öffentlichen Seite sichtbar. Die Filme bleiben bei den Anbietern. Der Player verbindet sich erst beim Auswählen eines Films mit dem jeweiligen Dienst. Wenn eine Freigabe ausläuft oder ein Netzwerk die Einbettung sperrt, bleiben die historischen Texte nutzbar.
 
 Die drei Geschichtsaufgaben haben im geschützten Lehrpersonenbereich einen eigenen Filter „Geschichte“. Die lokale Auswertung vergleicht Aussagen mit Bedeutungsvektoren der Musterantworten, alternativen Formulierungen und typischen Verwechslungen. Die Dateien `sprache/geschichte.json` und `sprache/geschichte.bin` enthalten dafür die Zuordnungen und Vektoren. Das Modell ist dasselbe wie bei der Lektüre. Die farbigen Hinweise sind Lernhilfen und keine Benotung. Bei fehlendem Modell bleibt die Selbstkontrolle verfügbar.
+
+Die Popups der Geschichtsaufgaben führen zu zeitlich begrenzten Filmausschnitten. „Zur Aussage zurück“ führt zur vorherigen Markierung im Antwortfeld. Die Zeitmarken in `geschichte.js` beziehen sich auf die verlinkten Filmfassungen.
+
+### Nathan Messias · Zaimoglu und Senkel
+
+`messias.html` enthält 34 Fragen in 17 Leseabschnitten für die vier Akte. Die vier Teile der Predigt in Akt II sind didaktische Unterteilungen. Seitenangaben beziehen sich auf die 55-seitige PDF-Ausgabe des Rowohlt Theater Verlags. Die PDF ist nicht Teil des Repositorys. „PDF öffnen“ zeigt eine eigene Kopie lokal mit PDF.js an (Version 5.4.296, Lizenz in `pdfjs/LICENSE`). Nach einem Neuladen muss die Datei erneut ausgewählt werden. Mit der gedruckten Ausgabe lassen sich alle Aufgaben ebenfalls bearbeiten.
+
+„Mein Heft“ speichert Antworten im Browser und bietet Text- und Druckexport. „Quelle einfügen“ übernimmt die aktuelle Seite oder den Seitenbereich der Aufgabe. Das lokale Sprachmodell vergleicht Aussagen mit den hinterlegten Deutungen. Es überprüft den Wortlaut selbst eingegebener Zitate nicht. Die Musterantworten mit Seitenbelegen stehen unter `lehrpersonen.html#messias`.

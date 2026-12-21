@@ -50,3 +50,5 @@ article{padding:clamp(18px,3vw,38px);margin:26px 0;scroll-margin-top:16px}
 .auftrag .feedback p{font-size:15px}
 @media print{.auftrag .feedback,.farbebene{display:none}}
 .direkttipp p button{display:block;margin-top:10px;padding:6px 10px}
+.feedback .sequenz,.direkttipp p .sequenz{font-size:13px;padding:7px 10px;display:block;text-align:left;margin:5px 0;background:#fffefa;color:#175638}
+.medium .zurAussage{display:block;background:#175638;color:white;font-size:15px;padding:10px;margin:8px 0}

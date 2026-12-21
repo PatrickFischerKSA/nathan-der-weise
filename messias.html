@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="de-CH">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Nathan Messias · Lesewerkstatt</title>
+<link rel="stylesheet" href="stil.css?v=messias1">
+<link rel="stylesheet" href="messias.css?v=1">
+<header><div class="wrap row"><a href="index.html">← Nathan der Weise</a><button id="heft">Mein Heft</button></div></header>
+<section class="cover"><div class="wrap"><small>Feridun Zaimoglu · Günter Senkel</small><h1>Nathan Messias</h1><em>Jerusalem zwischen Zweifel und Gewissheit</em></div></section>
+<nav><div class="wrap row"><div id="acts"></div><a href="geschichte.html">Geschichte</a><a href="lehrpersonen.html#messias">Lehrpersonen</a></div></nav>
+<main class="wrap">
+<div class="row chooser"><button id="prev" aria-label="Voriger Abschnitt">←</button><select id="scene" aria-label="Szene oder Predigtteil"></select><button id="next" aria-label="Nächster Abschnitt">→</button><div id="progress"></div></div>
+<div class="columns">
+<article>
+<div class="row bar"><small id="rubrik"></small><button id="laden">PDF öffnen</button><input id="datei" type="file" accept=".pdf,application/pdf" hidden></div>
+<section id="leseteil">
+<div id="orientierung">
+<h2 id="titel"></h2><p id="intro"></p>
+<p class="hinweis" id="predigt" hidden>Akt II ist eine durchgehende Predigt. Die vier Teile dienen der Orientierung beim Lesen.</p>
+<p id="bruecke"></p>
+<details id="figuren"><summary>Figuren und Leseauftrag</summary>
+<p>Rebekka ist die Tochter des Bürgermeisters von Jerusalem. Jamal ist ihr Freund. Mika’el hat sie aus einem brennenden Haus gerettet. Nathan zieht als Prediger Menschen an. Rabbi, Imam und Kardinal reagieren auf seinen Anspruch.</p>
+<p>Verfolgen Sie, wer für sich, für andere oder im Namen Gottes spricht. Unterscheiden Sie Figurenrede, sichtbare Bühnenhandlung und Ihre eigene Deutung. Das Stück enthält diskriminierende Sprache und Darstellungen von Gewalt.</p>
+<p>Die Seitenangaben beziehen sich auf die 55-seitige Fassung des Rowohlt Theater Verlags. Begründen Sie Ihre Antworten mit einer kurzen Textstelle oder einer Regieanweisung.</p></details>
+</div>
+<p id="dateiInfo" role="status">Öffnen Sie Ihre PDF-Ausgabe für die Seitenansicht neben den Fragen. Die Datei bleibt auf Ihrem Gerät. Sie können auch mit einer gedruckten Ausgabe arbeiten.</p>
+<div id="seitenleiste" hidden><button id="links" aria-label="Vorige Seite">−</button><select id="seite" aria-label="PDF-Seite"></select><button id="rechts" aria-label="Nächste Seite">+</button><button id="zoom" aria-pressed="false">Vergrössern</button></div>
+<div id="blatt" hidden></div>
+</section>
+</article>
+<aside><div class="row bar"><small>Aufgaben</small><span id="saved" role="status"></span></div><div id="questions"></div></aside>
+</div>
+</main>
+<footer class="wrap">Nathan Messias · Zaimoglu / Senkel · Rowohlt Theater Verlag · <a href="index.html#3.7">Lessings Ringparabel</a></footer>
+<dialog id="notes"><form method="dialog"><button aria-label="Schliessen">×</button></form><h2>Mein Heft · Nathan Messias</h2><button id="download">Als Text speichern</button> <button id="drucken">Drucken / PDF</button><div id="entries"></div></dialog>
+<script src="messiasfragen.js?v=1"></script><script src="feedback.js?v=geschichte2"></script><script src="messias.js?v=1"></script>
+</html>

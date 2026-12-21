@@ -30,39 +30,79 @@ function fortschritt(){
  const n=[...document.querySelectorAll('textarea')].filter(t=>t.value.trim()).length
  document.getElementById('stand').textContent=n+' von 3 Aufgaben bearbeitet'
 }
+const tempel=[0,43,71,'Tempel und Westmauer']
+const islam=[0,965,985,'Felsendom und Himmelsreise']
+const kirche=[2,247,297,'Jesus und die Grabeskirche']
+const vertrag=[1,506,532,'Saladin und der Friedensvertrag']
+const muenchen=[4,1576,1600,'München · Überfall im Olympischen Dorf']
+const oktober=[5,170,219,'7. Oktober · Festival und Wohnorte']
+const rat=[6,6760.29,6773.43,'Lessing · Rat des Richters, III,7']
+const ausschnitte={
+ stadt:[[tempel],[islam],[kirche],[vertrag],[vertrag]],
+ staaten:[[[3,274,314,'Teilungsplan und Jerusalem']],[[2,55,83,'Die Teilung Jerusalems']],[[3,655,702,'Sechstagekrieg und Ostjerusalem']],[[3,567,600,'Heilige Orte und Machtansprüche']],[[3,1318,1360,'Staatlichkeit und Anerkennung']]],
+ gewalt:[[muenchen],[oktober],[muenchen,oktober],[rat],[rat,muenchen,oktober]]
+}
+function zeit(t){return new Date(t*1000).toISOString().slice(t>=3600?11:14,19)}
+function filmHinweis(p,id,themen,zurueck){
+ const ziele=[...new Set(themen.flatMap(t=>ausschnitte[id][t]))]
+ if(ziele.some(z=>z[0]===4||z[0]===5))element(p,'span',' · Hinweis auf belastende Bilder')
+ for(const [i,start,ende,titel] of ziele){
+  const taste=element(p,'button','▶ '+titel+' · '+zeit(start)+'–'+zeit(ende),'sequenz')
+  taste.onclick=()=>{
+   schliesseTipp()
+   const bereich=document.getElementById(id)
+   const kasten=bereich.querySelector('.medium')
+   const wahl=[...bereich.querySelectorAll('.filmwahl')].find(b=>+b.dataset.film===i)
+   filmStart(kasten,wahl,titel,i,{start,ende,zurueck})
+   kasten.scrollIntoView({block:'center'})
+   kasten.querySelector('video,iframe').focus({preventScroll:true})
+  }
+ }
+}
 let aktiv
-function filmStart(container,taste,titel,i){
+function filmStart(container,taste,titel,i,clip){
  if(aktiv){
   aktiv.container.replaceChildren()
-  aktiv.taste.setAttribute('aria-pressed','false')
+  aktiv.taste?.setAttribute('aria-pressed','false')
  }
  aktiv={container,taste}
- taste.setAttribute('aria-pressed','true')
+ taste?.setAttribute('aria-pressed','true')
+ if(clip)element(container,'b',titel+' · '+zeit(clip.start)+'–'+zeit(clip.ende))
+ const bereich=clip?'#t='+clip.start+','+clip.ende:''
+ const adresse=i===6?'https://github.com/PatrickFischerKSA/nathan-der-weise/releases/download/film-v1/Nathan.mp4':freigaben[i]?.replace('&dl=0','&raw=1')
  if(i===5){
   const frame=element(container,'iframe','')
   frame.title=titel
   frame.allowFullscreen=true
   frame.allow='autoplay; encrypted-media; picture-in-picture'
-  frame.src='https://www.youtube-nocookie.com/embed/1d_lACAcrDE?autoplay=1'
+  frame.src='https://www.youtube-nocookie.com/embed/1d_lACAcrDE?autoplay=1'+(clip?'&start='+clip.start+'&end='+clip.ende:'')
  }else{
   const video=element(container,'video','')
   video.controls=true
   video.playsInline=true
   video.setAttribute('aria-label',titel)
-  video.src=freigaben[i].replace('&dl=0','&raw=1')
-  video.onerror=()=>element(container,'p','Wiedergabe nicht möglich. Nutzen Sie den Direktlink zu Dropbox.')
+  video.src=adresse+bereich
+  if(clip){
+   video.onloadedmetadata=()=>{video.currentTime=clip.start}
+   video.ontimeupdate=()=>{if(!video.seeking&&video.currentTime>=clip.ende)video.pause()}
+   video.onplay=()=>{if(video.currentTime>=clip.ende)video.currentTime=clip.start}
+  }
+  video.onerror=()=>element(container,'p','Wiedergabe nicht möglich. Nutzen Sie den Direktlink.')
   video.play().catch(()=>{})
  }
- element(container,'p',blickpunkte[i],'blickpunkt')
- const link=element(container,'a',i===5?'Auf YouTube öffnen ↗':'Auf Dropbox öffnen ↗')
+ if(clip){
+  const back=element(container,'button','↩ Zur Aussage zurück','zurAussage')
+  back.onclick=()=>{zu.click();clip.zurueck()}
+ }else element(container,'p',blickpunkte[i],'blickpunkt')
+ const link=element(container,'a',i===5?(clip?'Auf YouTube ab '+zeit(clip.start)+' ansehen ↗':'Auf YouTube öffnen ↗'):i===6?'Film öffnen ↗':'Auf Dropbox öffnen ↗')
  link.target='_blank'
  link.rel='noopener'
- link.href=freigaben[i]||yt
+ link.href=i===5?yt+(clip?'&t='+clip.start+'s':''):clip?adresse+bereich:freigaben[i]
  const zu=element(container,'button','Film schliessen')
  zu.onclick=()=>{
   container.replaceChildren()
-  taste.setAttribute('aria-pressed','false')
-  taste.focus({preventScroll:true})
+  taste?.setAttribute('aria-pressed','false')
+  taste?.focus({preventScroll:true})
   aktiv=null
  }
 }
@@ -78,6 +118,7 @@ geschichtsfragen.forEach(({id,frage,titel,check},i)=>{
   element(taste,'span','▶ '+name)
   element(taste,'span',info)
   taste.setAttribute('aria-pressed','false')
+  taste.dataset.film=n
   taste.onclick=()=>filmStart(player,taste,name,n)
  }
  medien.append(player)
