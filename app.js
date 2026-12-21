@@ -111,6 +111,7 @@ function render(){
    update()
   }
   panel.append(area)
+  if(targets)attachFeedback(area,panel)
  }
  panel.scrollTop=0
  update()

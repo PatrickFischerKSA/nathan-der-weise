@@ -71,3 +71,9 @@ Die 17 Fragen aus NathanZweiterAkt.pdf behalten ihre Blattnummern. Fragen 1–3 
 Der Link im Fussbereich öffnet `lehrpersonen.html`. Die Musterantworten und Belege liegen verschlüsselt in `loesungen.dat`. Das gemeinsame Passwort wird ausserhalb des Repositorys aufbewahrt und separat weitergegeben. Die Seite entschlüsselt die Inhalte im Browser. Über «Sperren» lässt sich die Ansicht wieder schliessen. Gedruckte oder exportierte Kopien sind ungeschützt.
 
 Die Sortierung nach Auftritt folgt dem Lesetext. Bei der Sortierung nach Arbeitsblatt stehen die beiden Vertiefungen aus Akt II bei Blatt III. Die Druckansicht umfasst alle Treffer der aktuellen Auswahl und öffnet deren Belege.
+
+## Sofortfeedback
+
+Zu jeder Arbeitsblattfrage und jeder Rollenaufgabe enthält `feedback.js` zwei Stichwortgruppen mit Leitfragen und die Versbereiche der Musterbelege. Nach einer kurzen Schreibpause öffnet sich der Hinweis unter der Antwort. Wer ihn zuklappt, kann ihn wieder von Hand öffnen. Die Auswertung läuft lokal und benötigt keinen Lehrpersonenzugang. Die Leitfragen und das Raster sind öffentlich.
+
+Die Prüfung berücksichtigt eigene Formulierungen getrennt von markierten Zitaten und vergleicht Angaben wie «V. 120–124» mit den Belegen. Sie kann Synonyme übersehen, Verneinungen falsch deuten und alternative Belege nicht inhaltlich bewerten. Eine Übereinstimmung ist kein Nachweis für eine richtige Antwort.

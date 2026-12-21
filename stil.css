@@ -157,3 +157,10 @@ main.watching{width:min(1720px,96%)}
 .questionRef{display:block;font:600 14px/1.45 system-ui;color:#216451;margin:3px 0 6px;font-variant-numeric:tabular-nums}
 .question .related{max-width:100%;overflow-wrap:anywhere}
 #entries .questionRef{font-size:13px;overflow-wrap:anywhere}
+#questions textarea:has(+.feedback){margin-bottom:6px}
+.feedback{font-size:15px;margin:0 0 24px;overflow-wrap:anywhere}
+.feedback summary{font-weight:650;cursor:pointer;color:#20655a;padding:7px 0}
+.feedback[open]{background:#edf5ef;padding:4px 14px 12px;border-radius:8px;border-left:3px solid #427e71}
+.feedback p{margin:5px 0 9px}
+.feedback .hint{margin:10px 0 0;border-top:1px solid #bfd4c9;padding-top:8px;font-size:13px}
+.feedback a{color:#15584b;font-weight:650;text-underline-offset:3px}

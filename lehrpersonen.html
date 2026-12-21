@@ -148,7 +148,7 @@ $('login').onsubmit=async event=>{
  $('error').hidden=true
  let message='Die Lösungsdatei konnte nicht geladen werden. Öffnen Sie diese Seite über GitHub Pages und prüfen Sie die Verbindung.'
  try{
-  const res=await fetch('loesungen.dat?v=1')
+  const res=await fetch('loesungen.dat?v=2')
   if(!res.ok)throw Error()
   const bytes=new Uint8Array(await res.arrayBuffer())
   const key=await crypto.subtle.importKey('raw',new TextEncoder().encode($('password').value.trim()),'PBKDF2',false,['deriveKey'])
