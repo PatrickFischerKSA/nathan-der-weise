@@ -53,36 +53,41 @@ function hoerDifferenz(alt,neu,teil,u,f){
  if(alt.art==='richtig')return ergebnis('teil','Der frühere Bezug war klarer','Der frühere Beleg stützte „'+thema[2]+'“ direkter. '+konkret,tipp)
  return ergebnis('teil','Der Bezug bleibt offen',altGrund+konkret+'Wie die neue Stelle „'+thema[2]+'“ belegt, braucht noch eine Erklärung.',tipp)
 }
-function oeffneHoervergleich({altBeleg,aussage,alt,neu,rueck,erneut}){
+function oeffneHoervergleich({altBeleg,aussage,alt,neu,rueck,erneut,nurVerlauf},frage){
  const dialog=element(document.body,'dialog','')
  dialog.id='vergleichAudio'
  dialog.setAttribute('aria-labelledby','vergleichTitel')
  element(dialog,'small','Sofortfeedback · Hörbelege')
- element(dialog,'h2','Zitat ersetzt').id='vergleichTitel'
+ element(dialog,'h2',nurVerlauf?'Alle bisherigen Belege':'Zitat ersetzt').id='vergleichTitel'
  element(dialog,'b','Ihre Aussage')
  element(dialog,'p',aussage||'Noch keine Aussage zugeordnet')
- const status=element(dialog,'div','Beide Belege werden verglichen …','befund offen')
+ const historie=element(dialog,'div','','historieAudio')
+ historie.setAttribute('aria-live','polite')
+ const status=element(dialog,'div','Ihre Belege werden verglichen …','befund offen')
  status.setAttribute('aria-live','polite')
- element(dialog,'p','Klicken Sie auf eine Zeile zum Anhören. Markieren Sie Text in einem der beiden Ausschnitte, um den neuen Beleg nochmals zu ersetzen.')
- hoerpaar(dialog,altBeleg,alt,neu,text=>{
+ if(!nurVerlauf)element(dialog,'p','Klicken Sie auf eine Zeile zum Anhören. Markieren Sie Text in einem der beiden Ausschnitte, um den neuen Beleg nochmals zu ersetzen.')
+ const waehlen=text=>{
   dialog.close()
   dialog.remove()
   erneut(text)
- })
+ }
+ if(!nurVerlauf)hoerpaar(dialog,altBeleg,alt,neu,waehlen)
  const aktionen=element(dialog,'div','','row entscheidung')
  const weiter=element(aktionen,'button','Zur Antwort')
  weiter.value='weiter'
  weiter.onclick=()=>dialog.close()
- element(aktionen,'button','Altes Zitat wiederherstellen').onclick=()=>{
+ if(!nurVerlauf)element(aktionen,'button','Altes Zitat wiederherstellen').onclick=()=>{
   dialog.close()
   if(rueck.isConnected)rueck.click()
  }
  dialog.onclose=()=>dialog.remove()
  dialog.showModal()
  dialog.scrollTop=0
- return {start:altBeleg.start,anzeigen(z,teil,u,f){
+ return {start:altBeleg.start,sammeln:aktuell=>sammleBelege(frage.id,aussage,altBeleg,aktuell),anzeigen(z,teil,u,f,liste){
   if(!dialog.open)return
   if(!z||teil?.satz!==aussage){status.textContent='Die Aussage konnte nicht eindeutig zugeordnet werden. Prüfen Sie die Zuordnung im Sofortfeedback.';return}
+  zeigeVerlauf(historie,liste,z,teil,u,f,waehlen)
+  if(nurVerlauf){status.hidden=true;return}
   const r=hoerDifferenz(altBeleg,z,teil,u,f)
   status.className='befund '+r.art
   status.replaceChildren()
@@ -288,4 +293,90 @@ function hoerpaar(dialog,altBeleg,alt,neu,ersetzen){
   player.removeAttribute('src')
   player.load()
  },{once:true})
+}
+
+// Nur die Zitate speichern. Die Bewertung wird bei jedem Vergleich neu berechnet.
+const verlaufCache=new Map()
+function verlaufDaten(id){
+ if(!verlaufCache.has(id)){
+  let daten=[]
+  try{daten=JSON.parse(localStorage.getItem('lessing-belege-v1-'+id)||'[]')}catch{}
+  verlaufCache.set(id,new Map(Array.isArray(daten)?daten.filter(Array.isArray):[]))
+ }
+ return verlaufCache.get(id)
+}
+function leseVerlauf(id,satz){
+ const liste=verlaufDaten(id).get(satz)
+ return Array.isArray(liste)?liste.filter(t=>typeof t==='string'):[]
+}
+function belegId(z){
+ return JSON.stringify([z.wort,z.fund?.label||z.q?.wert||''])
+}
+function sammleBelege(id,satz,alt,aktuell){
+ const ziel=aktuell.find(z=>z.start===alt.start)
+ if(!ziel)return []
+ const eintraege=new Map()
+ const merken=z=>{
+  if(z?.wort)eintraege.set(belegId(z),z)
+ }
+ if(satz)for(const text of leseVerlauf(id,satz)){
+  const z=leseHoerbelege(text).zitate[0]
+  if(z){z.i=ziel.i;merken(z)}
+ }
+ merken(alt)
+ for(const z of aktuell)if(z.i===ziel.i)merken(z)
+ merken(ziel)
+ const liste=[...eintraege.values()]
+ if(satz){
+  const daten=verlaufDaten(id)
+  const texte=liste.map(z=>'«'+z.wort+'»'+(z.q?' '+z.q.wert:''))
+  if(JSON.stringify(daten.get(satz))===JSON.stringify(texte))return liste
+  daten.set(satz,texte)
+  try{localStorage.setItem('lessing-belege-v1-'+id,JSON.stringify([...daten]))}catch{liste.fluechtig=true}
+ }
+ return liste
+}
+function zeigeVerlauf(box,liste,aktuell,teil,u,f,waehlen){
+ const nummer=z=>liste.indexOf(z)+1
+ const beste=liste.filter(z=>z.fund&&z.art==='richtig'&&Number.isFinite(z.naehe)).sort((a,b)=>b.naehe-a.naehe)
+ const spitze=beste.filter(z=>beste[0].naehe-z.naehe<=.045)
+ const empfohlen=spitze[0]
+ const thema=u?f.teile[u.i]:null
+ element(box,'h3','Ihre Belege im Vergleich · '+liste.length)
+ if(!teil||!u)element(box,'p',teil?'Die inhaltliche Bewertung ist momentan nicht verfügbar.':'Ordnen Sie den Zitaten eine eigene Aussage zu, um sie vergleichen zu können.')
+ else if(!empfohlen)element(box,'p','Noch kein eindeutig passender Beleg. '+thema[3])
+ else{
+  const titel=spitze.length===1?'Empfehlung · Beleg '+nummer(empfohlen):'Ähnlich gut geeignet · '+spitze.map(z=>'Beleg '+nummer(z)).join(', ')
+  element(box,'b',titel)
+  const merkmal=belegMerkmal(f.id,empfohlen.wort)
+  const anzahl=liste.filter(z=>z.art==='falsch'||!z.fund).length
+  let grund=spitze.length>1?'Die markierten Stellen stützen denselben Gedanken ähnlich direkt. Wählen Sie die Stelle, an der Sie Ihre Deutung am genauesten erklären können.':
+   merkmal?'Beleg '+nummer(empfohlen)+' benennt '+merkmal[1]+'. Damit wird der Bezug zu „'+thema[2]+'“ besonders deutlich.':
+   'Der Wortlaut von Beleg '+nummer(empfohlen)+' kommt dem Sinn Ihrer Aussage zu „'+thema[2]+'“ am nächsten.'
+  const alternative=beste.find(z=>!spitze.includes(z))
+  if(alternative&&spitze.length===1){
+   const andere=belegMerkmal(f.id,alternative.wort)
+   if(andere&&andere[1]!==merkmal?.[1])grund+=' Beleg '+nummer(alternative)+' legt den Schwerpunkt dagegen auf '+andere[1]+'.'
+   else if(hoerWoerter(alternative.wort).length>hoerWoerter(empfohlen.wort).length)grund+=' Beleg '+nummer(alternative)+' ist ebenfalls geeignet. Die empfohlene Stelle fasst den Gedanken knapper.'
+  }
+  if(anzahl)grund+=' '+(anzahl===1?'Ein anderer Beleg ist':'Mehrere andere Belege sind')+' inhaltlich unpassend oder im Transkript nicht eindeutig nachweisbar.'
+  element(box,'p',grund)
+ }
+ const karten=element(box,'div','','auswahlListe')
+ for(const z of [...spitze,...liste.filter(z=>!spitze.includes(z))]){
+  const empfohlen=spitze.includes(z),aktuellHier=z===aktuell
+  const k=element(karten,'section','',empfohlen?'empfohlen':'')
+  element(k,'b','Beleg '+nummer(z)+(empfohlen?' · '+(spitze.length===1?'Empfohlen':'Gut geeignet'):'')+(aktuellHier?' · Aktuell':''))
+  element(k,'q',z.wort)
+  element(k,'div',z.fund?'Hörbeitrag, '+z.fund.label:z.q?.wert||'Keine bestätigte Zeitangabe','hinweis')
+  if(z.fund&&z.q?.art!=='richtig')element(k,'div','Bei Übernahme wird die Zeitangabe berichtigt.','hinweis')
+  const m=belegMerkmal(f.id,z.wort)
+  element(k,'p',z.art==='richtig'&&m?'Diese Stelle zeigt '+m[1]+'. '+m[2]:z.info)
+  if(!z.fund)continue
+  const bleibt=aktuellHier&&z.q?.art==='richtig'
+  const btn=element(k,'button',bleibt?'Bereits eingesetzt':empfohlen?'Empfehlung übernehmen':'Diesen Beleg übernehmen','nehmen')
+  btn.disabled=bleibt
+  btn.onclick=()=>waehlen('«'+z.wort+'» (Hörbeitrag, '+z.fund.label+')')
+ }
+ element(box,'p',liste.fluechtig?'Der Verlauf ist nur in diesem Tab verfügbar.':'Automatische Einschätzung für diese Aussage. Prüfen Sie die Begründung am Hörtext.','hinweis')
 }

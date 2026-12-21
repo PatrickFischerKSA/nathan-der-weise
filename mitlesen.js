@@ -78,6 +78,7 @@
   verwerfen()
   ton.pause()
   getSelection().removeAllRanges()
+  if(e.detail.nurVerlauf){austausch(e.detail);return}
   tausch=e.detail
   vorher=automatisch
   folgeModus(false)
@@ -93,10 +94,13 @@
  })
  ersetzen.onclick=()=>{
   if(!tausch||!zitat)return
-  const {area,start,ende,wert,wahl,zwischen,altBeleg,aussage}=tausch
-  const ersteWahl=zitat,alt=wert.slice(start,ende)
-  const bezug=[...wahl]
+  const auftrag=tausch,ersteWahl=zitat
   verwerfen()
+  austausch(auftrag,ersteWahl)
+ }
+ function austausch({area,start,ende,wert,wahl,zwischen,altBeleg,aussage},ersteWahl){
+  const alt=wert.slice(start,ende)
+  const bezug=[...wahl]
   if(area.value!==wert||!area.isConnected)return
   function setze(text,bis,delta){
    area.setRangeText(text,start,bis,'select')
@@ -122,7 +126,12 @@
    const detail={altBeleg,aussage,alt,neu,start,rueck,erneut}
    area.dispatchEvent(new CustomEvent('hoervergleich',{detail}))
   }
-  einsetzen(ersteWahl,ende)
+  if(ersteWahl)einsetzen(ersteWahl,ende)
+  else{
+   const erneut=text=>{if(area.value===wert&&area.isConnected)einsetzen(text,ende)}
+   const detail={altBeleg,aussage,alt,neu:alt,start,erneut,nurVerlauf:true}
+   area.dispatchEvent(new CustomEvent('hoervergleich',{detail}))
+  }
  }
  function abbrechen(){
   const ziel=tausch

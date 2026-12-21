@@ -85,6 +85,7 @@ function hoerBezug(f,z,teil,u,v,w){
  if(!teil){z.info='Ergänzen Sie eine eigene Aussage und erläutern Sie, was das Zitat dafür zeigt.';return}
  const t=teil.satz
  const s=v.reduce((sum,x,k)=>sum+x*w[k],0)
+ z.naehe=s
  const punkt=f.teile[u.i],hinweis=punkt[3]
  const thema=f.teile.findIndex(([a,b])=>z.fund.start<b&&z.fund.end>a)
  const fremd=hoerfragen.some(g=>g!==f&&g.teile.some(([a,b])=>z.fund.start<b&&z.fund.end>a))
@@ -148,13 +149,17 @@ function zeigeHoerbelege(body,f,befund,teile,feld,area,wahl,neu){
     p.append(hinweis)
     if(z.wort){
      const start=element(p,'button','Zitat im Transkript ersetzen','tauschStart')
-     start.onclick=()=>{
+     function wechsel(nurVerlauf){
       if(area.value!==wert)return
       schliesseTipp()
       const von=f.teile[z.thema??0][0]
-      const detail={area,wahl,wert,von,altBeleg:z,aussage:teile[z.i]?.satz,start:z.start,ende:z.q?.end??z.end,
+      const detail={area,wahl,wert,von,nurVerlauf,altBeleg:z,aussage:teile[z.i]?.satz,start:z.start,ende:z.q?.end??z.end,
        zwischen:z.q?wert.slice(z.end,z.q.start).trim():''}
       area.dispatchEvent(new CustomEvent('hoertausch',{bubbles:true,detail}))
+     }
+     start.onclick=()=>wechsel(false)
+     if(leseVerlauf(f.id,teile[z.i]?.satz).length>1){
+      element(p,'button','Alle Belege vergleichen','verlaufStart').onclick=()=>wechsel(true)
      }
     }
     links(p)

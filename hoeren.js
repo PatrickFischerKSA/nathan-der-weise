@@ -81,12 +81,18 @@ function feedback(area,f,box){
   const n=lauf=revision,text=area.value
   const befund=leseHoerbelege(text),teile=aussagen(text,befund)
   for(const z of befund.zitate)z.i=wahl.get(z.start)??Math.max(0,teile.findLastIndex(t=>t.start<z.start))
+  if(!vergleich){
+   for(const i of new Set(befund.zitate.filter(z=>z.fund).map(z=>z.i))){
+    if(teile[i])sammleBelege(f.id,teile[i].satz,befund.zitate.find(z=>z.i===i&&z.fund),befund.zitate.filter(z=>z.fund))
+   }
+  }
+  const verlauf=vergleich?vergleich.sammeln(befund.zitate):[]
   function zeichne(urteile=[]){
    zeigeHoerbelege(body,f,befund,teile,feld,area,wahl,()=>{revision++;pruefen()})
    feld.draw(teile,urteile,befund)
    if(vergleich){
     const z=befund.zitate.find(x=>x.start===vergleich.start)
-    vergleich.anzeigen(z,teile[z?.i],urteile[z?.i],f)
+    vergleich.anzeigen(z,teile[z?.i],urteile[z?.i],f,verlauf)
    }
   }
   const status=s=>{if(n===revision)body.textContent=s}
@@ -107,7 +113,7 @@ function feedback(area,f,box){
     gruppe.forEach((t,j)=>urteile.push(auswerten(f,t.satz,vektoren[j],index[f.id],daten)))
    }
    for(const z of befund.zitate)z.thema=urteile[z.i].i
-   const zitate=befund.zitate.filter(z=>z.fund)
+   const zitate=[...new Set([...befund.zitate,...verlauf])].filter(z=>z.fund)
    for(let k=0;k<zitate.length;k+=10){
     const gruppe=zitate.slice(k,k+10)
     const [vektoren]=await analysieren(gruppe.map(z=>z.wort.slice(0,420)),status,['hoeren.json','hoeren.bin'])
@@ -148,7 +154,8 @@ function feedback(area,f,box){
  area.addEventListener('hoervergleich',e=>{
   clearTimeout(timer)
   panel.open=true
-  pruefen(oeffneHoervergleich(e.detail))
+  revision++
+  pruefen(oeffneHoervergleich(e.detail,f))
  })
  panel.ontoggle=()=>{if(panel.open)pruefen()}
  area.addEventListener('input',()=>{
