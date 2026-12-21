@@ -324,6 +324,101 @@ function loadText(k){
 function sceneEnd(k){
  return keys.slice(keys.indexOf(k)+1).map(x=>starts[x]).find(t=>t!=null)??11596.28
 }
+// Filmziele der Feedback-Popups. Der Film folgt den Zeitmarken, nicht der
+// Druckreihenfolge (einige Verse wurden in der Inszenierung umgestellt).
+function tippSequenzen(k,a,b){
+ const nummern=versnummern[k],zeiten=zeitmarken[k]?.cues
+ if(!zeiten||!nummern||!(a>0&&b>=a))return []
+ const indices=[]
+ nummern.forEach((n,i)=>{
+  const ende=k==='1.1'&&i===195?n+1:n
+  if(n<=b&&ende>=a)indices.push(i)
+ })
+ if(!indices.length)return []
+ const first=indices[0],last=indices.at(-1)
+ const gruppen=[]
+ let gruppe=null
+ for(const cue of zeiten){
+  if(cue[2]<first||cue[2]>last){
+   gruppe=null
+   continue
+  }
+  if(!gruppe){gruppe=[];gruppen.push(gruppe)}
+  gruppe.push(cue)
+ }
+ const vorhanden=new Set(gruppen.flat().map(c=>c[2]))
+ const gekuerzt=indices.some(i=>!vorhanden.has(i))
+ return gruppen.map(g=>({
+  key:k,first,last,anker:g[0][2],gekuerzt,
+  start:Math.max(starts[k],g[0][0]/100),
+  end:Math.min(sceneEnd(k),g.at(-1)[1]/100),
+  ref:roman[k[0]]+','+k.slice(2)+' · V. '+a+(a===b?'':'–'+b)
+ })).filter(s=>s.end>s.start)
+}
+function tippAbspielen(area,seq){
+ const {key:k,first,last,anker,start,end,ref}=seq
+ schliesseTipp()
+ area.blur()
+ dismissQuote()
+ $('quoteTarget').value=area.id
+ if(displayedKey!==k)loadText(k)
+ reader.querySelectorAll('.passage').forEach(el=>el.classList.remove('passage'))
+ $('questions').querySelectorAll('.chosen').forEach(el=>el.classList.remove('chosen'))
+ verses.slice(first,last+1).forEach(el=>el.classList.add('passage'))
+ setFollow(true)
+ if(matchMedia('(max-width:959px)').matches)$('controls').open=false
+ openMovie({key:k,name:tag(area.id)+' · '+ref,start,end,question:true})
+ const panel=$('questions')
+ panel.scrollTop+=area.getBoundingClientRect().top-panel.getBoundingClientRect().top-10
+ reader.scrollBy({top:verses[anker].getBoundingClientRect().top-reader.getBoundingClientRect().top-18,behavior:'instant'})
+ $('player').focus({preventScroll:true})
+}
+function tippFilmLinks(text,area){
+ const links=[...text.querySelectorAll('a[data-filmstelle]')]
+ const gesehen=new Set()
+ function knopf(seq,bezeichnung){
+  const btn=document.createElement('button')
+  btn.type='button'
+  btn.className='tippFilm'
+  btn.textContent='▶ '+bezeichnung+' · '+clock(seq.start)
+  btn.setAttribute('aria-label',bezeichnung+' · '+seq.ref+' · '+clock(seq.start)+' bis '+clock(seq.end))
+  btn.onclick=()=>tippAbspielen(area,seq)
+  return btn
+ }
+ function notiz(el,s){
+  const hinweis=document.createElement('div')
+  hinweis.className='tippFilmInfo'
+  hinweis.textContent=s
+  el.append(hinweis)
+ }
+ for(const link of links){
+  const stelle=link.dataset.filmstelle
+  if(gesehen.has(stelle))continue
+  gesehen.add(stelle)
+  const [k,a,b]=stelle.split(':')
+  const sequenzen=tippSequenzen(k,+a,+b)
+  const block=document.createElement('div')
+  link.after(block)
+  if(!sequenzen.length){
+   notiz(block,'Für diese Verse gibt es keine direkte Filmsequenz.')
+   continue
+  }
+  if(sequenzen[0].gekuerzt)notiz(block,'Im Film ist nur ein Teil der Passage zu sehen.')
+  sequenzen.forEach((seq,i)=>block.append(knopf(seq,'Ansehen und mitlesen'+(sequenzen.length>1?' · Teil '+(i+1):''))))
+ }
+ if(text.querySelector('.tippFilm'))return
+ // Bei fehlenden oder nicht lokalisierbaren Zitaten nur als Kontext anbieten.
+ const optionen=fragenZiele[area.id].filter(t=>t[3]!=='Text')
+ const ort=links[0]?.dataset.filmstelle.split(':')[0]
+ optionen.sort((a,b)=>Number(b[0]===ort)-Number(a[0]===ort))
+ for(const [k,i,j,titel] of optionen){
+  const seq=tippSequenzen(k,versnummern[k][i],versnummern[k][j])[0]
+  if(!seq)continue
+  notiz(text,'Verwandte Szene · '+(titel||werk[k].title)+' · '+seq.ref)
+  text.append(knopf(seq,'Kontext ansehen und mitlesen'))
+  break
+ }
+}
 function jumpToQuestion(id,index){
  $('quoteTarget').value=id
  const [k,first,last,title]=fragenZiele[id][index]
@@ -413,10 +508,13 @@ function syncText(instant=false){
  const cue=cues[low-1]
  markLine(cue&&now<cue[1]?verses[cue[2]]:null,instant)
 }
-$('follow').onclick=()=>{
- follow=!follow
+function setFollow(enabled){
+ follow=enabled
  $('follow').setAttribute('aria-pressed',String(follow))
  $('follow').textContent=follow?'Mitlaufen ✓':'Mitlaufen'
+}
+$('follow').onclick=()=>{
+ setFollow(!follow)
  if(follow)syncText(true)
  else reader.scrollTo({top:reader.scrollTop,behavior:'instant'})
 }

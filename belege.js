@@ -87,6 +87,7 @@ function quelle({a,b,k}){
 }
 function fundLink(f){
  const link=document.createElement('a')
+ link.dataset.filmstelle=[f.k,f.a,f.b].join(':')
  link.href='index.html?verse='+f.a+'-'+f.b+'#'+f.k
  link.rel='noopener'
  link.target='_blank'
@@ -242,6 +243,12 @@ function belegAnsicht(id,area,box,teile,belege,zeichnen,auswaehlen){
     if(!q.fund||!z.stelle)tip.append(p.cloneNode(true))
     tip.append(out.cloneNode(true))
     if(q.fund&&!tip.querySelector('a'))tip.append(fundLink(q.fund))
+    else if(q.fund&&z.stelle&&!tip.querySelector('a[data-filmstelle="'+[q.fund.k,q.fund.a,q.fund.b].join(':')+'"]')){
+     const original=document.createElement('div')
+     original.className='tippFilmInfo'
+     original.append('Ihr Zitat im Zusammenhang',fundLink(q.fund))
+     tip.append(original)
+    }
     return tip
    }
    z.update=daten=>{

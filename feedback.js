@@ -371,6 +371,7 @@ function versLink(id,thema){
  const [a,b]=feedbackVerse[id][Number(pruefhilfen[id][0][thema])-1]
  const k=keys.find(key=>versnummern[key].includes(a)&&versnummern[key].includes(b))
  const link=document.createElement('a')
+ link.dataset.filmstelle=[k,a,b].join(':')
  link.href='index.html?verse='+a+'-'+b+'#'+k
  link.target='_blank'
  link.rel='noopener'
@@ -424,6 +425,7 @@ function zeigeTipp(area,mark,zeile,tastatur=false){
  text.id='tippText'
  text.setAttribute('aria-live','polite')
  text.append(inhalt())
+ tippFilmLinks(text,area)
  const bearbeiten=document.createElement('button')
  bearbeiten.type='button'
  bearbeiten.textContent='Stelle markieren'

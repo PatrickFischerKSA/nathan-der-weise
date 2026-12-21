@@ -198,3 +198,6 @@ main.watching{width:min(1720px,96%)}
 .direkttipp a{display:block;color:#15584b;font-weight:650;margin-top:8px}
 .direkttipp>button{margin-top:10px;padding:8px 12px;font-size:14px}
 @media print{.direkttipp{display:none}}
+.direkttipp .tippFilm{width:100%;padding:10px 8px;margin:7px 0 3px;background:var(--ink);color:white;border:0;font-size:14px;line-height:1.35}
+.direkttipp .tippFilm:hover,.direkttipp .tippFilm:focus-visible{background:#286455}
+.direkttipp .tippFilmInfo{margin:8px 0 2px;color:#425c55;font-size:13px}
