@@ -68,7 +68,43 @@ h3{font-size:24px;margin-top:24px}
 #clips button:first-of-type{background:var(--ink);color:white;border-color:var(--ink)}
 #clips button:first-of-type:hover{background:#265c54}
 #clips span{width:100%;font-size:15px}
-#replay{margin-bottom:10px}
-#movie h2{font-size:26px}
-#movieInfo{font-size:14px}
-@media(max-width:680px){#clips{margin:0 0 14px}#clips button{width:100%}#movie{padding:14px}#movie button{padding:8px;font-size:14px}#movie h2{font-size:21px}}
+
+main.watching{width:min(1720px,96%)}
+.watching .columns{grid-template-columns:1.05fr 1.16fr 1fr;gap:14px;scroll-margin-top:10px}
+.watching .bar{padding:0 16px;height:48px}
+.watching #reading,.watching #questions{height:calc(100dvh - 82px);padding:16px 18px;overflow:auto;overflow-wrap:anywhere}
+#movie{min-width:0;align-self:start;background:var(--ink);color:white;border-radius:14px;overflow:auto;max-height:calc(100dvh - 24px)}
+#filmBar{padding:7px 10px 7px 16px;gap:8px}
+#movieTitle{font:600 16px/1.35 system-ui;margin:0}
+#hideFilm{font-size:23px;line-height:1;padding:5px 9px;color:white;background:none;border-color:#ffffff60}
+#player{margin:0;aspect-ratio:35/27;max-height:55dvh}
+#controls{padding:12px 15px;background:#e6efe9;color:var(--ink)}
+#controls summary{cursor:pointer;font-weight:600;font-size:14px}
+#movieInfo{font-size:14px;margin:10px 0}
+#controls button,#chapters{padding:7px 9px;font-size:14px;margin:3px 0;height:auto}
+#filmError{padding:0 12px}
+#retry{color:var(--ink)}
+@media(max-width:1120px){
+ .watching #saved{font-size:11px}
+ .watching .bar{padding:0 10px}
+ .watching small{letter-spacing:1px}
+}
+@media(max-width:959px){
+ .watching .columns{grid-template-columns:1fr 1fr;gap:8px;scroll-margin-top:4px}
+ #movie{grid-column:1/-1;position:sticky;top:0;z-index:2;max-height:70dvh}
+ #player{height:32dvh;aspect-ratio:auto}
+ #controls{padding:6px 12px}
+ #filmBar{padding:4px 8px 4px 12px}
+ #movieTitle{font-size:14px}
+ .watching #reading,.watching #questions{height:calc(68dvh - 164px);min-height:160px;padding:12px}
+ .watching .bar{height:38px}
+}
+@media(max-width:639px){
+ .watching .columns{grid-template-columns:100%}
+ #player{height:27dvh}
+ .watching #reading{height:calc(31dvh - 65px);min-height:92px}
+ .watching #questions{height:calc(42dvh - 118px);min-height:150px}
+ .watching textarea{min-height:72px;margin:8px 0 16px}
+ .watching label{font-size:15px;line-height:1.35}
+ .watching .bar{height:34px}
+}

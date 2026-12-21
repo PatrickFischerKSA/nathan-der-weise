@@ -27,3 +27,7 @@ Gotthold Ephraim Lessing, [Nathan der Weise](https://projekt-gutenberg.org/autho
 - III,7 bietet einen zweiten Einstieg direkt bei Nathans Erzählung.
 - V,1 und V,2 entfallen. Der Link führt zum ersten gespielten Auftritt V,3.
 - V,4 zeigt nur den Übergang mit Nathan. Das Gespräch fehlt. Ein zweiter Link führt zur Erklärung des Breviers in IV,7.
+
+## Gleichzeitig schauen, lesen und schreiben
+
+„Auftritt ansehen“ öffnet den Film direkt neben dem Text und den Aufgaben. Auf schmalen Bildschirmen steht der Film über beiden Bereichen. Text und Fragen lassen sich unabhängig scrollen. „Zur Erzählung“ in III,7 springt im Film und im Text zum Beginn der Ringparabel. Danach lesen Sie im eigenen Tempo weiter. Das × im Filmbereich pausiert den Film und vergrössert den Arbeitsbereich.

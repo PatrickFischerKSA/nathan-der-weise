@@ -25,6 +25,7 @@ function render(){
  document.title=s.title+' · Nathan der Weise'
  $('acts').innerHTML=roman.slice(1).map((r,i)=>'<a href="#'+(i+1)+'.1" '+(a==i+1?'aria-current="page"':'')+'>Akt '+r+'</a>').join('')
  $('scene').replaceChildren(...keys.filter(x=>x[0]===a).map(x=>new Option(x.slice(2)+'. Auftritt · '+werk[x].title,x)))
+ if(clip && clip.key!==k) closeMovie()
  $('scene').value=k
  showClips(k)
  for(const [id,d] of [['prev',-1],['next',1]]){
@@ -40,10 +41,7 @@ function render(){
  if(k==='3.7'){
   const jump=document.createElement('button')
   jump.textContent='Zum Beginn der Parabel ↓'
-  jump.onclick=()=>{
-   const el=[...$('reading').children].find(p=>p.textContent.includes('Vor grauen Jahren'))
-   $('reading').scrollTop+=el.getBoundingClientRect().top-$('reading').getBoundingClientRect().top-15
-  }
+  jump.onclick=scrollToParable
   panel.append(jump,document.createElement('p'))
  }
  if(!s.q.length)panel.innerHTML='<p class="hint">Für diesen Auftritt gibt es keine eigene Arbeitsblattfrage.</p>'
@@ -120,13 +118,21 @@ const starts={
  '5.6':10619,'5.7':10919,'5.8':11043
 }
 const clock=t=>new Date(t*1000).toISOString().slice(11,19)
+function scrollToParable(){
+ const el=[...$('reading').children].find(p=>p.textContent.includes('Vor grauen Jahren'))
+ if(el) $('reading').scrollTop+=el.getBoundingClientRect().top-$('reading').getBoundingClientRect().top-15
+}
 function showClips(k){
  const box=$('clips')
  box.replaceChildren()
  function add(title,name,start,end){
   const btn=document.createElement('button')
   btn.textContent='▶  '+title+' · '+clock(start)
-  btn.onclick=()=>openMovie({name,start,end})
+  btn.onclick=()=>{
+   openMovie({name,start,end,key:k})
+   if(k==='3.7' && start===6398) scrollToParable()
+   else if(start===starts[k]) $('reading').scrollTop=0
+  }
   box.append(btn)
  }
  function note(message){
@@ -160,7 +166,12 @@ function seekMovie(){
 }
 function openMovie(selection){
  setClip(selection)
- if(!$('movie').open) $('movie').showModal()
+ if($('movie').hidden){
+  $('controls').open=matchMedia('(min-width: 960px)').matches
+  $('movie').hidden=false
+  document.querySelector('main').classList.add('watching')
+ }
+ document.querySelector('.columns').scrollIntoView({block:'start'})
  pending=clip?.start??null
  playMovie()
 }
@@ -183,7 +194,17 @@ video.addEventListener('play',()=>{
  if(clip && pending===null && video.currentTime>=clip.end) setClip(null)
 })
 video.onerror=()=>{$('filmError').hidden=false}
-$('movie').onclose=()=>{if(!document.pictureInPictureElement)video.pause()}
+function closeMovie(){
+ video.pause()
+ pending=null
+ clip=null
+ $('movie').hidden=true
+ document.querySelector('main').classList.remove('watching')
+}
+$('hideFilm').onclick=closeMovie
+document.addEventListener('keydown',e=>{
+ if(e.key==='Escape' && !$('movie').hidden && !document.querySelector('dialog[open]') && !document.fullscreenElement) closeMovie()
+})
 const times=[0,115.2,1803.84,2671.68,3635.52,4784.64,5767.2,6997.88,7849.88,8556.44,9194.36,10188.44,10618.04,11596.28,11726.84]
 times.forEach((t,i)=>$('chapters').add(new Option('Kapitel '+(i+1)+' · '+new Date(t*1000).toISOString().slice(11,19),t)))
 video.onloadedmetadata=()=>{
@@ -201,5 +222,5 @@ video.ontimeupdate=()=>{
  $('chapters').selectedIndex=times.findLastIndex(t=>t<=video.currentTime)
  if(clip && pending===null && !video.seeking && video.currentTime>=clip.end) video.pause()
 }
-$('pip').onclick=async()=>{await video.requestPictureInPicture();$('movie').close()}
+$('pip').onclick=async()=>{if(document.pictureInPictureElement) await document.exitPictureInPicture();else await video.requestPictureInPicture()}
 render()

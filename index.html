@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="de-CH"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Nathan der Weise · Lektüre</title>
-<link rel="stylesheet" href="stil.css?v=auftritt1">
+<link rel="stylesheet" href="stil.css?v=parallel1">
 <header><div class="wrap row"><strong><svg width="32" height="30" viewBox="0 0 32 30" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 7Q10 3 2 4V24Q10 23 16 27Q22 23 30 24V4Q22 3 16 7V27"/></svg> Lesewerkstatt</strong>
 <div class="row tools"><button id="film"><i>▷</i> Film</button><button id="book"><i>✎</i> Mein Heft</button></div></div></header>
 <section class="cover"><div class="wrap"><small>Gotthold Ephraim Lessing</small><h1>Nathan der Weise</h1><em>Ein dramatisches Gedicht in fünf Aufzügen</em> <span>1779</span></div></section>
@@ -10,6 +10,14 @@
 <div class="row chooser"><button id="prev" aria-label="Voriger Auftritt">←</button><select aria-label="Auftritt" id="scene"></select><button id="next" aria-label="Nächster Auftritt">→</button><div id="progress"></div></div>
 <div id="clips"></div>
 <div class="columns">
+<section id="movie" hidden aria-labelledby="movieTitle">
+<div class="row" id="filmBar"><h2 id="movieTitle">Film zur Lektüre</h2><button id="hideFilm" aria-label="Film schliessen" title="Film schliessen">×</button></div>
+<video controls playsinline preload="none" id="player" aria-label="Nathan der Weise"></video>
+<p id="filmError" role="alert" hidden>Der Film konnte nicht geladen werden. <button id="retry">Erneut laden</button></p>
+<details id="controls" open><summary>Filmoptionen</summary>
+<p id="movieInfo"></p>
+<div id="replay" hidden><button id="again">Noch einmal</button> <button id="continueMovie">Film fortsetzen</button></div>
+<select aria-label="Filmkapitel" disabled id="chapters"></select> <button id="pip" hidden>Bild im Bild</button></details></section>
 <article><div class="row bar"><small>Lesetext</small><div><button id="minus" aria-label="Schrift verkleinern">A−</button><button id="plus" aria-label="Schrift vergrössern">A+</button></div></div>
 <div id="reading" tabindex="0"></div></article>
 <aside><div class="row bar"><small id="tasks"></small><span id="saved" role="status"></span></div><div id="questions"></div></aside>
@@ -17,12 +25,7 @@
 <footer>Text nach <a id="source" target="_blank" rel="noopener">Projekt Gutenberg ↗</a> · Antworten bleiben in diesem Browser. Sichern Sie Ihre Arbeit über «Mein Heft».</footer>
 </main>
 <dialog id="cast"><form method="dialog"><button aria-label="Schliessen">×</button></form><h2>Personen</h2>
-<p class="center"><span class="speaker">Sultan Saladin</span> <br/> <span class="speaker">Sittah</span>, <span class="em">dessen Schwester</span> <br/> <span class="speaker">Nathan</span>, <span class="em">ein reicher Jude in Jerusalem</span> <br/> <span class="speaker">Recha</span>, <span class="em">dessen angenommene Tochter</span> <br/> <span class="speaker">Daja</span>, <span class="em">eine Christin, aber in dem Hause des Juden, <br/> als Gesellschafterin der Recha</span> <br/> <span class="speaker">Ein junger Tempelherr</span> <br/> <span class="speaker">Ein Derwisch</span> <br/> <span class="speaker">Der Patriarch von Jerusalem</span> <br/> <span class="speaker">Ein Klosterbruder</span> <br/> <span class="speaker">Ein Emir</span> <br/> <span class="em">nebst verschiednen Mamelucken des Saladin</span></p><p class="center">Die Szene ist in Jerusalem</p> </dialog><dialog id="movie"><form method="dialog"><button aria-label="Schliessen">×</button></form><h2 id="movieTitle">Film zur Lektüre</h2>
-<p id="movieInfo"></p>
-<video controls playsinline preload="none" id="player" aria-label="Nathan der Weise"></video>
-<p id="filmError" role="alert" hidden>Der Film konnte nicht geladen werden. <button id="retry">Erneut laden</button></p>
-<div id="replay" hidden><button id="again">Noch einmal</button> <button id="continueMovie">Film fortsetzen</button></div>
-<select aria-label="Filmkapitel" disabled id="chapters"></select> <button id="pip" hidden>Bild im Bild</button></dialog>
+<p class="center"><span class="speaker">Sultan Saladin</span> <br/> <span class="speaker">Sittah</span>, <span class="em">dessen Schwester</span> <br/> <span class="speaker">Nathan</span>, <span class="em">ein reicher Jude in Jerusalem</span> <br/> <span class="speaker">Recha</span>, <span class="em">dessen angenommene Tochter</span> <br/> <span class="speaker">Daja</span>, <span class="em">eine Christin, aber in dem Hause des Juden, <br/> als Gesellschafterin der Recha</span> <br/> <span class="speaker">Ein junger Tempelherr</span> <br/> <span class="speaker">Ein Derwisch</span> <br/> <span class="speaker">Der Patriarch von Jerusalem</span> <br/> <span class="speaker">Ein Klosterbruder</span> <br/> <span class="speaker">Ein Emir</span> <br/> <span class="em">nebst verschiednen Mamelucken des Saladin</span></p><p class="center">Die Szene ist in Jerusalem</p> </dialog>
 <dialog id="notes"><form method="dialog"><button aria-label="Schliessen">×</button></form><h2>Mein Heft</h2>
 <button id="download">Als Text speichern</button> <button id="print">Drucken / PDF</button><div id="entries"></div></dialog>
-<script src="werk.js"></script><script src="app.js?v=auftritt1"></script></html>
+<script src="werk.js"></script><script src="app.js?v=parallel1"></script></html>
