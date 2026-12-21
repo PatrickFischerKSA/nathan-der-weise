@@ -10,7 +10,7 @@ Die Datei `index.html` direkt öffnen. Lesetexte und Aufgaben funktionieren auch
 
 ## Unterricht
 
-Die 62 Fragen und sechs Rollen stammen aus den zwei PDFs und dem Word-Dokument. Doppelte Fragen aus Akt IV und V sind zusammengeführt, offensichtliche Schreibfehler korrigiert. Die Blattnummern bleiben erhalten. Blatt III, Fragen 2 und 3 stehen bei II,5 und II,9 mit Verweisen auf weitere Gespräche. Die sechs Rollen bilden eine Wahlaufgabe. Der Fortschritt zählt daher 63 Aufgaben. Jede Eingabe zählt, ohne inhaltliche Bewertung.
+Die 79 Fragen und sechs Rollen stammen aus den drei PDFs und dem Word-Dokument. Doppelte Fragen aus Akt IV und V sind zusammengeführt, offensichtliche Schreibfehler korrigiert. Die Blattnummern bleiben erhalten. Blatt III, Fragen 2 und 3 stehen bei II,5 und II,9 mit Verweisen auf weitere Gespräche. Die sechs Rollen bilden eine Wahlaufgabe. Der Fortschritt zählt daher 80 Aufgaben. Jede Eingabe zählt, ohne inhaltliche Bewertung.
 
 Antworten und freie Notizen liegen im lokalen Browserspeicher. Beim Wechsel des Geräts oder der Website werden sie nicht übertragen. Vor dem Löschen von Browserdaten über «Mein Heft» als Text oder PDF sichern. Es gibt keine automatische Abgabe.
 
@@ -46,7 +46,7 @@ Ein Klick oder Fingertipp auf eine Zeile mit grünem Strich startet die Wiederga
 
 Eine Frage in der Aufgabenspalte oder in «Mein Heft» öffnet die passende Textstelle und startet den zugehörigen Filmausschnitt. Grün markiert die Passage, Gelb den gerade gesprochenen Vers. Am Ende des Ausschnitts pausiert der Film. Zusätzliche Schaltflächen führen zu weiteren Belegen. Die ursprüngliche Frage und das Antwortfeld bleiben dabei geöffnet.
 
-Bei V.3, V.4, V.10 und V.17 führt die Frage direkt zum Lesetext. Die entsprechende Passage ist in dieser Inszenierung ausgelassen. Die gesonderten Filmverweise zeigen verwandte Szenen. Die Zuordnungen in `fragen.js` verwenden dieselben Versindizes wie `zeitmarken.js`.
+Bei II.1, II.14, V.3, V.4, V.10 und V.17 führt die Frage direkt zum Lesetext. Die entsprechende Passage ist in dieser Inszenierung ausgelassen. Die gesonderten Filmverweise zeigen verwandte Szenen. Die Zuordnungen in `fragen.js` verwenden dieselben Versindizes wie `zeitmarken.js`.
 
 ## Zitate einfügen
 
@@ -61,3 +61,7 @@ Die Lesewerkstatt zählt die Verse über alle fünf Akte fortlaufend von 1 bis 3
 Bei einem Sprecherwechsel innerhalb eines Verses erscheint dieselbe Nummer an beiden Teilen. Ein Umbruch auf dem Bildschirm erzeugt keinen neuen Vers. Rein szenische Angaben sind unnummeriert. Ein neues Zitat enthält beispielsweise den Nachweis (Akt III, 7. Auftritt, V. 1911–1913). Bereits gespeicherte Antworten bleiben unverändert.
 
 Die Versangaben bei jeder Frage und jedem Zusatzverweis beziehen sich auf die markierte Textpassage. „III,7 · V. 1911–1913“ bezeichnet beispielsweise den dritten Akt, siebten Auftritt, Verse 1911 bis 1913. Die Angaben erscheinen auch in „Mein Heft“, im Ausdruck und im Textexport.
+
+## Zweiter Akt
+
+Die 17 Fragen aus NathanZweiterAkt.pdf behalten ihre Blattnummern. Fragen 1–3 stehen bei II,1, Fragen 4–6 bei II,2, Frage 7 bei II,3, Fragen 8–13 bei II,5, Fragen 14–15 bei II,7 und Fragen 16–17 bei II,9. Ergänzende Belege führen auch zu anderen Auftritten. Die Vertiefungsfragen aus Blatt III und vorhandene Notizen bleiben erhalten. Hinweise zu Kürzungen unterscheiden die Textbelege von den Filmstellen.

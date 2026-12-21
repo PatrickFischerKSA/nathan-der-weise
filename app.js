@@ -5,7 +5,10 @@ try{Object.assign(state,JSON.parse(localStorage.getItem(storageKey)))}catch{pers
 const label=k=>'Akt '+roman[k[0]]+' · '+k.slice(2)+'. Auftritt'
 const answers=Object.values(werk).flatMap(s=>s.q)
 function fields(k){
- return werk[k].q.length?werk[k].q:[['N'+k,'Welche Textstelle fällt Ihnen auf? Halten Sie Ihre Beobachtung fest.',[]]]
+ const questions=werk[k].q
+ const note='N'+k
+ if(questions.length && !Object.hasOwn(state,note))return questions
+ return [...questions,[note,'Welche Textstelle fällt Ihnen auf? Halten Sie Ihre Beobachtung fest.',[]]]
 }
 function tag(id){
  if(id.startsWith('N'))return 'Eigene Notiz'
@@ -50,6 +53,7 @@ function render(){
  }
  if(!s.q.length)panel.innerHTML='<p class="hint">Für diesen Auftritt gibt es keine eigene Arbeitsblattfrage.</p>'
  for(const [id,text] of fields(k)){
+  if(a==='2' && id.startsWith('III.'))panel.insertAdjacentHTML('beforeend','<h3>Vertiefung aus Blatt III</h3>')
   if(id==='Ring.1')panel.insertAdjacentHTML('beforeend','<h3>Lob und Tadel</h3><p>Wählen Sie eine der sechs Rollen. Sie zählen zusammen als eine Aufgabe. Begründen Sie Ihr Urteil mit einer Stelle aus der Parabel.</p>')
   const area=document.createElement('textarea')
   area.id=id
@@ -64,7 +68,7 @@ function render(){
     const btn=document.createElement('button')
     btn.className=i?'related':'prompt'
     const ref=questionRef(target)
-    if(i)btn.textContent='▶ '+title+' · '+ref
+    if(i)btn.textContent=(title==='Text'?'Zum Text · '+target[4]:'▶ '+title)+' · '+ref
     else{
      const caption=document.createElement('b')
      caption.textContent=tag(id)+(title==='Text'?' · Zum Text':' · ▶ Text und Film')
@@ -76,10 +80,17 @@ function render(){
     btn.onclick=()=>jumpToQuestion(id,i)
     group.append(btn)
    })
-   if(targets[0][3]==='Text'){
+   const cut={
+    'II.1':'Die Heiratspläne und die Bedingungen für die Eheschliessung fehlen im Film. Der Ausschnitt zeigt den Gesprächsrahmen.',
+    'II.2':'Der Film kürzt das Gespräch über die Konfession der Eheleute. Lesen Sie dazu den zweiten Beleg.',
+    'II.3':'Die politischen Einzelheiten zu Acca stehen nur im Lesetext.',
+    'II.13':'Die Antwort des Tempelherrn am Ende des Auftritts fehlt im Film. Lesen Sie auch den letzten markierten Vers.',
+    'II.14':'Nathans Antwort zu Saladin fehlt im Film. Die beiden Ausschnitte zeigen die Einladung und das spätere Gespräch.'
+   }[id]
+   if(cut || targets[0][3]==='Text'){
     const info=document.createElement('div')
     info.className='hint'
-    info.textContent='Diese Passage fehlt im Film. Die weiteren Links zeigen verwandte Szenen.'
+    info.textContent=cut||'Diese Passage fehlt im Film. Die weiteren Links zeigen verwandte Szenen.'
     group.firstChild.after(info)
    }
    panel.append(group)
@@ -138,7 +149,7 @@ $('book').onclick=()=>{
     const sources=document.createElement('div')
     sources.className='questionRef'
     sources.textContent=fragenZiele[id].map((target,i)=>
-     (i?target[3]+' · ':'')+questionRef(target)
+     (i?(target[4]||target[3])+' · ':'')+questionRef(target)
     ).join('  /  ')
     q.append(link,sources)
    }else q.textContent=tag(id)+' — '+t
