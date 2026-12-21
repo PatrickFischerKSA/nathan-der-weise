@@ -45,26 +45,44 @@ function vergleichFuer(area,details){
   requestAnimationFrame(()=>{if(mark.isConnected)zeigeTipp(area,mark,0,true)})
  }
  const farben={ursprung:'Später verbessert',verbessert:'Verbessert',pruefen:'Noch prüfen'}
- function wortlaut(parent,inhalt,farbenMap,aktuell){
+ function erklaeren(parent,{titel,vorher,nachher,grund}){
+  schliesseTipp()
+  const dialog=element(parent,'dialog','','fortschritt')
+  dialog.setAttribute('aria-label',titel)
+  element(dialog,'h3',titel)
+  element(dialog,'b','Vorher')
+  element(dialog,'p',vorher,'zuvor')
+  element(dialog,'b','Jetzt')
+  element(dialog,'p',nachher,'danach')
+  element(dialog,'b','Warum ist das besser?')
+  element(dialog,'p',grund)
+  taste(dialog,'Schliessen',()=>dialog.close())
+  dialog.onclose=()=>dialog.remove()
+  dialog.showModal()
+ }
+ function wortlaut(parent,inhalt,farbenMap,erklaerungen){
   const feld=element(parent,'div','','wortlaut')
   const bereiche=[]
   for(const [stelle,farbe] of farbenMap){
-   for(const [start,end] of stelle.ranges??[[stelle.start,stelle.end]])bereiche.push({start,end,farbe})
+   for(const [start,end] of stelle.ranges??[[stelle.start,stelle.end]])bereiche.push({start,end,farbe,stelle})
   }
   let cursor=0
-  for(const {start,end,farbe} of bereiche.sort((a,b)=>a.start-b.start)){
+  for(const {start,end,farbe,stelle} of bereiche.sort((a,b)=>a.start-b.start)){
    if(start<cursor||end<=start)continue
    feld.append(inhalt.slice(cursor,start))
    const m=element(feld,'mark',inhalt.slice(start,end),farbe)
    m.title=farben[farbe]
-   if(aktuell&&farbe==='pruefen'){
+   if(erklaerungen){
     m.tabIndex=0
     m.setAttribute('role','button')
-    m.title='Hinweis öffnen'
-    m.setAttribute('aria-label','Hinweis öffnen für '+m.textContent)
-    m.onclick=()=>pruefen(start)
+    const info=erklaerungen.get(stelle)
+    const gruen=farbe==='verbessert'
+    m.title=gruen?'Verbesserung erklären':'Hinweis öffnen'
+    m.setAttribute('aria-label',m.title+' für '+m.textContent)
+    if(gruen)m.setAttribute('aria-haspopup','dialog')
+    m.onclick=()=>gruen?erklaeren(parent,info):pruefen(start)
     m.onkeydown=e=>{
-     if(e.key==='Enter'||e.key===' '){e.preventDefault();pruefen(start)}
+     if(e.key==='Enter'||e.key===' '){e.preventDefault();m.click()}
     }
    }
    cursor=end
@@ -85,10 +103,15 @@ function vergleichFuer(area,details){
    if(text===alt)cache=stand
    element(box,'div','Ausgangsfassung festgehalten. Nach der nächsten Änderung sehen Sie hier Ihren Fortschritt.','basisinfo')
   }else{
+   const [blatt,nummer]=id.split('.')
+   const ziele=lernziele[blatt][nummer-1]
    const plus=[],offen=[]
    const vorherFarben=new Map(),jetztFarben=new Map()
-   function verbessert(neu,alt){
-    if(neu)jetztFarben.set(neu,'verbessert')
+   const erklaerungen=new Map()
+   function verbessert(neu,alt,titel,vorher,nachher,grund){
+    if(!neu)return
+    jetztFarben.set(neu,'verbessert')
+    erklaerungen.set(neu,{titel,vorher,nachher,grund})
     if(alt)vorherFarben.set(alt,'ursprung')
    }
    const kurz=t=>'«'+(t.length>85?t.slice(0,82)+'…':t)+'»'
@@ -108,7 +131,14 @@ function vergleichFuer(area,details){
       if(!altTeile.some(x=>woerter(x.satz).join(' ')===woerter(t.satz).join(' '))){
        const grund=davor.some(t=>t.art==='falsch')?'Den möglichen Widerspruch haben Sie geklärt':davor.length?'Ihre Erklärung ist jetzt präziser':'Diesen Aspekt haben Sie ergänzt'
        const frueher=davor.length===1?'Vorher '+kurz(altTeile[altTipps.indexOf(davor[0])].satz)+' → jetzt ':''
-       verbessert(t,davor.length===1?altTeile[altTipps.indexOf(davor[0])]:null)
+       const ziel=ziele[i]
+       const bisherige=davor.map(u=>altTeile[altTipps.indexOf(u)])
+       const wechsel=davor.some(u=>u.art==='falsch')?'Die frühere Aussage schien dem Text zu widersprechen.':
+        davor.some(u=>u.art==='teil')?'Sie haben einen bisher nur teilweise erklärten Gedanken präzisiert.':
+        davor.length?'Der Bezug zur Frage ist jetzt deutlicher.':'Sie haben einen weiteren Teil der Frage beantwortet.'
+       verbessert(t,bisherige.length===1?bisherige[0]:null,name+' – '+(davor.some(u=>u.art==='falsch')?'Widerspruch geklärt':davor.length?'Aussage präzisiert':'Aspekt ergänzt'),
+        bisherige.map(u=>u.satz).join('\n')||'Zu diesem Aspekt wurde keine eigene Aussage erkannt.',t.satz,
+        wechsel+' Die Formulierung macht deutlicher, '+ziel+'.')
        plus.push(name+' – '+grund+'. '+frueher+kurz(t.satz))
       }
      }
@@ -147,8 +177,21 @@ function vergleichFuer(area,details){
     const x=paare.get(z),q=z.pruefung,nr='Zitat '+(i+1)
     if(q.art==='richtig'){
      const ort=quelle(q.fund)
-     if(!x||x.pruefung.art!=='richtig'||(!x.stelle?.k&&z.stelle.k))verbessert(z.stelle,x?.stelle)
-     if(!x||!x.pruefung.fund)verbessert(z,x)
+     const ziel=z.art==='richtig'&&tipps[z.bezug]?ziele[tipps[z.bezug].thema]:null
+     if(!x||x.pruefung.art!=='richtig'||(!x.stelle?.k&&z.stelle.k)){
+      const neu=text.slice(z.stelle.start,z.stelle.end)
+      const altOrt=x?.stelle?cache.text.slice(x.stelle.start,x.stelle.end):null
+      const teileOrt=[]
+      if(!x?.stelle?.k||x.stelle.k!==z.stelle.k)teileOrt.push('Akt und Auftritt')
+      if(!x?.stelle||x.stelle.a!==z.stelle.a||x.stelle.b!==z.stelle.b)teileOrt.push('die Versangabe')
+      verbessert(z.stelle,x?.stelle,nr+' – '+(altOrt?'Fundstelle überprüft':'Quelle ergänzt'),
+       altOrt||'Für diesen Wortlaut war keine Fundstelle zugeordnet.',neu,
+       (teileOrt.length?(teileOrt.length===1&&teileOrt[0]==='die Versangabe'?'Jetzt passt ':'Jetzt passen ')+(teileOrt.length===2?'Akt, Auftritt und Versangabe':teileOrt[0])+' zum Wortlaut. ':'Der korrigierte Wortlaut passt jetzt zur angegebenen Quelle. ')+
+       'So lässt sich «'+z.zitat+'» direkt im Drama nachlesen und im Zusammenhang prüfen.')
+     }
+     if(!x||!x.pruefung.fund)verbessert(z,x,nr+' – '+(x?'Wortlaut korrigiert':'Textbeleg ergänzt'),
+      x?'«'+x.zitat+'»':'Dieser Beleg war bisher nicht zugeordnet.','«'+z.zitat+'»',
+      'Der Wortlaut lässt sich jetzt im Drama finden ('+ort+'). '+(ziel?'Mit dem Beleg zeigen Sie, '+ziel+'.':'So können andere Ihre Deutung am Text überprüfen.'))
      if(!x)plus.push(nr+' ist neu und korrekt nachgewiesen ('+ort+').')
      else if(!x.pruefung.fund&&x.zitat!==z.zitat)plus.push(nr+' – der Wortlaut ist jetzt im Drama auffindbar ('+ort+').')
      else if(x.pruefung.art!=='richtig'&&x.zitat===z.zitat){
@@ -159,7 +202,14 @@ function vergleichFuer(area,details){
      offen.push([nr+' – '+q.info+(q.fund?' '+quelle(q.fund):''),z.stelle&&q.fund?z.stelle:z])
     }
     if(z.art==='richtig'&&x&&x.art!=='richtig'&&x.art!==undefined&&altTeile.length){
-     verbessert(z,x)
+     const gleich=z.zitat===x.zitat
+     const bezug=z.bezug??zuordnung(z,teile,text)
+     const zuvor=x.bezug??zuordnung(x,altTeile,cache.text)
+     const paar=(satz,beleg)=>(satz?satz.satz+'\n':'')+'«'+beleg.zitat+'»'
+     verbessert(z,x,nr+' – Aussage und Beleg passen besser zusammen',
+      paar(altTeile[zuvor],x),paar(teile[bezug],z),
+      (gleich?'Das Zitat ist gleich geblieben. Es stützt jetzt die zugeordnete Aussage besser. ':'Der neue Wortlaut passt besser zur zugeordneten Aussage. ')+
+      'So lässt sich am Text nachvollziehen, '+ziele[tipps[bezug].thema]+'.')
      plus.push(nr+' stützt die zugeordnete Aussage jetzt deutlicher.')
     }
     if(!teile.length&&q.fund)offen.push([nr+' – erklären Sie den Bezug zur Frage.',z])
@@ -197,11 +247,12 @@ function vergleichFuer(area,details){
    beide.ontoggle=()=>{if(beide.isConnected)ausgeklappt=beide.open}
    const legende=element(beide,'div','','farbschluessel')
    for(const [klasse,label] of Object.entries(farben))element(legende,'span',label,klasse)
+   if([...jetztFarben.values()].includes('verbessert'))element(beide,'p','Tippen Sie auf eine grüne Stelle, um zu erfahren, was sich verbessert hat und warum.')
    if([...jetztFarben.values()].includes('pruefen'))element(beide,'p','Tippen Sie in der aktuellen Antwort auf eine orange Stelle, um den Hinweis zu öffnen.')
    element(beide,'b','Ausgangsfassung')
    wortlaut(beide,alt,vorherFarben,false)
    element(beide,'b','Aktuelle Antwort')
-   wortlaut(beide,text,jetztFarben,true)
+   wortlaut(beide,text,jetztFarben,erklaerungen)
    if(text.trim())taste(beide,'Aktuelle Antwort als Ausgangsfassung setzen',()=>{
     vorher=cache
     sichern(text)
@@ -235,7 +286,7 @@ function vergleichFuer(area,details){
     const v=daten[0].splice(teile.length)
     start.tipps=sinnvergleich(id,teile.map(t=>t.satz),daten)
     befund.zitate.forEach((z,i)=>{
-     const n=zuordnung(z,teile,alt)
+     const n=z.bezug=zuordnung(z,teile,alt)
      if(n>=0)z.art=belegWirkung(id,z,start.tipps[n],daten[0][n],v[i],teile[n].satz)[0]
     })
    }

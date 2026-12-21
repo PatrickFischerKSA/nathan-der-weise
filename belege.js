@@ -256,6 +256,7 @@ function belegAnsicht(id,area,box,teile,belege,zeichnen,auswaehlen){
     if(!daten){out.textContent='Belegkraft derzeit nicht prüfbar.';return}
     const n=bind.selectedIndex,u=daten.tipps[n]
     const [art,info]=belegWirkung(id,z,u,daten.vektoren[n],daten.zitate[i],teile[n].satz)
+    z.bezug=n
     z.grund=info
     if(q.fund)z.art=art
     const h=belegZeile(out,art,({richtig:'✓ Passender Beleg',teil:'◐ Bezug erklären',falsch:'× Beleg vermutlich unpassend',offen:'? Bezug offen'})[art],info)

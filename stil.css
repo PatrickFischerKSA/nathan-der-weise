@@ -225,3 +225,10 @@ main.watching{width:min(1720px,96%)}
 .fassungen .pruefen{color:#773308;background:#ffe1b6;text-decoration:underline wavy #ac510b;text-underline-offset:3px}
 .fassungen mark[role=button]{cursor:pointer}
 .fassungen mark[role=button]:is(:focus-visible,:hover){outline:2px solid #893c0c;outline-offset:1px}
+.fassungen mark.verbessert:is(:focus-visible,:hover){outline-color:#175638}
+dialog.fortschritt{width:min(92vw,490px);max-height:85dvh;overflow:auto;overscroll-behavior:contain;padding:20px;font:16px/1.5 system-ui;color:#21392f;overflow-wrap:anywhere}
+.fassungen .fortschritt h3{color:#175638;font-size:21px;margin-bottom:16px}
+.fortschritt p{margin:5px 0 15px;white-space:pre-wrap}
+.fortschritt .zuvor,.fortschritt .danach{padding:9px 12px;background:#edf4ff;border-left:4px solid #527ca9}
+.fortschritt .danach{background:#e0f6e7;border-color:#27754b}
+.vergleich .fortschritt button{margin:0 0 0 auto;background:#175638;color:white;padding:9px 14px}
