@@ -20,21 +20,31 @@
   element(knopf,'span',text)
   knopf.onclick=()=>{
    if(markierung())return
-   verwerfen()
    springen(i)
   }
   return knopf
  })
- let zitat='',vorher=false
+ let zitat='',vorher=false,tausch=null
  const box=$('hoerzitat')
  function markierung(){
   const sel=getSelection()
   if(!sel.rangeCount||sel.isCollapsed||!liste.contains(sel.anchorNode)||!liste.contains(sel.focusNode))return null
   return sel.getRangeAt(0)
  }
+ function auswahlLeeren(){
+  if(!tausch){verwerfen();return}
+  zitat=''
+  ersetzen.disabled=true
+  $('zeitraum').textContent='Neuen Beleg für Antwort '+tausch.area.id.split('.').pop()+' markieren'
+  $('vorschau').textContent='Bisher '+tausch.wert.slice(tausch.start,tausch.ende)
+  box.hidden=false
+ }
  function verwerfen(){
   if(box.hidden)return
   box.hidden=true
+  tausch=null
+  box.classList.remove('imTausch')
+  ersetzen.hidden=true
   zitat=''
   if(markierung())getSelection().removeAllRanges()
   if(vorher){
@@ -60,7 +70,60 @@
   knopf.onmousedown=e=>e.preventDefault()
   knopf.onclick=()=>uebernehmen(f)
  }
- element($('zitatwahl'),'button','Abbrechen').onclick=verwerfen
+ const ersetzen=element($('zitatwahl'),'button','Zitat und Zeit ersetzen')
+ ersetzen.id='tauschen'
+ ersetzen.hidden=true
+ ersetzen.onmousedown=e=>e.preventDefault()
+ document.addEventListener('hoertausch',e=>{
+  verwerfen()
+  ton.pause()
+  getSelection().removeAllRanges()
+  tausch=e.detail
+  vorher=automatisch
+  folgeModus(false)
+  box.classList.add('imTausch')
+  ersetzen.hidden=false
+  auswahlLeeren()
+  const i=hoertext.findIndex(([t])=>t>=tausch.von)
+  liste.scrollTo({top:zeilen[Math.max(0,i)].offsetTop,behavior:'instant'})
+  $('schrift').scrollIntoView({block:'nearest'})
+ })
+ document.addEventListener('input',e=>{
+  if(tausch?.area===e.target)verwerfen()
+ })
+ ersetzen.onclick=()=>{
+  if(!tausch||!zitat)return
+  const {area,start,ende,wert,wahl,zwischen}=tausch
+  const neu=zitat+zwischen,alt=wert.slice(start,ende)
+  const bezug=[...wahl]
+  verwerfen()
+  if(area.value!==wert||!area.isConnected)return
+  function setze(text,bis,delta){
+   area.setRangeText(text,start,bis,'select')
+   area.dispatchEvent(new Event('input',{bubbles:true}))
+   for(const [pos,i] of bezug)wahl.set(pos>start?pos+delta:pos,i)
+   area.focus({preventScroll:true})
+   area.scrollIntoView({block:'center'})
+  }
+  setze(neu,ende,neu.length-alt.length)
+  const stand=area.value
+  const rueck=document.createElement('button')
+  rueck.className='tauschRueck'
+  rueck.textContent='Ersetzung rückgängig machen'
+  area.closest('.antwortfeld').after(rueck)
+  area.addEventListener('input',()=>rueck.remove(),{once:true})
+  rueck.onclick=()=>{if(area.value===stand)setze(alt,start+neu.length,0)}
+ }
+ function abbrechen(){
+  const ziel=tausch
+  verwerfen()
+  if(ziel){
+   ziel.area.focus()
+   ziel.area.setSelectionRange(ziel.start,ziel.ende)
+   ziel.area.scrollIntoView({block:'center'})
+  }
+ }
+ element($('zitatwahl'),'button','Abbrechen').onclick=abbrechen
  document.addEventListener('selectionchange',()=>{
   const r=markierung()
   if(!r)return
@@ -81,11 +144,12 @@
   const quelle='Hörbeitrag, '+hoerZeit(von,bis).label
   const wortlaut='«'+woerter.join(' ')+'»'
   zitat=wortlaut+' ('+quelle+')'
-  $('zeitraum').textContent='Zitat einfügen · '+quelle
+  ersetzen.disabled=false
+  $('zeitraum').textContent=(tausch?'Neuer Beleg · ':'Zitat einfügen · ')+quelle
   $('vorschau').textContent=wortlaut
   box.hidden=false
  })
- document.addEventListener('keydown',e=>{if(e.key==='Escape')verwerfen()})
+ document.addEventListener('keydown',e=>{if(e.key==='Escape')abbrechen()})
  function folgeModus(an){
   automatisch=an
   folge.setAttribute('aria-pressed',String(an))
@@ -126,7 +190,6 @@
   const i=zeilen.indexOf(e.target)
   if(i>=0&&(e.key==='Enter'||e.key===' ')){
    e.preventDefault()
-   verwerfen()
    springen(i)
    return
   }
@@ -137,7 +200,7 @@
   }
  })
  ton.addEventListener('hoersprung',e=>{
-  verwerfen()
+  auswahlLeeren()
   ausstehend=e.detail
   folgeModus(true)
   anzeigen(ausstehend,true)

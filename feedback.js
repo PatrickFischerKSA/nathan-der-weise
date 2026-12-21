@@ -472,6 +472,10 @@ function zeigeTipp(area,mark,zeile,tastatur=false){
   }else if(e.target===area&&!e.altKey)schliesseTipp()
  },opt)
  document.addEventListener('scroll',e=>{
+  // Nach dem Tastatursprung können Textfeld und Markierung noch nachscrollen.
+  if(tastatur&&(e.target===area||e.target===mark.parentElement))return position()
+  // Das synchronisierte Transkript scrollt unabhängig vom Antwortfeld.
+  if(e.target!==document&&!e.target.contains(area)&&!e.target.contains(mark))return
   if(!box.contains(e.target)&&e.target!==document)schliesseTipp()
   else if(e.target===document)position()
  },opt)

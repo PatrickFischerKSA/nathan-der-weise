@@ -141,6 +141,17 @@ function zeigeHoerbelege(body,f,befund,teile,feld,area,wahl,neu){
     const p=document.createElement('p')
     element(p,'b',titel)
     p.append(hinweis)
+    if(z.wort){
+     const start=element(p,'button','Zitat im Transkript ersetzen','tauschStart')
+     start.onclick=()=>{
+      if(area.value!==wert)return
+      schliesseTipp()
+      const von=f.teile[z.thema??0][0]
+      const detail={area,wahl,wert,von,start:z.start,ende:z.q?.end??z.end,
+       zwischen:z.q?wert.slice(z.end,z.q.start).trim():''}
+      area.dispatchEvent(new CustomEvent('hoertausch',{bubbles:true,detail}))
+     }
+    }
     links(p)
     return p
    }

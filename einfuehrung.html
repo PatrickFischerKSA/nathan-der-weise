@@ -48,11 +48,15 @@ article label{display:block;font:23px/1.35 Georgia;margin:8px 0 14px}
 #vorschau{max-height:3em;overflow:auto;overflow-wrap:anywhere;margin:3px 0}
 #zitatwahl{display:flex;flex-wrap:wrap;gap:5px;align-items:center}
 #zitatwahl button{font-size:14px;padding:7px 9px}
-#zitatwahl button[data-ziel]{color:white;background:var(--ink)}
+#zitatwahl button[data-ziel],#tauschen,.direkttipp .tauschStart{color:white;background:var(--ink)}
 #zitatbereich{height:130px;overflow:auto;display:grid;grid-template-columns:minmax(0,1fr);align-content:safe center}
 #zitatbereich:has(#hoerzitat:not([hidden])) #anleitung{display:none}
 @media(max-width:1040px){#zitatbereich{height:166px}}
 @media(max-width:420px){#zitatwahl button{padding:6px;font-size:13px}}
+.direkttipp .tauschStart{display:block;margin-top:10px}
+#tauschen:disabled{opacity:.6}
+.tauschRueck{font-size:14px;padding:7px 10px;margin:5px 0}
+#hoerzitat.imTausch [data-ziel]{display:none}
 </style>
 <header><div class="wrap row"><a href="index.html">← Nathan der Weise</a><a href="lehrpersonen.html#hoeren">Lehrpersonen</a></div></header>
 <section class="cover"><div class="wrap"><small>Einführung · Meisterwerke der Worte</small><h1>Man verbot ihm das Streiten</h1><em>Seine Antwort war «Nathan der Weise»</em></div></section>
@@ -84,9 +88,9 @@ article label{display:block;font:23px/1.35 Georgia;margin:8px 0 14px}
 <footer>Ihre Antworten finden Sie unter „Mein Heft“ in der Lektüre. · <a href="index.html#1.1">Weiter zu Akt I →</a></footer>
 </main>
 <script src="hoerfragen.js?v=1"></script>
-<script src="feedback.js?v=m4"></script>
+<script src="feedback.js?v=hoertausch1"></script>
 <script src="hoertext.js?v=1"></script>
-<script src="hoerbelege.js?v=1"></script>
+<script src="hoerbelege.js?v=2"></script>
 <script src="hoeren.js?v=4"></script>
-<script src="mitlesen.js?v=3"></script>
+<script src="mitlesen.js?v=4"></script>
 </html>
