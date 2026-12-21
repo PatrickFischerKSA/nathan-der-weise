@@ -57,13 +57,25 @@ article label{display:block;font:23px/1.35 Georgia;margin:8px 0 14px}
 #tauschen:disabled{opacity:.6}
 .tauschRueck{font-size:14px;padding:7px 10px;margin:5px 0}
 #hoerzitat.imTausch [data-ziel]{display:none}
-#vergleichAudio{width:min(94vw,650px);max-height:90dvh;padding:20px;overflow-wrap:anywhere;overscroll-behavior:contain}
+#vergleichAudio{width:min(94vw,1040px);max-height:90dvh;padding:20px;overflow-wrap:anywhere;overscroll-behavior:contain}
 #vergleichAudio h2{font-size:26px;margin:4px 0 10px}
 #vergleichAudio p{margin:6px 0 12px}
 #vergleichAudio blockquote{margin:6px 0 12px;padding:8px 12px;background:#f4f1e9;font:17px/1.4 Georgia;max-height:16vh;overflow:auto}
 #vergleichAudio .befund{padding:12px;background:var(--farbe);color:var(--ton);border-left:4px solid currentColor;border-radius:5px;margin:12px 0}
 #vergleichAudio .row{flex-wrap:wrap;gap:7px}
 #vergleichAudio button[value="weiter"]{background:var(--ink);color:white}
+#vergleichAudio .paarAudio{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin:15px 0}
+.paarAudio section{min-width:0;border:1px solid var(--line);padding:12px;border-radius:10px}
+#vergleichAudio .paarAudio button{font-size:14px;padding:7px 9px}
+.paarAudio .werkzeug{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.paarAudio button[aria-pressed=true]{background:var(--ink);color:white}
+.ausschnitt{max-height:28vh;overflow:auto;position:relative;overscroll-behavior:contain}
+#vergleichAudio .ausschnitt button{display:block;font:16px/1.45 Georgia;color:#31413e;text-align:left;border:0;border-radius:4px;width:100%;padding:7px}
+.ausschnitt time{font:600 12px system-ui;color:#226956;margin-right:7px}
+.ausschnitt mark{background:#ffe1a1;color:#41260e}
+.ausschnitt button[aria-current=true]{background:#d8f2e8;box-shadow:inset 3px 0 #26705d}
+.paarAudio .standAudio{font-size:14px;color:#71361d}
+@media(max-width:740px){#vergleichAudio .paarAudio{grid-template-columns:100%}#vergleichAudio{padding:14px}}
 </style>
 <header><div class="wrap row"><a href="index.html">← Nathan der Weise</a><a href="lehrpersonen.html#hoeren">Lehrpersonen</a></div></header>
 <section class="cover"><div class="wrap"><small>Einführung · Meisterwerke der Worte</small><h1>Man verbot ihm das Streiten</h1><em>Seine Antwort war «Nathan der Weise»</em></div></section>
@@ -97,8 +109,8 @@ article label{display:block;font:23px/1.35 Georgia;margin:8px 0 14px}
 <script src="hoerfragen.js?v=1"></script>
 <script src="feedback.js?v=hoertausch1"></script>
 <script src="hoertext.js?v=1"></script>
-<script src="hoerbelege.js?v=3"></script>
-<script src="hoervergleich.js?v=1"></script>
+<script src="hoerbelege.js?v=4"></script>
+<script src="hoervergleich.js?v=2"></script>
 <script src="hoeren.js?v=5"></script>
 <script src="mitlesen.js?v=5"></script>
 </html>

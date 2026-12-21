@@ -63,11 +63,9 @@ function oeffneHoervergleich({altBeleg,aussage,alt,neu,rueck}){
  element(dialog,'p',aussage||'Noch keine Aussage zugeordnet')
  const status=element(dialog,'div','Beide Belege werden verglichen …','befund offen')
  status.setAttribute('aria-live','polite')
- for(const [titel,text] of [['Bisher',alt],['Neu',neu]]){
-  element(dialog,'b',titel)
-  element(dialog,'blockquote',text)
- }
- const aktionen=element(dialog,'div','','row')
+ element(dialog,'p','Im Transkript ist das Zitat gelb markiert. Klicken Sie auf eine Zeile, um ab dort mitzuhören.')
+ hoerpaar(dialog,altBeleg,alt,neu)
+ const aktionen=element(dialog,'div','','row entscheidung')
  const weiter=element(aktionen,'button','Zur Antwort')
  weiter.value='weiter'
  weiter.onclick=()=>dialog.close()
@@ -90,4 +88,123 @@ function oeffneHoervergleich({altBeleg,aussage,alt,neu,rueck}){
   element(status,'b','Nächster Schritt')
   element(status,'div',r.tipp)
  }}
+}
+
+// Ein gemeinsamer Player für beide Belege lässt die Position der Hauptaufnahme unverändert.
+function hoerpaar(dialog,altBeleg,alt,neu){
+ const paar=element(dialog,'div','','paarAudio')
+ const player=element(dialog,'audio','')
+ player.hidden=true
+ player.preload='none'
+ let lauf=null,nummer=0
+ function stop(){
+  nummer++
+  player.pause()
+  if(!lauf)return
+  lauf.knopf.setAttribute('aria-pressed','false')
+  lauf.stopp.hidden=true
+  if(!lauf.knopf.dataset.zeile)lauf.knopf.textContent=lauf.name
+  lauf.karte.querySelectorAll('[aria-current]').forEach(e=>e.removeAttribute('aria-current'))
+  lauf.status.textContent=''
+  lauf=null
+ }
+ function fehler(){
+  const status=lauf?.status
+  stop()
+  if(status)status.textContent='Audio konnte nicht geladen werden. Prüfen Sie die Verbindung.'
+ }
+ player.onerror=fehler
+ player.onended=stop
+ player.ontimeupdate=()=>{
+  if(!lauf||player.seeking||player.readyState<1)return
+  const t=player.currentTime
+  if(t>=lauf.ende){stop();return}
+  const i=hoertext.findLastIndex(([start])=>start<=t)
+  if(lauf.index===i)return
+  lauf.index=i
+  lauf.karte.querySelectorAll('[aria-current]').forEach(e=>e.removeAttribute('aria-current'))
+  const zeile=lauf.karte.querySelector('[data-zeile="'+i+'"]')
+  if(!zeile)return
+  zeile.setAttribute('aria-current','true')
+  const liste=zeile.parentElement
+  if(zeile.offsetTop<liste.scrollTop||zeile.offsetTop+zeile.offsetHeight>liste.scrollTop+liste.clientHeight){
+   liste.scrollTop=zeile.offsetTop
+  }
+ }
+ function karte(titel,text,z){
+  const feld=element(paar,'section','')
+  feld.setAttribute('aria-label',titel)
+  element(feld,'b',titel)
+  element(feld,'blockquote',text)
+  const fund=z?.fund||z?.zeitHinweis
+  if(!fund){
+   element(feld,'p','Keine eindeutige Fundstelle. Prüfen Sie den Wortlaut und ergänzen Sie die Zeit im Transkript.')
+   return
+  }
+  if(!z.fund)element(feld,'p','Wortlaut nicht bestätigt. Angezeigt wird die angegebene Zeit.','standAudio')
+  else if(z.q?.art!=='richtig')element(feld,'p','Fundstelle im Transkript · '+fund.label,'standAudio')
+  const aktionen=element(feld,'div','','werkzeug')
+  const stopp=element(aktionen,'button','■ Stopp')
+  stopp.hidden=true
+  stopp.onclick=stop
+  const status=element(feld,'div','','standAudio')
+  status.setAttribute('role','status')
+  const liste=element(feld,'div','','ausschnitt')
+  const a=Math.max(0,fund.a-1),b=Math.min(hoertext.length-1,fund.b+1)
+  const kontext=hoerZeit(a,b)
+  function spielen(knopf,von,bis){
+   if(lauf?.knopf===knopf){stop();return}
+   stop()
+   const nr=nummer
+   ton.pause()
+   lauf={knopf,karte:feld,ende:bis,status,stopp,name:knopf.textContent}
+   stopp.hidden=!knopf.dataset.zeile
+   knopf.setAttribute('aria-pressed','true')
+   if(!knopf.dataset.zeile)knopf.textContent='■ Stopp'
+   status.textContent='Hörstelle wird geladen …'
+   if(!player.src)player.src=ton.src
+   else if(player.error)player.load()
+   player.playbackRate=ton.playbackRate
+   player.volume=ton.volume
+   player.muted=ton.muted
+   const seek=()=>{if(nr===nummer)player.currentTime=von}
+   if(player.readyState)seek()
+   else player.addEventListener('loadedmetadata',seek,{once:true})
+   player.play().then(()=>{if(nr===nummer)status.textContent=''}).catch(()=>{if(nr===nummer)fehler()})
+  }
+  function taste(name,von,bis){
+   const knopf=element(aktionen,'button',name)
+   knopf.setAttribute('aria-pressed','false')
+   knopf.onclick=()=>spielen(knopf,von,bis)
+  }
+  taste('▶ '+(z.fund?'Zitat ':'Zeit ')+fund.label,fund.start,fund.end)
+  taste('▶ Mit Kontext',kontext.start,kontext.end)
+  for(let i=a;i<=b;i++){
+   const [start,satz]=hoertext[i]
+   const zeile=element(liste,'button','')
+   zeile.dataset.zeile=i
+   element(zeile,'time',zeit(Math.floor(start)))
+   if(z.fund&&i>=fund.a&&i<=fund.b){
+    const links=i===fund.a?fund.von:0,rechts=i===fund.b?fund.bis:satz.length
+    zeile.append(satz.slice(0,links))
+    element(zeile,'mark',satz.slice(links,rechts))
+    zeile.append(satz.slice(rechts))
+   }else zeile.append(satz)
+   zeile.onclick=()=>spielen(zeile,start,kontext.end)
+  }
+  const zeige=element(aktionen,'button','Zur Textstelle')
+  aktionen.append(stopp)
+  zeige.onclick=()=>{
+   const zeile=liste.querySelector('[data-zeile="'+fund.a+'"]')
+   zeile.focus({preventScroll:true})
+   zeile.scrollIntoView({block:'nearest'})
+  }
+ }
+ karte('Bisher',alt,altBeleg)
+ karte('Neu',neu,leseHoerbelege(neu).zitate[0])
+ dialog.addEventListener('close',()=>{
+  stop()
+  player.removeAttribute('src')
+  player.load()
+ },{once:true})
 }

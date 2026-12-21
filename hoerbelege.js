@@ -3,11 +3,11 @@
 const hoerWoerter=s=>s.normalize('NFC').match(/[\p{L}\p{N}]+/gu)||[]
 const hoerIndex=new Map(),wortfolge=[]
 hoertext.forEach(([,text],i)=>{
- for(const wort of hoerWoerter(text)){
-  const key=wort.toLowerCase()
+ for(const m of text.matchAll(/[\p{L}\p{N}]+/gu)){
+  const key=m[0].toLowerCase()
   if(!hoerIndex.has(key))hoerIndex.set(key,[])
   hoerIndex.get(key).push(wortfolge.length)
-  wortfolge.push({key,i})
+  wortfolge.push({key,i,von:m.index,bis:m.index+m[0].length})
  }
 })
 function hoerZeit(a,b){
@@ -27,12 +27,17 @@ function findeZitat(z){
   // Ein direkt vor dem Zitat abgeschnittenes „nicht“ kann den Sinn umkehren.
   const davor=wortfolge[p-1]
   const gekuerzt=davor?.i===a&&/^(nicht|ohne|nie|kein(e|en|er|es|em)?)$/.test(davor.key)
-  fundorte.set(t.label,{...t,a,b,gekuerzt:gekuerzt?davor.key:null})
+  fundorte.set(t.label,{...t,a,b,von:wortfolge[p].von,bis:wortfolge[p+w.length-1].bis,gekuerzt:gekuerzt?davor.key:null})
  }
  const q=z.q
  const m=q?.wert.match(/^\(\s*(?:Hörbeitrag\s*,?\s*)?(\d{1,2}):(\d{2})\s*[-–—]\s*(\d{1,2}):(\d{2})\s*\)$/i)
  const start=m&&zeitwert(m[1],m[2]),end=m&&zeitwert(m[3],m[4])
  const alle=[...fundorte.values()]
+ if(m&&Number.isFinite(start)&&end>start&&end<=1831){
+  z.zeitHinweis={start,end,label:zeit(start)+'–'+zeit(end),
+   a:hoertext.findLastIndex(([t])=>Math.floor(t)<=start),
+   b:hoertext.findLastIndex(([t])=>Math.floor(t)<end)}
+ }
  const exakt=alle.find(t=>Math.floor(t.start)===start&&Math.floor(t.end)===end)
  z.fund=exakt||(alle.length===1?alle[0]:null)
  z.art='offen'
