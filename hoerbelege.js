@@ -147,7 +147,7 @@ function zeigeHoerbelege(body,f,befund,teile,feld,area,wahl,neu){
       if(area.value!==wert)return
       schliesseTipp()
       const von=f.teile[z.thema??0][0]
-      const detail={area,wahl,wert,von,start:z.start,ende:z.q?.end??z.end,
+      const detail={area,wahl,wert,von,altBeleg:z,aussage:teile[z.i]?.satz,start:z.start,ende:z.q?.end??z.end,
        zwischen:z.q?wert.slice(z.end,z.q.start).trim():''}
       area.dispatchEvent(new CustomEvent('hoertausch',{bubbles:true,detail}))
      }

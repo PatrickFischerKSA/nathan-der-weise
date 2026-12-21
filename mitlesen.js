@@ -93,7 +93,7 @@
  })
  ersetzen.onclick=()=>{
   if(!tausch||!zitat)return
-  const {area,start,ende,wert,wahl,zwischen}=tausch
+  const {area,start,ende,wert,wahl,zwischen,altBeleg,aussage}=tausch
   const neu=zitat+zwischen,alt=wert.slice(start,ende)
   const bezug=[...wahl]
   verwerfen()
@@ -113,6 +113,8 @@
   area.closest('.antwortfeld').after(rueck)
   area.addEventListener('input',()=>rueck.remove(),{once:true})
   rueck.onclick=()=>{if(area.value===stand)setze(alt,start+neu.length,0)}
+  const detail={altBeleg,aussage,alt,neu,start,rueck}
+  area.dispatchEvent(new CustomEvent('hoervergleich',{detail}))
  }
  function abbrechen(){
   const ziel=tausch

@@ -76,7 +76,7 @@ function feedback(area,f,box){
  element(panel,'p','Der automatische Vergleich ist eine Lernhilfe. Prüfen Sie die Hinweise am Hörtext.','hint')
  const wahl=new Map()
  let timer,revision=0,lauf=-1
- async function pruefen(){
+ async function pruefen(vergleich=null){
   if(lauf===revision)return
   const n=lauf=revision,text=area.value
   const befund=leseHoerbelege(text),teile=aussagen(text,befund)
@@ -84,6 +84,10 @@ function feedback(area,f,box){
   function zeichne(urteile=[]){
    zeigeHoerbelege(body,f,befund,teile,feld,area,wahl,()=>{revision++;pruefen()})
    feld.draw(teile,urteile,befund)
+   if(vergleich){
+    const z=befund.zitate.find(x=>x.start===vergleich.start)
+    vergleich.anzeigen(z,teile[z?.i],urteile[z?.i],f)
+   }
   }
   const status=s=>{if(n===revision)body.textContent=s}
   if(!teile.length){
@@ -141,6 +145,11 @@ function feedback(area,f,box){
    element(body,'button','Erneut versuchen').onclick=()=>{lauf=-1;pruefen()}
   }
  }
+ area.addEventListener('hoervergleich',e=>{
+  clearTimeout(timer)
+  panel.open=true
+  pruefen(oeffneHoervergleich(e.detail))
+ })
  panel.ontoggle=()=>{if(panel.open)pruefen()}
  area.addEventListener('input',()=>{
   revision++
