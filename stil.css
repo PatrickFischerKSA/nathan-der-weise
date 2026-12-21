@@ -244,3 +244,8 @@ dialog.fortschritt{width:min(92vw,490px);max-height:85dvh;overflow:auto;overscro
 .popupZitat div{font-weight:600}
 .direkttipp .popupZitat button,.vergleich .popupZitat button{display:block;width:100%;margin:8px 0;padding:9px;font-size:14px;background:#175638;color:white}
 .popupZitat button:disabled{opacity:.55}
+.belegTausch{border-top:1px solid #becfc6;margin-top:12px;padding-top:10px;font-weight:600}
+.belegTausch select{display:block;width:100%;min-width:0;margin:8px 0;font-size:15px;text-overflow:ellipsis}
+.belegTausch blockquote{margin:8px 0;padding:8px 10px;border-left:3px solid #a67740;background:#fff4e5;color:#563817;font:15px/1.45 Georgia,serif;white-space:pre-wrap;overflow-wrap:anywhere}
+.belegTausch blockquote:empty{display:none}
+.popupZitat .belegTausch button.belegErsetzen{background:#fffefa;color:#155840;border:1px solid #26664e}

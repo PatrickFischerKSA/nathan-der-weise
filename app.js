@@ -256,8 +256,11 @@ function zitatEinfuegen(area,pos,zitat){
  const before=left && !/[\s(\[]$/.test(left)?' ':''
  const after=right && !/^[\s.,!?;:)\]]/.test(right)?' ':''
  const citation=before+'«'+zitat.text+'» ('+zitat.source+')'+after
+ zitatSchreiben(area,pos,pos,citation)
+}
+function zitatSchreiben(area,start,end,citation){
  dismissQuote()
- area.setRangeText(citation,pos,pos,'end')
+ area.setRangeText(citation,start,end,'end')
  area.dispatchEvent(new Event('input',{bubbles:true}))
  area.focus({preventScroll:true})
  area.scrollIntoView({block:'nearest'})
@@ -429,9 +432,18 @@ function zitatZiel(stelle,teile,befund,text){
  const beleg=befund.zitate.find(z=>z===stelle||z.stelle===stelle)??stelle
  const direkt=teile.indexOf(stelle)
  const index=direkt>=0?direkt:beleg.bezug??zuordnung(beleg,teile,text)
- if(teile[index])return {pos:teile[index].end,nummer:index+1}
+ // Nur Belege derselben Aussage anbieten, einschliesslich manueller Zuordnungen.
+ function kandidaten(){
+  return befund.zitate.flatMap((z,i)=>{
+   if(z!==beleg&&(!teile[index]||(z.bezug??zuordnung(z,teile,text))!==index))return []
+   const start=Math.min(z.start,z.stelle?.start??z.start)
+   const end=Math.max(z.end,z.stelle?.end??z.end)
+   return [{start,end,nr:i+1,aktiv:z===beleg,alt:text.slice(start,end),z}]
+  })
+ }
+ if(teile[index])return {pos:teile[index].end,nummer:index+1,kandidaten}
  // Ohne eigene Aussage den vorhandenen Beleg samt Quelle zusammenlassen.
- return {pos:Math.max(beleg.end,beleg.stelle?.end??0)}
+ return {pos:Math.max(beleg.end,beleg.stelle?.end??0),kandidaten}
 }
 function popupZitat(block,area,k,a,b,ziel){
  const auswahl=document.createElement('details')
@@ -477,6 +489,12 @@ function popupZitat(block,area,k,a,b,ziel){
   quelleZeile.setAttribute('aria-live','polite')
   const knopf=document.createElement('button')
   knopf.type='button'
+  const kandidaten=ziel.kandidaten()
+  const ersetzen=document.createElement('button')
+  ersetzen.type='button'
+  ersetzen.className='belegErsetzen'
+  ersetzen.textContent='Zitat und Quelle ersetzen'
+  let bisher=kandidaten.find(k=>k.aktiv)??(kandidaten.length===1?kandidaten[0]:null)
   function lesen(){
    const von=feld.selectionStart,bis=feld.selectionEnd
    const ganz=von===bis
@@ -488,19 +506,60 @@ function popupZitat(block,area,k,a,b,ziel){
    const source=stellen.length?quelle({k,a:stellen[0].nr,b:stellen.at(-1).nr}):''
    quelleZeile.textContent=source||'Markieren Sie mindestens ein Wort.'
    knopf.disabled=!source
+   ersetzen.disabled=!source||!bisher
    knopf.textContent=ganz?'Passage als Zitat übernehmen':'Auswahl als Zitat übernehmen'
    return {text,source}
   }
   for(const event of ['selectionchange','select','keyup','pointerup'])feld.addEventListener(event,lesen)
-  knopf.onclick=()=>{
+  function uebernehmen(alt){
    const zitat=lesen()
    if(!zitat.source||!area.isConnected)return
+   if(alt&&area.value.slice(alt.start,alt.end)!==alt.alt){
+    quelleZeile.textContent='Die Antwort wurde geändert. Öffnen Sie den Hinweis erneut.'
+    return
+   }
    knopf.closest('dialog')?.close()
    schliesseTipp()
-   zitatEinfuegen(area,ziel.pos,zitat)
+   if(!alt)return zitatEinfuegen(area,ziel.pos,zitat)
+   const wortlautNeu='«'+zitat.text+'»',quelleNeu='('+zitat.source+')'
+   const {z,start,end}=alt
+   // Satzzeichen zwischen Zitat und Fundstelle gehören zum eigenen Text.
+   const s=z.stelle
+   let neu=wortlautNeu+' '+quelleNeu
+   if(s){
+    const vor=s.end<=z.start
+    const zwischen=vor?area.value.slice(s.end,z.start):area.value.slice(z.end,s.start)
+    if(zwischen.trim())neu=vor?quelleNeu+zwischen+wortlautNeu:wortlautNeu+zwischen+quelleNeu
+   }
+   zitatSchreiben(area,start,end,neu)
   }
+  knopf.onclick=()=>uebernehmen(null)
+  ersetzen.onclick=()=>{if(bisher)uebernehmen(bisher)}
   const ort=ziel.nummer?'Nach Aussage '+ziel.nummer:'Nach dem markierten Beleg'
   auswahl.append(info,feld,quelleZeile,knopf,ort+' · '+tag(area.id))
+  if(kandidaten.length){
+   const tausch=document.createElement('section')
+   tausch.className='belegTausch'
+   const vorschau=document.createElement('blockquote')
+   vorschau.setAttribute('aria-live','polite')
+   tausch.append('Stattdessen vorhandenen Beleg ersetzen')
+   if(kandidaten.length>1){
+    const liste=document.createElement('select')
+    liste.setAttribute('aria-label','Zu ersetzendes Zitat')
+    liste.add(new Option('Zitat auswählen …',''))
+    for(const k of kandidaten)liste.add(new Option('Zitat '+k.nr+' · '+k.z.zitat.slice(0,60),k.nr))
+    liste.value=bisher?.nr??''
+    liste.onchange=()=>{
+     bisher=kandidaten.find(k=>k.nr===Number(liste.value))
+     vorschau.textContent=bisher?.alt??''
+     lesen()
+    }
+    tausch.append(liste)
+   }
+   vorschau.textContent=bisher?.alt??''
+   tausch.append(vorschau,ersetzen)
+   auswahl.append(tausch)
+  }
   lesen()
  }
 }

@@ -124,3 +124,5 @@ Grüne Stellen öffnen im Vergleich ein Popup mit der früheren und der aktuelle
 ### Direkt im Popup zitieren
 
 „Zitat auswählen“ öffnet unter der verlinkten Fundstelle den gesprochenen Text ohne Rollen- und Regieangaben. Markieren Sie einen Ausschnitt oder übernehmen Sie die ganze Passage. Die Vorschau berechnet Akt, Auftritt und Versbereich aus der Auswahl. Das Zitat folgt direkt auf die zugehörige Aussage. Bei Zitaten und Quellenangaben gilt die im Feedback gewählte Zuordnung. Die Vorschau nennt die Nummer der Aussage. Fehlt noch eine eigene Aussage, folgt das Zitat dem markierten Beleg samt Quelle. Dies funktioniert auch über Auftrittsgrenzen hinweg und bei Versen ohne Filmsequenz. Die Antwort wird wie beim Schreiben gespeichert und erneut geprüft.
+
+Mit „Zitat und Quelle ersetzen“ tauschen Sie einen bestehenden Beleg an seiner bisherigen Position aus. Die Vorschau zeigt das alte Zitat mit der erkannten Quellenangabe. Beim Öffnen über ein Zitat oder seine Quelle ist der betreffende Beleg vorausgewählt. Gehören mehrere Zitate zur angeklickten Aussage, wählen Sie eines davon aus. Die separate Schaltfläche zum Einfügen lässt vorhandene Belege stehen.
