@@ -70,12 +70,19 @@ article label{display:block;font:23px/1.35 Georgia;margin:8px 0 14px}
 .paarAudio .werkzeug{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
 .paarAudio button[aria-pressed=true]{background:var(--ink);color:white}
 .ausschnitt{max-height:28vh;overflow:auto;position:relative;overscroll-behavior:contain}
-#vergleichAudio .ausschnitt button{display:block;font:16px/1.45 Georgia;color:#31413e;text-align:left;border:0;border-radius:4px;width:100%;padding:7px}
+#vergleichAudio .ausschnitt [data-zeile]{display:block;font:16px/1.45 Georgia;color:#31413e;text-align:left;border:0;border-radius:4px;width:100%;padding:7px}
 .ausschnitt time{font:600 12px system-ui;color:#226956;margin-right:7px}
 .ausschnitt mark{background:#ffe1a1;color:#41260e}
-.ausschnitt button[aria-current=true]{background:#d8f2e8;box-shadow:inset 3px 0 #26705d}
+.ausschnitt [data-zeile][aria-current=true]{background:#d8f2e8;box-shadow:inset 3px 0 #26705d}
 .paarAudio .standAudio{font-size:14px;color:#71361d}
 @media(max-width:740px){#vergleichAudio .paarAudio{grid-template-columns:100%}#vergleichAudio{padding:14px}}
+.ausschnitt [data-zeile]{cursor:pointer;user-select:text;-webkit-user-select:text}
+.ausschnitt .wortlaut{cursor:text}
+.ausschnitt time{user-select:none;-webkit-user-select:none}
+.ausschnitt ::selection{background:#205e56;color:white}
+.auswahlAudio{padding:9px;background:#e9f3ef;border-left:3px solid #216856;margin-top:7px}
+.auswahlAudio p{font-size:15px;max-height:5em;overflow:auto}
+.auswahlAudio button:first-of-type{background:var(--ink);color:white;margin-right:5px}
 </style>
 <header><div class="wrap row"><a href="index.html">← Nathan der Weise</a><a href="lehrpersonen.html#hoeren">Lehrpersonen</a></div></header>
 <section class="cover"><div class="wrap"><small>Einführung · Meisterwerke der Worte</small><h1>Man verbot ihm das Streiten</h1><em>Seine Antwort war «Nathan der Weise»</em></div></section>
@@ -110,7 +117,7 @@ article label{display:block;font:23px/1.35 Georgia;margin:8px 0 14px}
 <script src="feedback.js?v=hoertausch1"></script>
 <script src="hoertext.js?v=1"></script>
 <script src="hoerbelege.js?v=4"></script>
-<script src="hoervergleich.js?v=2"></script>
+<script src="hoervergleich.js?v=3"></script>
 <script src="hoeren.js?v=5"></script>
-<script src="mitlesen.js?v=5"></script>
+<script src="mitlesen.js?v=6"></script>
 </html>

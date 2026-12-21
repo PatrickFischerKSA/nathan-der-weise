@@ -53,7 +53,7 @@ function hoerDifferenz(alt,neu,teil,u,f){
  if(alt.art==='richtig')return ergebnis('teil','Der frühere Bezug war klarer','Der frühere Beleg stützte „'+thema[2]+'“ direkter. '+konkret,tipp)
  return ergebnis('teil','Der Bezug bleibt offen',altGrund+konkret+'Wie die neue Stelle „'+thema[2]+'“ belegt, braucht noch eine Erklärung.',tipp)
 }
-function oeffneHoervergleich({altBeleg,aussage,alt,neu,rueck}){
+function oeffneHoervergleich({altBeleg,aussage,alt,neu,rueck,erneut}){
  const dialog=element(document.body,'dialog','')
  dialog.id='vergleichAudio'
  dialog.setAttribute('aria-labelledby','vergleichTitel')
@@ -63,8 +63,12 @@ function oeffneHoervergleich({altBeleg,aussage,alt,neu,rueck}){
  element(dialog,'p',aussage||'Noch keine Aussage zugeordnet')
  const status=element(dialog,'div','Beide Belege werden verglichen …','befund offen')
  status.setAttribute('aria-live','polite')
- element(dialog,'p','Im Transkript ist das Zitat gelb markiert. Klicken Sie auf eine Zeile, um ab dort mitzuhören.')
- hoerpaar(dialog,altBeleg,alt,neu)
+ element(dialog,'p','Klicken Sie auf eine Zeile zum Anhören. Markieren Sie Text in einem der beiden Ausschnitte, um den neuen Beleg nochmals zu ersetzen.')
+ hoerpaar(dialog,altBeleg,alt,neu,text=>{
+  dialog.close()
+  dialog.remove()
+  erneut(text)
+ })
  const aktionen=element(dialog,'div','','row entscheidung')
  const weiter=element(aktionen,'button','Zur Antwort')
  weiter.value='weiter'
@@ -91,7 +95,7 @@ function oeffneHoervergleich({altBeleg,aussage,alt,neu,rueck}){
 }
 
 // Ein gemeinsamer Player für beide Belege lässt die Position der Hauptaufnahme unverändert.
-function hoerpaar(dialog,altBeleg,alt,neu){
+function hoerpaar(dialog,altBeleg,alt,neu,ersetzen){
  const paar=element(dialog,'div','','paarAudio')
  const player=element(dialog,'audio','')
  player.hidden=true
@@ -131,6 +135,44 @@ function hoerpaar(dialog,altBeleg,alt,neu){
    liste.scrollTop=zeile.offsetTop
   }
  }
+ let auswahl=null
+ function leeren(){
+  if(auswahl)auswahl.leiste.hidden=true
+  auswahl=null
+ }
+ const events=new AbortController()
+ document.addEventListener('selectionchange',()=>{
+  const sel=getSelection()
+  if(!dialog.open||!sel.rangeCount||sel.isCollapsed)return
+  const r=sel.getRangeAt(0)
+  const wurzel=r.commonAncestorContainer
+  const liste=(wurzel.nodeType===1?wurzel:wurzel.parentElement)?.closest('.ausschnitt')
+  if(!liste||!paar.contains(liste)){leeren();return}
+  const teile=[]
+  let von,bis
+  for(const zeile of liste.querySelectorAll('[data-zeile]')){
+   if(!r.intersectsNode(zeile))continue
+   const inhalt=zeile.querySelector('.wortlaut')
+   const walker=document.createTreeWalker(inhalt,NodeFilter.SHOW_TEXT)
+   let text=''
+   while(walker.nextNode()){
+    const node=walker.currentNode
+    if(r.intersectsNode(node))text+=node.data.slice(node===r.startContainer?r.startOffset:0,node===r.endContainer?r.endOffset:undefined)
+   }
+   if(!text.trim())continue
+   von??=+zeile.dataset.zeile
+   bis=+zeile.dataset.zeile
+   teile.push(text.trim())
+  }
+  if(!teile.length){leeren();return}
+  if(lauf)stop()
+  const leiste=liste.nextElementSibling
+  if(auswahl?.leiste!==leiste)leeren()
+  const text='«'+teile.join(' ')+'» (Hörbeitrag, '+hoerZeit(von,bis).label+')'
+  auswahl={leiste,text}
+  leiste.querySelector('p').textContent=text
+  leiste.hidden=false
+ },{signal:events.signal})
  function karte(titel,text,z){
   const feld=element(paar,'section','')
   feld.setAttribute('aria-label',titel)
@@ -150,6 +192,19 @@ function hoerpaar(dialog,altBeleg,alt,neu){
   const status=element(feld,'div','','standAudio')
   status.setAttribute('role','status')
   const liste=element(feld,'div','','ausschnitt')
+  const leiste=element(feld,'div','','auswahlAudio')
+  leiste.hidden=true
+  element(leiste,'p','')
+  const einsetzen=element(leiste,'button','Als neuen Beleg übernehmen')
+  einsetzen.onmousedown=e=>e.preventDefault()
+  einsetzen.onclick=()=>{
+   if(auswahl?.leiste!==leiste)return
+   const text=auswahl.text
+   stop()
+   getSelection().removeAllRanges()
+   ersetzen(text)
+  }
+  element(leiste,'button','Abbrechen').onclick=()=>{leeren();getSelection().removeAllRanges()}
   const a=Math.max(0,fund.a-1),b=Math.min(hoertext.length-1,fund.b+1)
   const kontext=hoerZeit(a,b)
   function spielen(knopf,von,bis){
@@ -179,20 +234,45 @@ function hoerpaar(dialog,altBeleg,alt,neu){
   }
   taste('▶ '+(z.fund?'Zitat ':'Zeit ')+fund.label,fund.start,fund.end)
   taste('▶ Mit Kontext',kontext.start,kontext.end)
-  for(let i=a;i<=b;i++){
-   const [start,satz]=hoertext[i]
-   const zeile=element(liste,'button','')
-   zeile.dataset.zeile=i
-   element(zeile,'time',zeit(Math.floor(start)))
-   if(z.fund&&i>=fund.a&&i<=fund.b){
-    const links=i===fund.a?fund.von:0,rechts=i===fund.b?fund.bis:satz.length
-    zeile.append(satz.slice(0,links))
-    element(zeile,'mark',satz.slice(links,rechts))
-    zeile.append(satz.slice(rechts))
-   }else zeile.append(satz)
-   zeile.onclick=()=>spielen(zeile,start,kontext.end)
+  function zeigeText(von,bis){
+   liste.replaceChildren()
+   for(let i=von;i<=bis;i++){
+    const [start,satz]=hoertext[i]
+    const zeile=element(liste,'div','')
+    zeile.setAttribute('role','button')
+    zeile.tabIndex=0
+    zeile.dataset.zeile=i
+    element(zeile,'time',zeit(Math.floor(start)))
+    const inhalt=element(zeile,'span','','wortlaut')
+    if(z.fund&&i>=fund.a&&i<=fund.b){
+     const links=i===fund.a?fund.von:0,rechts=i===fund.b?fund.bis:satz.length
+     inhalt.append(satz.slice(0,links))
+     element(inhalt,'mark',satz.slice(links,rechts))
+     inhalt.append(satz.slice(rechts))
+    }else inhalt.append(satz)
+    zeile.onclick=()=>{
+     if(!getSelection().isCollapsed)return
+     leeren()
+     spielen(zeile,start,i>=a&&i<=b?kontext.end:hoerZeit(i,Math.min(i+1,bis)).end)
+    }
+    zeile.onkeydown=e=>{
+     if(e.key==='Enter'||e.key===' '){e.preventDefault();zeile.click()}
+    }
+   }
   }
+  zeigeText(a,b)
   const zeige=element(aktionen,'button','Zur Textstelle')
+  const alle=element(aktionen,'button','Ganzes Transkript')
+  alle.setAttribute('aria-expanded','false')
+  alle.onclick=()=>{
+   stop()
+   leeren()
+   const ganz=alle.getAttribute('aria-expanded')==='false'
+   alle.setAttribute('aria-expanded',String(ganz))
+   alle.textContent=ganz?'Nur Kontext':'Ganzes Transkript'
+   zeigeText(ganz?0:a,ganz?hoertext.length-1:b)
+   liste.scrollTop=liste.querySelector('[data-zeile="'+a+'"]').offsetTop
+  }
   aktionen.append(stopp)
   zeige.onclick=()=>{
    const zeile=liste.querySelector('[data-zeile="'+fund.a+'"]')
@@ -203,6 +283,7 @@ function hoerpaar(dialog,altBeleg,alt,neu){
  karte('Bisher',alt,altBeleg)
  karte('Neu',neu,leseHoerbelege(neu).zitate[0])
  dialog.addEventListener('close',()=>{
+  events.abort()
   stop()
   player.removeAttribute('src')
   player.load()

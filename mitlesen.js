@@ -94,7 +94,7 @@
  ersetzen.onclick=()=>{
   if(!tausch||!zitat)return
   const {area,start,ende,wert,wahl,zwischen,altBeleg,aussage}=tausch
-  const neu=zitat+zwischen,alt=wert.slice(start,ende)
+  const ersteWahl=zitat,alt=wert.slice(start,ende)
   const bezug=[...wahl]
   verwerfen()
   if(area.value!==wert||!area.isConnected)return
@@ -105,16 +105,24 @@
    area.focus({preventScroll:true})
    area.scrollIntoView({block:'center'})
   }
-  setze(neu,ende,neu.length-alt.length)
-  const stand=area.value
-  const rueck=document.createElement('button')
-  rueck.className='tauschRueck'
-  rueck.textContent='Ersetzung rückgängig machen'
-  area.closest('.antwortfeld').after(rueck)
-  area.addEventListener('input',()=>rueck.remove(),{once:true})
-  rueck.onclick=()=>{if(area.value===stand)setze(alt,start+neu.length,0)}
-  const detail={altBeleg,aussage,alt,neu,start,rueck}
-  area.dispatchEvent(new CustomEvent('hoervergleich',{detail}))
+  function einsetzen(auswahl,bis){
+   const neu=auswahl+zwischen
+   setze(neu,bis,neu.length-alt.length)
+   const stand=area.value
+   const rueck=document.createElement('button')
+   rueck.className='tauschRueck'
+   rueck.textContent='Ersetzung rückgängig machen'
+   area.closest('.antwortfeld').after(rueck)
+   area.addEventListener('input',()=>rueck.remove(),{once:true})
+   rueck.onclick=()=>{if(area.value===stand)setze(alt,start+neu.length,0)}
+   const erneut=text=>{
+    if(area.value!==stand||!area.isConnected)return
+    einsetzen(text,start+neu.length)
+   }
+   const detail={altBeleg,aussage,alt,neu,start,rueck,erneut}
+   area.dispatchEvent(new CustomEvent('hoervergleich',{detail}))
+  }
+  einsetzen(ersteWahl,ende)
  }
  function abbrechen(){
   const ziel=tausch
