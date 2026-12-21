@@ -590,6 +590,7 @@ function attachFeedback(area,panel){
  legende.innerHTML='<div><span class="zitat">«Zitat»</span> Belegkraft · <span class="quelle">V. …</span> Fundstelle</div><span class="richtig">✓ passt</span> <span class="teil">◐ ergänzen</span> <span class="falsch">× prüfen</span> <span class="offen">? offen</span>'
  details.append(summary,legende,body,belege,note)
  panel.append(details)
+ const vergleich=vergleichFuer(area,details)
  let timer,manual=false,revision=0,geprueft=null
  function hinweis(titel,text){
   const p=document.createElement('p'),b=document.createElement('b')
@@ -609,13 +610,16 @@ function attachFeedback(area,panel){
   }
   const befund=leseBelege(text)
   const teile=aussagen(text,befund)
+  vergleich.merken(text,teile)
   legende.hidden=!befund.zitate.length&&!befund.stellen.length
   let tipps=[]
   const zeichnen=()=>{if(aktuell())feld.draw(teile,tipps,befund)}
-  belegAnsicht(id,area,belege,teile,befund,zeichnen,t=>feld.select(t))
+  belegAnsicht(id,area,belege,teile,befund,()=>{zeichnen();vergleich.aktualisieren()},t=>feld.select(t))
   zeichnen()
   const saetze=teile.map(t=>t.satz)
   if(!saetze.length){
+   await vergleich.auswerten({text,teile,befund,tipps},aktuell,status)
+   if(!aktuell())return
    hinweis('Eigene Erklärung ergänzen','Schreiben Sie mindestens einen eigenen Satz. Übernommene Zitate werden getrennt betrachtet.')
    return
   }
@@ -635,6 +639,9 @@ function attachFeedback(area,panel){
    const zitate=daten[0].splice(saetze.length)
    tipps=sinnvergleich(id,saetze,daten)
    for(const z of befund.zitate)z.update({tipps,vektoren:daten[0],zitate})
+   const namen=daten[1][0][id].themes.map(t=>t[0])
+   await vergleich.auswerten({text,teile,befund,tipps,namen},aktuell,status)
+   if(!aktuell())return
    body.replaceChildren()
    zeichnen()
    geprueft=text
@@ -680,6 +687,7 @@ function attachFeedback(area,panel){
   revision++
   geprueft=null
   feld.clear()
+  vergleich.clear()
   legende.hidden=true
   if(details.open){
    body.textContent='Warte auf Schreibpause …'

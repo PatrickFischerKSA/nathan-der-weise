@@ -206,3 +206,14 @@ main.watching{width:min(1720px,96%)}
 @media(max-width:959px){
  #zurAntwort{margin:3px 10px 6px;padding:7px 10px;font-size:14px}
 }
+.vergleich{margin:5px 0 14px;background:#fffef9;border:1px solid #cadace;border-radius:9px;padding:12px;font-size:14px;overflow-wrap:anywhere}
+.vergleich:has(.basisinfo){background:transparent;border:0;padding:0;font-size:13px}
+.vergleich h3{font:600 19px Georgia;margin:0 0 10px}
+.vergleich .gewinn,.vergleich .bedarf{display:block;margin-top:10px}
+.vergleich .gewinn{color:#196144}
+.vergleich .bedarf{color:#914316}
+.vergleich .pluspunkt,.vergleich .arbeitspunkt{border-left:3px solid #74b899;padding-left:9px}
+.vergleich .arbeitspunkt{border-color:#e1af54}
+.vergleich button{font-size:13px;padding:5px 8px;color:#185843;margin:5px 0;display:block}
+.vergleich .fassungen{margin-top:12px;border-top:1px solid #ddd9ce}
+.vergleich .wortlaut{white-space:pre-wrap;padding:7px 9px;margin:4px 0 12px;background:#f1f2ec;border-radius:5px}
