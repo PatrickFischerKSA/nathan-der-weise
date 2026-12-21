@@ -16,7 +16,7 @@ summary{cursor:pointer;font-weight:650}
 #seitenleiste button{padding:8px}
 #blatt{overflow:auto;max-height:65vh;background:white}
 canvas{display:block;width:100%;height:auto}
-#blatt.gross canvas{width:155%}
+#blatt.gross .papier{width:155%}
 body.mitText #questions{max-height:95vh}
 
 body.mitText h2{font-size:23px}
@@ -33,3 +33,13 @@ body.mitText h2{font-size:23px}
 }
 @media(max-width:520px){header a{font-size:17px}#acts{width:100%}.cover em{font-size:15px}nav a{padding:8px 5px}}
 @media print{#entries p{white-space:pre-wrap}}
+
+.papier{position:relative;width:100%;overflow:hidden}
+.pdfText{position:absolute;inset:0;transform-origin:0 0;line-height:1;text-align:initial;--total-scale-factor:1;--scale-factor:1;--scale-round-x:1px;--scale-round-y:1px;-webkit-text-size-adjust:none;text-size-adjust:none;forced-color-adjust:none;user-select:text;-webkit-user-select:text}
+.pdfText :is(span,br){color:transparent;position:absolute;white-space:pre;cursor:text;transform-origin:0 0;letter-spacing:normal;user-select:text;-webkit-user-select:text}
+.pdfText ::selection{background:rgba(242,179,30,.48);color:transparent}
+.pdfText br::selection{background:transparent}
+#zitate{padding:9px 12px;background:#edf5ef;border-left:3px solid #28724d;font-size:14px}
+#ziele{display:flex;flex-wrap:wrap;gap:6px}
+#ziele button{margin-top:6px;font-size:14px;padding:7px 10px;background:#18563e;color:white}
+#auswahl{overflow-wrap:anywhere}

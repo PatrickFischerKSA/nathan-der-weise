@@ -23,9 +23,79 @@ function fortschritt(){
  $('progress').textContent=n+' von 34 bearbeitet'
  $('saved').textContent=speicher?'Lokal gespeichert':'Nur in diesem Tab'
 }
+let groesse
+function leereZitat(){
+ $('ziele').replaceChildren()
+ $('auswahl').textContent='Text im Stück markieren und als Zitat in eine Antwort übernehmen.'
+ $('zitate').hidden=!pdf||seite===1
+}
+async function textebene(blatt,papier){
+ const {TextLayer}=await import('./pdfjs/pdf.min.mjs')
+ const viewport=blatt.getViewport({scale:1})
+ const container=add(papier,'div','','pdfText')
+ const layer=new TextLayer({container,viewport,textContentSource:await blatt.getTextContent()})
+ await layer.render()
+ // Die Fusszeile der Verlagsausgabe steht im Textstrom vor dem Stück.
+ for(const el of container.querySelectorAll('span')){
+  if(parseFloat(el.style.top)>93)el.remove()
+ }
+ if(!papier.isConnected)return
+ const anpassen=()=>container.style.transform='scale('+(papier.getBoundingClientRect().width/viewport.width)+')'
+ groesse=new ResizeObserver(anpassen)
+ groesse.observe(papier)
+ anpassen()
+}
+function fundort(vorher){
+ const teile=abschnitte.filter(a=>{
+  const [von,bis]=a.seiten.split('-').map(Number)
+  return seite>=von&&seite<=bis
+ })
+ const a=teile[0]
+ if(a.akt==='2')return 'Akt II · Predigt'
+ if(teile.length===1)return nameVon(a)
+ const wechsel=new RegExp(teile[1].szene+'\\.?\\s*Szene','i')
+ return nameVon(wechsel.test(vorher)?teile[1]:a)
+}
+function zitiere(f,text){
+ const feld=$(f.id),pos=feld.selectionEnd
+ const davor=feld.value.slice(0,pos),danach=feld.value.slice(pos)
+ feld.setRangeText((/\S$/.test(davor)?' ':'')+text+(/^[\p{L}\p{N}]/u.test(danach)?' ':''),pos,pos,'end')
+ feld.dispatchEvent(new Event('input',{bubbles:true}))
+ getSelection().removeAllRanges()
+ leereZitat()
+ feld.focus()
+ feld.scrollIntoView({block:'nearest'})
+}
+document.addEventListener('selectionchange',()=>{
+ const sel=getSelection(),ebene=$('blatt').querySelector('.pdfText')
+ if(!ebene||!sel.rangeCount||sel.isCollapsed||!ebene.contains(sel.anchorNode)||!ebene.contains(sel.focusNode))return
+ const r=sel.getRangeAt(0),vor=document.createRange()
+ vor.selectNodeContents(ebene)
+ vor.setEnd(r.startContainer,r.startOffset)
+ const fragment=r.cloneContents()
+ fragment.querySelectorAll('br').forEach(br=>br.replaceWith(' '))
+ const wortlaut=fragment.textContent.replace(/\s+/g,' ').trim()
+ if(!wortlaut)return
+ const start=fundort(vor.toString()),ende=fundort(vor.toString()+wortlaut)
+ $('ziele').replaceChildren()
+ if(start!==ende){
+  $('auswahl').textContent='Diese Auswahl umfasst zwei Szenen. Markieren Sie jede Szene einzeln.'
+  return
+ }
+ const quelle='('+start+', S. '+seite+')'
+ const zitat='«'+wortlaut+'» '+quelle
+ $('auswahl').textContent='«'+(wortlaut.length>84?wortlaut.slice(0,81)+'…':wortlaut)+'» '+quelle
+ for(const f of aktiv.fragen){
+  const b=add($('ziele'),'button','Zitat in Antwort '+f.id.slice(2))
+  b.onmousedown=e=>e.preventDefault()
+  b.onclick=()=>zitiere(f,zitat)
+ }
+})
 async function zeigeSeite(n){
  const nr=++aufruf
  seite=n
+ groesse?.disconnect()
+ leereZitat()
  $('seite').value=n
  $('links').disabled=n<=1
  $('rechts').disabled=n>=55
@@ -41,7 +111,11 @@ async function zeigeSeite(n){
   canvas.setAttribute('aria-label','Seite '+n+' von Nathan Messias')
   await blatt.render({canvasContext:canvas.getContext('2d'),viewport}).promise
   if(nr!==aufruf)return
-  $('blatt').replaceChildren(canvas)
+  const papier=document.createElement('div')
+  papier.className='papier'
+  papier.append(canvas)
+  $('blatt').replaceChildren(papier)
+  if(n>1)try{await textebene(blatt,papier)}catch{if(nr===aufruf)$('auswahl').textContent='Die Textauswahl ist auf dieser Seite nicht verfügbar.'}
   $('blatt').scrollTop=0
  }catch{if(nr===aufruf)$('blatt').textContent='Seite konnte nicht angezeigt werden. Öffnen Sie die Ausgabe im PDF-Programm.'}
 }
@@ -227,7 +301,7 @@ function messiasFeedback(box,area,f,von){
   const text=area.value
   const teile=[]
   // Quellen beim Vergleich auslassen und die Positionen im Eingabefeld erhalten.
-  const eigen=text.replace(/\((?:Akt [IV]+ · (?:Predigtteil|Szene) \d+|Nathan Messias), S\. \d+(?:–\d+)?\)/g,m=>' '.repeat(m.length))
+  const eigen=text.replace(/(?:«[^»]*»\s*)?\((?:Akt [IV]+ · (?:(?:Predigtteil|Szene) \d+|Predigt)|Nathan Messias), S\. \d+(?:–\d+)?\)/g,m=>' '.repeat(m.length))
   for(const m of eigen.matchAll(/[^.!?\n]+[.!?]*/gu)){
    const satz=m[0].trim(),start=m.index+m[0].search(/\S/)
    if(!satz||!/[\p{L}]/u.test(satz))continue
