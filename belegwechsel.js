@@ -140,13 +140,28 @@ async function zeigeBelegwechsel(area,ziel,alt,wortlaut){
  zeile(nachher,'b','Neuer Beleg')
  zeile(nachher,'p',wortlaut,'neuerBeleg')
  const quelleInfo=zeile(dialog,'p','','wechselQuelle')
- const bearbeiten=zeile(dialog,'button','Antwort überarbeiten')
- bearbeiten.onclick=()=>{
+ const auswahl=zeile(dialog,'div','','belegWahl')
+ const behalten=zeile(auswahl,'button','Neues Zitat beibehalten')
+ const wiederherstellen=zeile(auswahl,'button','Ursprüngliches Zitat samt Quelle wiederherstellen')
+ const ende=alt.start+wortlaut.length
+ const stand=area.value
+ function entscheiden(zurueck){
+  if(!area.isConnected||area.value!==stand||stand.slice(alt.start,ende)!==wortlaut){
+   auswahl.textContent='Die Antwort hat sich inzwischen geändert. Der aktuelle Text bleibt erhalten.'
+   auswahl.setAttribute('role','alert')
+   return
+  }
   dialog.close()
+  // Der neue Beleg ist bereits gespeichert. Nur beim Zurückwechseln
+  // den exakten alten Ausschnitt inklusive Schreibweise und Quelle einsetzen.
+  if(zurueck)zitatSchreiben(area,alt.start,ende,alt.alt)
+  const pos=zurueck?alt.start+alt.alt.length:ende
   area.focus({preventScroll:true})
-  area.setSelectionRange(alt.start+wortlaut.length,alt.start+wortlaut.length)
+  area.setSelectionRange(pos,pos)
   area.scrollIntoView({block:'center'})
  }
+ behalten.onclick=()=>entscheiden(false)
+ wiederherstellen.onclick=()=>entscheiden(true)
  const verlassen=()=>dialog.close()
  function oeffnen(btn,scroll){
   window.addEventListener('hashchange',verlassen)
@@ -163,7 +178,7 @@ async function zeigeBelegwechsel(area,ziel,alt,wortlaut){
   window.removeEventListener('hashchange',verlassen)
   dialog.remove()
  }
- const rueckkehr={typ:'vergleich',vergleich:oeffnen,start:alt.start,end:alt.start+wortlaut.length}
+ const rueckkehr={typ:'vergleich',vergleich:oeffnen,start:alt.start,end:ende}
  belegKontext(vorher,alt.z,area,rueckkehr)
  oeffnen()
  const neu=leseBelege(wortlaut).zitate[0]
