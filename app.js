@@ -36,6 +36,7 @@ function render(){
  $('tasks').textContent=s.q.length?'Aufgaben ('+s.q.length+')':'Notizen'
  const panel=$('questions')
  panel.replaceChildren()
+ $('quoteTarget').replaceChildren(...fields(k).map(([id])=>new Option(tag(id),id)))
  if(k==='3.7'){
   const jump=document.createElement('button')
   jump.textContent='Zum Beginn der Parabel ↓'
@@ -83,6 +84,8 @@ function render(){
   }
   area.placeholder='Ihre Antwort …'
   area.value=state[id]||''
+  area.setSelectionRange(area.value.length,area.value.length)
+  area.onfocus=()=>{$('quoteTarget').value=id}
   area.oninput=()=>{
    state[id]=area.value
    try{localStorage.setItem(storageKey,JSON.stringify(state));persistent=true}catch{persistent=false}
@@ -167,7 +170,52 @@ const clock=t=>new Date(t*1000).toISOString().slice(11,19)
 let displayedKey, verses=[], highlighted=null, follow=true
 const filmScenes=keys.filter(k=>starts[k]!=null)
 const reader=$('reading')
+const quoteBar=$('quoteBar')
+let quotation=null
+function dismissQuote(){
+ if(!quotation)return
+ quotation=null
+ quoteBar.hidden=true
+ const sel=window.getSelection()
+ if(reader.contains(sel.anchorNode))sel.removeAllRanges()
+}
+function captureQuote(){
+ const selection=window.getSelection()
+ if(!selection.rangeCount || selection.isCollapsed || !reader.contains(selection.anchorNode) || !reader.contains(selection.focusNode))return
+ const fragment=selection.getRangeAt(0).cloneContents()
+ fragment.querySelectorAll('.jumpHint').forEach(node=>node.remove())
+ fragment.querySelectorAll('br,p').forEach(node=>node.after('\n'))
+ const text=fragment.textContent.split(/\n/).map(row=>row.trim().replace(/\s+/g,' ')).filter(Boolean).join('\n')
+ if(!text)return
+ quotation={text,source:'Akt '+roman[displayedKey[0]]+', '+displayedKey.slice(2)+'. Auftritt'}
+ $('quoteSource').textContent=quotation.source
+ $('quotePreview').textContent='«'+text+'»'
+ quoteBar.hidden=false
+}
+document.addEventListener('selectionchange',captureQuote)
+document.addEventListener('pointerdown',e=>{
+ if(!quoteBar.contains(e.target) && !reader.contains(e.target))dismissQuote()
+})
+reader.addEventListener('click',()=>{
+ if(window.getSelection().isCollapsed)dismissQuote()
+})
+$('dismissQuote').onclick=dismissQuote
+$('insertQuote').onclick=()=>{
+ if(!quotation)return
+ const area=$($('quoteTarget').value)
+ const pos=area.selectionEnd
+ const left=area.value.slice(0,pos),right=area.value.slice(pos)
+ const before=left && !/[\s(\[]$/.test(left)?' ':''
+ const after=right && !/^[\s.,!?;:)\]]/.test(right)?' ':''
+ const citation=before+'«'+quotation.text+'» ('+quotation.source+')'+after
+ dismissQuote()
+ area.setRangeText(citation,pos,pos,'end')
+ area.dispatchEvent(new Event('input',{bubbles:true}))
+ area.focus({preventScroll:true})
+ area.scrollIntoView({block:'nearest'})
+}
 function loadText(k){
+ dismissQuote()
  displayedKey=k
  highlighted=null
  verses=[]
@@ -202,17 +250,18 @@ function loadText(k){
    verse.title='Film ab '+clock(start/100)+' abspielen'
   }
   reader.querySelector('[data-start]').tabIndex=0
-  const hint=document.createElement('div')
-  hint.className='jumpHint'
-  hint.textContent='Klicken Sie auf einen Vers mit grünem Strich, um den Film dort zu starten.'
-  reader.prepend(hint)
  }
+ const hint=document.createElement('div')
+ hint.className='jumpHint'
+ hint.textContent=(timings?'Grüner Strich · Klick startet den Film. ':'')+'Markieren Sie Text, um ihn mit Quellenangabe zu zitieren.'
+ reader.prepend(hint)
  reader.scrollTop=0
 }
 function sceneEnd(k){
  return keys.slice(keys.indexOf(k)+1).map(x=>starts[x]).find(t=>t!=null)??11596.28
 }
 function jumpToQuestion(id,index){
+ $('quoteTarget').value=id
  const [k,first,last,title]=fragenZiele[id][index]
  const group=$('question-'+id)
  const panel=$('questions')
@@ -271,7 +320,7 @@ function markLine(line,instant=false){
  highlighted=line
  if(!line)return
  line.classList.add('spoken')
- if(!follow)return
+ if(!follow||quotation)return
  const box=reader.getBoundingClientRect(),r=line.getBoundingClientRect()
  if(r.top<box.top+6||r.bottom>box.bottom-Math.min(90,box.height*.19)){
   const gap=Math.max(6,(box.height-r.height)*.32)
@@ -285,7 +334,7 @@ function syncText(instant=false){
  const k=filmScenes.findLast(key=>starts[key]<=t)
  if(!k||t>=11596.28){markLine(null);return}
  if(k!==displayedKey){
-  if(!follow){markLine(null);return}
+  if(!follow||quotation){markLine(null);return}
   loadText(k)
  }
  const cues=zeitmarken[k]?.cues
@@ -404,6 +453,7 @@ function closeMovie(){
 }
 $('hideFilm').onclick=closeMovie
 document.addEventListener('keydown',e=>{
+ if(e.key==='Escape' && quotation){dismissQuote();return}
  if(e.key==='Escape' && !$('movie').hidden && !document.querySelector('dialog[open]') && !document.fullscreenElement) closeMovie()
 })
 const times=[0,115.2,1803.84,2671.68,3635.52,4784.64,5767.2,6997.88,7849.88,8556.44,9194.36,10188.44,10618.04,11596.28,11726.84]

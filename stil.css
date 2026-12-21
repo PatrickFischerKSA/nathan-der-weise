@@ -133,3 +133,20 @@ main.watching{width:min(1720px,96%)}
 .verse.passage:not(.spoken){background:#d6eee2;box-decoration-break:clone;-webkit-box-decoration-break:clone}
 @media(max-width:639px){.watching .prompt{font-size:15px;line-height:1.35}}
 @media print{#notes #entries .prompt{display:block!important}}
+#reading ::selection{background:#f8cf72;color:#282014}
+.jumpHint{user-select:none;-webkit-user-select:none}
+#reading .verse{-webkit-user-select:text;user-select:text}
+#quoteBar:not([hidden]){display:flex;align-items:center;gap:10px;position:fixed;bottom:max(14px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);width:min(94%,850px);padding:14px;border-radius:14px;background:var(--ink);color:#fff;z-index:10;box-shadow:0 6px 28px #0a201d4d}
+#quoteInfo{flex:1;min-width:0}
+#quoteSource{font-size:14px;color:#ffdf87}
+#quotePreview{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:italic 17px/1.5 Georgia}
+#quoteTarget,#insertQuote{color:var(--ink)}
+#insertQuote{background:#ffdf87;border-color:#ffdf87;white-space:nowrap}
+#dismissQuote{border:0;background:transparent;color:white;font-size:24px;padding:3px 8px}
+@media(max-width:700px){
+ #quoteBar:not([hidden]){flex-wrap:wrap;padding:10px;gap:6px}
+ #quoteInfo{flex-basis:calc(100% - 50px)}
+ #dismissQuote{order:1}
+ #quoteTarget,#insertQuote{order:2;font-size:14px;padding:9px}
+ #quoteTarget{flex:1;min-width:0}
+}

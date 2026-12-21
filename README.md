@@ -47,3 +47,9 @@ Ein Klick oder Fingertipp auf eine Zeile mit grünem Strich startet die Wiederga
 Eine Frage in der Aufgabenspalte oder in «Mein Heft» öffnet die passende Textstelle und startet den zugehörigen Filmausschnitt. Grün markiert die Passage, Gelb den gerade gesprochenen Vers. Am Ende des Ausschnitts pausiert der Film. Zusätzliche Schaltflächen führen zu weiteren Belegen. Die ursprüngliche Frage und das Antwortfeld bleiben dabei geöffnet.
 
 Bei V.3, V.4, V.10 und V.17 führt die Frage direkt zum Lesetext. Die entsprechende Passage ist in dieser Inszenierung ausgelassen. Die gesonderten Filmverweise zeigen verwandte Szenen. Die Zuordnungen in `fragen.js` verwenden dieselben Versindizes wie `zeitmarken.js`.
+
+## Zitate einfügen
+
+Markieren Sie im Lesetext ein Wort, einen Satz oder mehrere Verse. Auf dem Smartphone drücken Sie länger auf ein Wort und ziehen die Auswahlgriffe. Wählen Sie in der eingeblendeten Leiste die gewünschte Antwort und dann «Zitat einfügen». Die zuletzt gewählte Frage oder das zuletzt bearbeitete Feld ist vorausgewählt. Bei Auftritten ohne Fragen steht die eigene Notiz zur Verfügung.
+
+Das Zitat wird an der letzten Schreibposition eingefügt. Der vorhandene Text bleibt erhalten. Die Quellenangabe nennt den Akt und den Auftritt des Lesetextes, auch bei einem Querverweis. Versumbrüche bleiben erhalten. Während der Auswahl ruht das automatische Mitscrollen. Mit × oder Escape verwerfen Sie die Auswahl.
