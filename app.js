@@ -367,9 +367,9 @@ function merkeStelle(area,stelle){
  rueckziel=stelle?{area,...stelle,wert:area.value,scroll:area.scrollTop}:null
  btn.hidden=!rueckziel
  if(!rueckziel)return
- const name={aussage:'Zur Aussage',zitat:'Zum Zitat',quelle:'Zur Quellenangabe',verbesserung:'Zur Verbesserung'}[stelle.typ]
+ const name={aussage:'Zur Aussage',zitat:'Zum Zitat',quelle:'Zur Quellenangabe',verbesserung:'Zur Verbesserung',vergleich:'Zum Belegvergleich'}[stelle.typ]
  btn.textContent='↩ '+name+' zurück'
- btn.title=tag(area.id)+(stelle.mark?' · Verbesserung erneut anzeigen':' · Markierte Stelle bearbeiten')
+ btn.title=tag(area.id)+(stelle.vergleich?' · Belegvergleich erneut öffnen':stelle.mark?' · Verbesserung erneut anzeigen':' · Markierte Stelle bearbeiten')
 }
 function zielBereich({area,wert,start,end}){
  const neu=area.value
@@ -392,6 +392,10 @@ $('zurAntwort').onclick=()=>{
  dismissQuote()
  closeMovie()
  $('quoteTarget').value=area.id
+ if(ziel.vergleich&&area.value===ziel.wert){
+  ziel.vergleich()
+  return
+ }
  if(ziel.mark?.isConnected&&area.value===ziel.wert){
   ziel.mark.scrollIntoView({block:'center',behavior:'instant'})
   ziel.mark.focus({preventScroll:true})
@@ -574,8 +578,11 @@ function tippFilmLinks(text,area,stelle){
   btn.textContent='▶ '+bezeichnung+' · '+clock(seq.start)
   btn.setAttribute('aria-label',bezeichnung+' · '+seq.ref+' · '+clock(seq.start)+' bis '+clock(seq.end))
   btn.onclick=()=>{
-   btn.closest('dialog')?.close()
-   tippAbspielen(area,seq,stelle)
+   const dialog=btn.closest('dialog')
+   const scroll=dialog?.scrollTop
+   dialog?.close()
+   const ziel=stelle.vergleich?{...stelle,vergleich:()=>stelle.vergleich(btn,scroll)}:stelle
+   tippAbspielen(area,seq,ziel)
   }
   return btn
  }
@@ -593,7 +600,7 @@ function tippFilmLinks(text,area,stelle){
   const sequenzen=tippSequenzen(k,+a,+b)
   const block=document.createElement('div')
   link.after(block)
-  popupZitat(block,area,k,+a,+b,stelle.ziel)
+  if(stelle.ziel)popupZitat(block,area,k,+a,+b,stelle.ziel)
   if(!sequenzen.length){
    notiz(block,'Für diese Verse gibt es keine direkte Filmsequenz.')
    continue
@@ -607,6 +614,7 @@ function tippFilmLinks(text,area,stelle){
  const ort=links[0]?.dataset.filmstelle.split(':')[0]
  optionen.sort((a,b)=>Number(b[0]===ort)-Number(a[0]===ort))
  for(const [k,i,j,titel] of optionen){
+  if(stelle.vergleich&&k!==ort)continue
   const seq=tippSequenzen(k,versnummern[k][i],versnummern[k][j])[0]
   if(!seq)continue
   notiz(text,'Verwandte Szene · '+(titel||werk[k].title)+' · '+seq.ref)

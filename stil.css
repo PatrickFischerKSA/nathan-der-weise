@@ -257,3 +257,12 @@ dialog.fortschritt{width:min(92vw,490px);max-height:85dvh;overflow:auto;overscro
 .belegwechsel .neuerBeleg{border-left:4px solid #497563;background:#eff5f0;padding:9px 12px}
 .belegwechsel .wechselQuelle{font-size:14px}
 .belegwechsel>button{background:#175638;color:white;padding:9px 14px}
+.belegKontext{padding:12px 0;border-top:1px solid #d3dfd8;font-size:15px}
+.belegKontext>a,.belegKontext summary{display:block;color:#145645;padding:6px 0;font-weight:600;cursor:pointer}
+.belegKontext summary{display:list-item}
+.belegKontext details[open]{background:#f3f4ee;padding:6px;border-radius:6px;margin:5px 0;max-height:36vh;overflow:auto}
+.belegKontext details b{display:block;color:#844329;margin:8px 0 4px}
+.belegKontext details div{display:grid;grid-template-columns:40px 1fr;font:16px/1.5 Georgia,serif}
+.belegKontext small{color:#486257;font:12px/2 system-ui}
+.belegKontext mark{background:#ffebaf;color:#382b11}
+.belegKontext .tippFilm{display:block;width:100%;padding:10px 8px;margin-top:7px;background:#175638;color:white;font-size:14px}

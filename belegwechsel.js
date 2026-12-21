@@ -64,6 +64,52 @@ function wechselUrteil(id,urteil,alt,neu,vor,nach,satz){
  return {titel,grund,weiter,farbe}
 }
 
+// Beide Fundstellen unabhängig vom aktuell geöffneten Auftritt lesen.
+function belegKontext(block,z,area,rueckkehr){
+ const fund=z?.pruefung.fund
+ if(!fund){
+  block.append('Der Wortlaut ist nicht eindeutig zugeordnet. Daher gibt es hier keinen sicheren Text- oder Filmverweis.')
+  return
+ }
+ if(z.pruefung.art!=='richtig'&&z.stelle)block.append('Die angegebene Quelle weicht vom erkannten Fundort ab. ')
+ const link=fundLink(fund)
+ link.textContent='Im Original öffnen · '+link.textContent
+ block.append(link)
+ const kontext=document.createElement('details')
+ const titel=document.createElement('summary')
+ titel.textContent='Verse im Zusammenhang lesen'
+ kontext.append(titel)
+ block.append(kontext)
+ kontext.ontoggle=()=>{
+  if(!kontext.open||kontext.childElementCount>1)return
+  const szene=document.createElement('div')
+  verseAufbauen(szene,fund.k)
+  let sprecher=''
+  for(const zeile of szene.querySelectorAll('[data-vers]')){
+   const nr=Number(zeile.dataset.vers)
+   if(nr<fund.a-2||nr>fund.b+2)continue
+   const figur=zeile.closest('p')?.querySelector('.speaker')?.textContent.trim()
+   if(figur&&figur!==sprecher){
+    const rolle=document.createElement('b')
+    rolle.textContent=figur
+    kontext.append(rolle)
+    sprecher=figur
+   }
+   const reihe=document.createElement('div')
+   const nummer=document.createElement('small')
+   nummer.textContent=nr
+   const text=document.createElement(fund.nrn.includes(nr)?'mark':'span')
+   const name=zeile.querySelector('.speaker')
+   if(name)name.remove()
+   const rede=zeile.textContent.trim()
+   text.textContent=name?rede.replace(/^\.\s*/,''):rede
+   reihe.append(nummer,text)
+   kontext.append(reihe)
+  }
+ }
+ tippFilmLinks(block,area,rueckkehr)
+}
+
 async function zeigeBelegwechsel(area,ziel,alt,wortlaut){
  const dialog=document.createElement('dialog')
  dialog.className='fortschritt belegwechsel'
@@ -85,10 +131,14 @@ async function zeigeBelegwechsel(area,ziel,alt,wortlaut){
   zeile(dialog,'b','Ihre Aussage '+ziel.nummer)
   zeile(dialog,'p',ziel.satz)
  }
- zeile(dialog,'b','Bisheriger Beleg')
- zeile(dialog,'p',alt.alt,'zuvor')
- zeile(dialog,'b','Neuer Beleg')
- zeile(dialog,'p',wortlaut,'neuerBeleg')
+ const vorher=zeile(dialog,'section','','belegKontext')
+ const nachher=zeile(dialog,'section','','belegKontext')
+ vorher.setAttribute('aria-label','Bisheriger Beleg')
+ nachher.setAttribute('aria-label','Neuer Beleg')
+ zeile(vorher,'b','Bisheriger Beleg')
+ zeile(vorher,'p',alt.alt,'zuvor')
+ zeile(nachher,'b','Neuer Beleg')
+ zeile(nachher,'p',wortlaut,'neuerBeleg')
  const quelleInfo=zeile(dialog,'p','','wechselQuelle')
  const bearbeiten=zeile(dialog,'button','Antwort überarbeiten')
  bearbeiten.onclick=()=>{
@@ -98,19 +148,31 @@ async function zeigeBelegwechsel(area,ziel,alt,wortlaut){
   area.scrollIntoView({block:'center'})
  }
  const verlassen=()=>dialog.close()
- window.addEventListener('hashchange',verlassen)
+ function oeffnen(btn,scroll){
+  window.addEventListener('hashchange',verlassen)
+  document.body.append(dialog)
+  dialog.showModal()
+  if(btn){
+   btn.focus({preventScroll:true})
+   dialog.scrollTop=scroll
+   btn.scrollIntoView({block:'nearest'})
+  }
+ }
  dialog.onclose=()=>{
+  if(dialog.open)return
   window.removeEventListener('hashchange',verlassen)
   dialog.remove()
  }
- document.body.append(dialog)
- dialog.showModal()
+ const rueckkehr={typ:'vergleich',vergleich:oeffnen,start:alt.start,end:alt.start+wortlaut.length}
+ belegKontext(vorher,alt.z,area,rueckkehr)
+ oeffnen()
  const neu=leseBelege(wortlaut).zitate[0]
  if(!neu){
   ausgabe.textContent='Prüfen Sie die Anführungszeichen und die Versangabe. Das neue Zitat konnte nicht eindeutig gelesen werden.'
   return
  }
  neu.pruefung=pruefeQuelle(neu)
+ belegKontext(nachher,neu,area,rueckkehr)
  const original=alt.z
  const korrekt=z=>z.pruefung.art==='richtig'&&z.stelle?.k
  quelleInfo.textContent=korrekt(neu)
@@ -123,7 +185,7 @@ async function zeigeBelegwechsel(area,ziel,alt,wortlaut){
  try{
   const eingaben=[ziel.satz,original.zitat,neu.zitat].map(s=>s.slice(0,420))
   const [vektoren,daten]=await analysieren(eingaben,t=>{ausgabe.textContent=t})
-  if(!dialog.open)return
+  // Die Auswertung darf auch während der Filmwiedergabe fertig werden.
   const [urteil]=sinnvergleich(area.id,[ziel.satz],[[vektoren[0]],daten])
   const pruefen=(z,i)=>belegWirkung(area.id,z,urteil,vektoren[0],vektoren[i],ziel.satz)
   const ergebnis=wechselUrteil(area.id,urteil,original,neu,pruefen(original,1),pruefen(neu,2),ziel.satz)
