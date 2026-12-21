@@ -184,3 +184,8 @@ main.watching{width:min(1720px,96%)}
 .belegPruefung select{display:block;width:100%;min-width:0;margin:12px 0 8px;font-size:14px;padding:8px;text-overflow:ellipsis}
 .feedback .belegStatus{width:fit-content;color:var(--ton);background:var(--farbe);padding:2px 7px;border-radius:4px;margin-bottom:5px}
 .belegPruefung a{display:block;margin-top:4px}
+.farbebene .zitat,.farbschluessel .zitat{border-bottom:2px solid var(--ton,currentColor)}
+.farbebene .quelle,.farbschluessel .quelle{border-bottom:2px dotted var(--ton,currentColor)}
+.farbschluessel{font-size:13px;line-height:2;margin:2px 0 10px}
+.farbschluessel div{margin-bottom:4px;font-weight:600}
+.farbschluessel>span{padding:3px 5px;border-radius:4px;background:var(--farbe);color:var(--ton)}

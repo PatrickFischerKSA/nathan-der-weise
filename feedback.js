@@ -397,8 +397,8 @@ function markierfeld(area){
  area.before(frame)
  frame.append(layer,area)
  function sync(){
-  layer.style.width=area.clientWidth+'px'
-  layer.style.height=area.clientHeight+'px'
+  // Prozentbreiten behalten Bruchteile von Pixeln. Nur die Scrollleiste abziehen.
+  layer.style.right=1+Math.max(0,area.offsetWidth-area.clientWidth-2)+'px'
   layer.scrollTop=area.scrollTop
   layer.scrollLeft=area.scrollLeft
  }
@@ -407,23 +407,32 @@ function markierfeld(area){
  area.addEventListener('scroll',sync)
  return {
   clear:()=>layer.replaceChildren(),
-  draw(teile,urteile){
-   let cursor=0
-   layer.replaceChildren()
+  draw(teile,urteile,befund){
+   // Alle Bereiche verwenden dieselben Zeichenpositionen im unveränderten Eingabewert.
+   const bereiche=[]
    for(const [i,z] of urteile.entries()){
-    for(const [a,b] of teile[i].ranges){
-     const mark=document.createElement('mark')
-     mark.className=z.art
-     mark.textContent=area.value.slice(a,b)
-     layer.append(area.value.slice(cursor,a),mark)
-     cursor=b
+    for(const [start,end] of teile[i].ranges){
+     bereiche.push({start,end,art:z.art,typ:'aussage'})
     }
    }
-   layer.append(area.value.slice(cursor)+'\u200b')
+   for(const z of befund.zitate)bereiche.push({...z,typ:'zitat'})
+   for(const s of befund.stellen)bereiche.push({...s,typ:'quelle'})
+   let cursor=0
+   const fragment=document.createDocumentFragment()
+   for(const {start,end,art,typ} of bereiche.sort((a,b)=>a.start-b.start)){
+    const mark=document.createElement('mark')
+    mark.dataset.start=start
+    mark.className=typ+' '+(art||'offen')
+    mark.textContent=area.value.slice(start,end)
+    fragment.append(area.value.slice(cursor,start),mark)
+    cursor=end
+   }
+   fragment.append(area.value.slice(cursor)+'\u200b')
+   layer.replaceChildren(fragment)
    sync()
   },
-  select(i,teil){
-   const first=layer.querySelectorAll('mark')[i]
+  select(teil){
+   const first=[...layer.querySelectorAll('mark')].find(m=>+m.dataset.start===teil.start)
    area.focus({preventScroll:true})
    area.setSelectionRange(teil.start,teil.end)
    if(first)area.scrollTop=Math.max(0,first.offsetTop-area.clientHeight/3)
@@ -443,7 +452,11 @@ function attachFeedback(area,panel){
  const note=document.createElement('div')
  note.className='hint'
  note.textContent='Der Bedeutungsvergleich läuft auf diesem Gerät. Er kann Rollen, Verneinungen und eigene Deutungen missverstehen. Die Belegkraft ist eine Einschätzung. Der Wortvergleich ignoriert Grossschreibung, Satzzeichen und den Unterschied zwischen ß und ss. Die Farben sind keine Note.'
- details.append(summary,body,belege,note)
+ const legende=document.createElement('div')
+ legende.className='farbschluessel'
+ legende.hidden=true
+ legende.innerHTML='<div><span class="zitat">«Zitat»</span> Belegkraft · <span class="quelle">V. …</span> Fundstelle</div><span class="richtig">✓ passt</span> <span class="teil">◐ ergänzen</span> <span class="falsch">× prüfen</span> <span class="offen">? offen</span>'
+ details.append(summary,legende,body,belege,note)
  panel.append(details)
  let timer,manual=false,revision=0,geprueft=null
  function hinweis(titel,text){
@@ -464,7 +477,11 @@ function attachFeedback(area,panel){
   }
   const befund=leseBelege(text)
   const teile=aussagen(text,befund)
-  belegAnsicht(id,area,belege,teile,befund)
+  legende.hidden=!befund.zitate.length&&!befund.stellen.length
+  let tipps=[]
+  const zeichnen=()=>{if(aktuell())feld.draw(teile,tipps,befund)}
+  belegAnsicht(id,area,belege,teile,befund,zeichnen,t=>feld.select(t))
+  zeichnen()
   const saetze=teile.map(t=>t.satz)
   if(!saetze.length){
    hinweis('Eigene Erklärung ergänzen','Schreiben Sie mindestens einen eigenen Satz. Übernommene Zitate werden getrennt betrachtet.')
@@ -484,25 +501,23 @@ function attachFeedback(area,panel){
    }
    if(!aktuell())return
    const zitate=daten[0].splice(saetze.length)
-   const tipps=sinnvergleich(id,saetze,daten)
+   tipps=sinnvergleich(id,saetze,daten)
    for(const z of befund.zitate)z.update({tipps,vektoren:daten[0],zitate})
    body.replaceChildren()
-   feld.draw(teile,tipps)
+   zeichnen()
    geprueft=text
    const intro=document.createElement('div')
    intro.textContent='Automatische Einschätzung · Zum Bearbeiten eine Aussage wählen.'
    body.append(intro)
-   let markIndex=0
    for(const [i,z] of tipps.entries()){
     const p=document.createElement('p'),btn=document.createElement('button'),excerpt=document.createElement('span')
     btn.type='button'
     btn.className='satzwahl '+z.art
     btn.textContent=(i+1)+' · '+kategorie[z.art]
-    const t=teile[i],index=markIndex
-    markIndex+=t.ranges.length
+    const t=teile[i]
     excerpt.textContent=t.satz.length>76?t.satz.slice(0,73)+'…':t.satz
     btn.append(excerpt)
-    btn.onclick=()=>feld.select(index,t)
+    btn.onclick=()=>feld.select(t)
     p.append(btn,hinweisText(id,z),' ',versLink(id,z.thema))
     body.append(p)
    }
@@ -514,7 +529,8 @@ function attachFeedback(area,panel){
   }catch{
    if(!aktuell())return
    for(const z of befund.zitate)z.update(null)
-   feld.clear()
+   tipps=[]
+   zeichnen()
    stoppen()
    body.replaceChildren()
    hinweis('Inhaltsvergleich nicht verfügbar','Öffnen Sie die Lernumgebung über GitHub Pages und prüfen Sie die Verbindung. Bis dahin helfen diese Leitfragen zur Selbstkontrolle.')
@@ -532,6 +548,7 @@ function attachFeedback(area,panel){
   revision++
   geprueft=null
   feld.clear()
+  legende.hidden=true
   if(details.open){
    body.textContent='Warte auf Schreibpause …'
    belege.replaceChildren()

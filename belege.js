@@ -184,7 +184,7 @@ function belegZeile(box,art,titel,info){
  box.append(p)
  return p
 }
-function belegAnsicht(id,area,box,teile,belege){
+function belegAnsicht(id,area,box,teile,belege,zeichnen,auswaehlen){
  const {zitate,einzeln}=belege
  box.className='belegPruefung'
  if(!zitate.length&&!einzeln.length){
@@ -196,7 +196,8 @@ function belegAnsicht(id,area,box,teile,belege){
  for(const s of einzeln){
   const scenes=textIndex().verse.get(s.a)?.filter(k=>textIndex().verse.get(s.b)?.includes(k))||[]
   const valid=s.a<=s.b&&scenes.length&&(!s.k||scenes.includes(s.k))
-  const p=belegZeile(box,valid?'offen':'falsch','Versangabe ohne Zitat',valid?'Die Verse existieren. Setzen Sie den genauen Wortlaut in Anführungszeichen, damit sich seine Belegkraft prüfen lässt.':'Überprüfen Sie Reihenfolge, Akt und Auftritt. Die Verse 1–3849 werden fortlaufend gezählt.')
+  s.art=valid?'offen':'falsch'
+  const p=belegZeile(box,s.art,'Versangabe ohne Zitat',valid?'Die Verse existieren. Setzen Sie den genauen Wortlaut in Anführungszeichen, damit sich seine Belegkraft prüfen lässt.':'Überprüfen Sie Reihenfolge, Akt und Auftritt. Die Verse 1–3849 werden fortlaufend gezählt.')
   if(scenes.length&&s.a<=s.b)p.append(fundLink({...s,k:scenes[0]}))
  }
  for(const [i,z] of zitate.entries()){
@@ -205,13 +206,17 @@ function belegAnsicht(id,area,box,teile,belege){
   btn.type='button'
   btn.className='zitatwahl'
   btn.textContent='Zitat '+(i+1)+' · «'+z.zitat.slice(0,85)+(z.zitat.length>85?'…':'')+'»'
-  btn.onclick=()=>{
-   area.focus({preventScroll:true})
-   area.setSelectionRange(Math.min(z.start,z.stelle?.start??z.start),Math.max(z.end,z.stelle?.end??z.end))
-   area.scrollIntoView({block:'nearest'})
-  }
+  btn.onclick=()=>auswaehlen(z)
   card.append(btn)
   const q=z.pruefung=pruefeQuelle(z)
+  // Eine falsche Verszahl verändert die Belegkraft des Wortlauts nicht.
+  z.art=!q.fund&&q.art==='falsch'?'falsch':'offen'
+  if(z.stelle){
+   const s=z.stelle
+   const moeglich=s.a<=s.b&&textIndex().verse.get(s.a)?.some(k=>
+    (!s.k||s.k===k)&&textIndex().verse.get(s.b)?.includes(k))
+   s.art=!moeglich?'falsch':q.fund?q.art:'offen'
+  }
   const p=belegZeile(card,q.art,({richtig:'✓ Fundstelle stimmt',teil:'◐ Angabe ergänzen',falsch:'× Zitat oder Quelle prüfen',offen:'? Mehrdeutig'})[q.art],q.info)
   if(q.fund)p.append(fundLink(q.fund))
   else if(z.stelle){
@@ -231,9 +236,10 @@ function belegAnsicht(id,area,box,teile,belege){
     if(!daten){out.textContent='Belegkraft derzeit nicht prüfbar.';return}
     const n=bind.selectedIndex,u=daten.tipps[n]
     const [art,info]=belegWirkung(id,z,u,daten.vektoren[n],daten.zitate[i],teile[n].satz)
+    if(q.fund)z.art=art
     const h=belegZeile(out,art,({richtig:'✓ Passender Beleg',teil:'◐ Bezug erklären',falsch:'× Beleg vermutlich unpassend',offen:'? Bezug offen'})[art],info)
     if(art!=='richtig')h.append(versLink(id,u.thema))
-    bind.onchange=()=>z.update(daten)
+    bind.onchange=()=>{z.update(daten);zeichnen()}
    }
    card.append(bind,out)
   }else belegZeile(card,'offen','? Aussage fehlt','Schreiben Sie in eigenen Worten, was das Zitat zeigen soll.')
