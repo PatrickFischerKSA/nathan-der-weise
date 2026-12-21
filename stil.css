@@ -217,3 +217,11 @@ main.watching{width:min(1720px,96%)}
 .vergleich button{font-size:13px;padding:5px 8px;color:#185843;margin:5px 0;display:block}
 .vergleich .fassungen{margin-top:12px;border-top:1px solid #ddd9ce}
 .vergleich .wortlaut{white-space:pre-wrap;padding:7px 9px;margin:4px 0 12px;background:#f1f2ec;border-radius:5px}
+.fassungen .farbschluessel{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 12px;font-size:13px}
+.fassungen .farbschluessel span{padding:2px 6px;border-radius:4px}
+.fassungen .wortlaut{line-height:1.8}
+.fassungen .ursprung{color:#173f72;background:#d6e8ff;border-bottom:2px dashed #40689b}
+.fassungen .verbessert{color:#104f32;background:#c4efd4;border-bottom:2px solid #27754b}
+.fassungen .pruefen{color:#773308;background:#ffe1b6;text-decoration:underline wavy #ac510b;text-underline-offset:3px}
+.fassungen mark[role=button]{cursor:pointer}
+.fassungen mark[role=button]:is(:focus-visible,:hover){outline:2px solid #893c0c;outline-offset:1px}
