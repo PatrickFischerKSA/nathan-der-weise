@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="de-CH">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Lessing hören · Nathan der Weise</title>
+<link rel="stylesheet" href="stil.css?v=hoeren1">
+<style>
+header a{color:white;font:bold 18px Georgia;text-decoration:none}
+header .row{flex-wrap:wrap;gap:10px}
+.cover h1{font-size:clamp(34px,4.4vw,63px);max-width:14em}
+.cover em{display:block;max-width:27em}
+main.wrap{max-width:970px}
+#hoeren{position:sticky;top:0;background:#173e3a;color:white;padding:15px 20px;border-radius:12px;margin:20px 0;z-index:3}
+#hoeren .row{gap:8px;flex-wrap:wrap}
+#hoeren button{color:var(--ink);font-size:14px;padding:6px 10px}
+#hoeren a{color:white}
+audio{display:block;width:100%;margin:10px 0}
+#questions{height:auto;overflow:visible;padding:0}
+article{padding:24px;margin:18px 0;scroll-margin-top:220px}
+article label{display:block;font:23px/1.35 Georgia;margin:8px 0 14px}
+.zeiten{display:flex;gap:6px;flex-wrap:wrap}
+.zeiten button,.wieder{padding:7px 10px;color:#19554b;font-size:14px}
+.feedback{margin:0}
+.direkttipp .wieder{display:block;margin-top:8px}
+@media(max-width:650px){article{padding:16px}#hoeren{position:static;padding:12px}article{scroll-margin-top:10px}article label{font-size:20px}}
+</style>
+<header><div class="wrap row"><a href="index.html">← Nathan der Weise</a><a href="lehrpersonen.html#hoeren">Lehrpersonen</a></div></header>
+<section class="cover"><div class="wrap"><small>Einführung · Meisterwerke der Worte</small><h1>Man verbot ihm das Streiten</h1><em>Seine Antwort war «Nathan der Weise»</em></div></section>
+<main class="wrap">
+<p>Lesen Sie vor dem Hören die drei Fragen. Halten Sie zu jeder Frage zwei Gedanken in eigenen Worten fest. Über die Zeitmarken können Sie einzelne Stellen erneut hören.</p>
+<section id="hoeren" aria-label="Hörbeitrag">
+<div class="row"><b id="titel">Gesamter Beitrag · 30:31</b><button id="ganz">Von Anfang an</button></div>
+<audio id="ton" controls preload="none" aria-label="Man verbot ihm das Streiten"></audio>
+<div class="row"><button id="zurueck" hidden>Zur Antwort zurück</button><button id="weiter" hidden>Weiterhören</button><a id="extern" target="_blank" rel="noopener">MP3 auf Dropbox ↗</a></div>
+<div role="status" id="fehler"></div>
+</section>
+<div class="row"><small>Höraufgaben</small><span id="stand" role="status"></span></div>
+<div id="questions"></div>
+<footer>Ihre Antworten finden Sie unter „Mein Heft“ in der Lektüre. · <a href="index.html#1.1">Weiter zu Akt I →</a></footer>
+</main>
+<script src="hoerfragen.js?v=1"></script>
+<script src="feedback.js?v=m4"></script>
+<script src="hoeren.js?v=1"></script>
+</html>

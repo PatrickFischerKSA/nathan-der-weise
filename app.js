@@ -129,6 +129,16 @@ for(const [id,d] of [['minus',-2],['plus',2]])$(id).onclick=()=>{
 $('book').onclick=()=>{
  const list=$('entries')
  list.replaceChildren()
+ const intro=document.createElement('section')
+ intro.innerHTML='<h3>Einführung · Lessing hören</h3>'
+ for(const f of hoerfragen){
+  const link=document.createElement('a'),p=document.createElement('p')
+  link.href='einfuehrung.html#'+f.id
+  link.textContent=f.q
+  p.textContent=hoerAntwort(f.id)||'—'
+  intro.append(link,p)
+ }
+ list.append(intro)
  const geschichte=document.createElement('section')
  geschichte.id='geschichtsheft'
  const titel=document.createElement('h3')

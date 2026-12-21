@@ -284,3 +284,6 @@ dialog.fortschritt{width:min(92vw,490px);max-height:85dvh;overflow:auto;overscro
  .tools:has(.zweitesWerk){width:100%}
  .zweitesWerk{font-size:14px}
 }
+
+.hoerstart{display:block;width:fit-content;margin-top:16px;padding:9px 15px;background:var(--ink);color:white;font-weight:650;border-radius:8px;text-decoration:none}
+.hoerstart:hover{background:#793b25}

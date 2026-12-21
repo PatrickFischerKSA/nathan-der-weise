@@ -1,0 +1,152 @@
+'use strict'
+const $=id=>document.getElementById(id)
+const ton=$('ton')
+const stream='https://www.dropbox.com/scl/fi/5l6wul4ywvl5rln07rr2e/Man-verbot-ihm-das-Streiten-seine-Antwort-Nathan-der-Weise.mp3?rlkey=ssmclxdbfct3ej3me3i0rhl84&st=mju93dv6&raw=1'
+$('extern').href=stream.replace('raw=1','dl=0')
+ton.src=stream
+const zeit=n=>String(Math.floor(n/60)).padStart(2,'0')+':'+String(n%60).padStart(2,'0')
+let ende=null,zurueck,spielauftrag=0
+function element(el,tag,text,klasse=''){
+ const kind=document.createElement(tag)
+ kind.textContent=text
+ kind.className=klasse
+ el.append(kind)
+ return kind
+}
+function fortsetzen(){
+ ende=null
+ $('weiter').hidden=true
+ $('titel').textContent='Gesamter Beitrag · 30:31'
+}
+function abspielen(start,bis,titel,rueckweg){
+ const nr=++spielauftrag
+ schliesseTipp()
+ $('fehler').textContent=''
+ zurueck=rueckweg
+ $('zurueck').hidden=!zurueck
+ $('weiter').hidden=!bis
+ ende=bis
+ $('titel').textContent=titel
+ $('hoeren').scrollIntoView({block:'nearest'})
+ if(ton.error)ton.load()
+ if(ton.readyState)ton.currentTime=start
+ else ton.addEventListener('loadedmetadata',()=>{if(nr===spielauftrag)ton.currentTime=start},{once:true})
+ ton.play().catch(()=>{if(nr===spielauftrag&&!ton.error)$('fehler').textContent='Drücken Sie im Player auf Wiedergabe.'})
+}
+ton.onerror=()=>{$('fehler').textContent='Der Stream ist nicht verfügbar. Öffnen Sie die MP3 über den Dropbox-Link.'}
+ton.ontimeupdate=()=>{if(ende&&!ton.seeking&&ton.currentTime>=ende){ton.pause();fortsetzen()}}
+$('ganz').onclick=()=>abspielen(0,null,'Gesamter Beitrag · 30:31')
+$('weiter').onclick=()=>{fortsetzen();ton.play().catch(()=>{})}
+$('zurueck').onclick=()=>{ton.pause();zurueck?.()}
+function hoerstelle(el,f,i,rueckweg){
+ const [von,bis,name]=f.teile[i]
+ const titel=name+' · '+zeit(von)+'–'+zeit(bis)
+ element(el,'button','▶ '+titel,'wieder').onclick=()=>abspielen(von,bis,titel,rueckweg)
+}
+function auswerten(f,satz,v,ref,daten){
+ const score=i=>{
+  let dot=0,norm=0
+  for(let k=0;k<v.length;k++){
+   const x=daten[i*v.length+k]
+   dot+=v[k]*x
+   norm+=x*x
+  }
+  return dot/Math.sqrt(norm)
+ }
+ const werte=ref.gruppen.map(g=>Math.max(...g.map(score)))
+ const best=Math.max(...werte),i=werte.indexOf(best)
+ const gegen=Math.max(...ref.falsch.map(score))
+ const unsicher=/\b(?:nicht|nie|kein\w*|niemals)\b/i.test(satz)
+ let art='offen'
+ if(satz.length<=420&&(satz.match(/\p{L}+/gu)||[]).length>=3&&!satz.endsWith('?')&&score(ref.frage)<.92){
+  if(gegen>.73&&gegen>best+.04)art='falsch'
+  else if(best>.69&&best>gegen+.045&&(!unsicher||best>.86))art='richtig'
+  else if(best>.46)art='teil'
+ }
+ const hinweis=art==='richtig'?'Ihre Aussage passt zum Schwerpunkt „'+f.teile[i][2]+'“.':(art==='falsch'?'Hier könnte eine Verwechslung vorliegen. ':art==='teil'?'Präzisieren Sie den Zusammenhang. ':'Der Bezug ist noch unklar. ')+f.teile[i][3]
+ return {art,i,hinweis}
+}
+function feedback(area,f,box){
+ const feld=markierfeld(area)
+ const panel=element(box,'details','','feedback')
+ element(panel,'summary','Sofortfeedback')
+ const body=element(panel,'div','')
+ body.setAttribute('aria-live','polite')
+ element(panel,'p','Der automatische Vergleich ist eine Lernhilfe. Prüfen Sie die Hinweise am Hörtext.','hint')
+ let timer,revision=0,lauf=-1
+ async function pruefen(){
+  if(lauf===revision)return
+  const n=lauf=revision,text=area.value,teile=aussagen(text,{zitate:[],stellen:[]})
+  const status=s=>{if(n===revision)body.textContent=s}
+  if(!teile.length){status('Formulieren Sie eine eigene Antwort.');return}
+  status(geladen?'Vergleiche Aussagen …':'Das Sprachmodell wird geladen. Beim ersten Mal ca. 145 MB …')
+  try{
+   const urteile=[]
+   for(let k=0;k<teile.length;k+=10){
+    const gruppe=teile.slice(k,k+10)
+    const [vektoren,[index,daten]]=await analysieren(gruppe.map(t=>t.satz.slice(0,420)),status,['hoeren.json','hoeren.bin'])
+    if(n!==revision)return
+    gruppe.forEach((t,j)=>urteile.push(auswerten(f,t.satz,vektoren[j],index[f.id],daten)))
+   }
+   body.replaceChildren()
+   const erkannt=new Set(urteile.filter(u=>u.art==='richtig').map(u=>u.i))
+   element(body,'b',erkannt.size===2?'Beide Gedanken erkannt':'Noch zu prüfen')
+   f.teile.forEach((t,i)=>{
+    if(!erkannt.has(i))hoerstelle(element(body,'p',t[3]+' '),f,i,()=>area.focus())
+   })
+   urteile.forEach((u,j)=>{
+    u.inhalt=()=>{
+     const p=document.createElement('p')
+     element(p,'b',kategorie[u.art])
+     p.append(u.hinweis)
+     hoerstelle(p,f,u.i,()=>area.value===text?feld.select(teile[j]):area.focus())
+     return p
+    }
+    const b=element(body,'button',kategorie[u.art],'satzwahl '+u.art)
+    element(b,'span',teile[j].satz)
+    b.onclick=()=>feld.select(teile[j])
+    element(body,'p',u.hinweis)
+   })
+   element(body,'p','Klicken Sie auf eine farbige Aussage oder drücken Sie Alt + Enter, um die passende Stelle nochmals zu hören.','hint')
+   feld.draw(teile,urteile,{zitate:[],stellen:[]})
+  }catch{
+   if(n!==revision)return
+   stoppen()
+   status('Der Vergleich konnte nicht geladen werden. ')
+   element(body,'button','Erneut versuchen').onclick=()=>{lauf=-1;pruefen()}
+  }
+ }
+ panel.ontoggle=()=>{if(panel.open)pruefen()}
+ area.addEventListener('input',()=>{
+  revision++
+  feld.clear()
+  clearTimeout(timer)
+  body.textContent='Warte auf Schreibpause …'
+  if(!area.value.trim()){panel.open=false;return}
+  timer=setTimeout(()=>{panel.open=true;pruefen()},850)
+ })
+}
+let speicherbar=true
+function stand(){
+ const n=hoerfragen.filter(f=>$('antwort-'+f.id).value.trim()).length
+ $('stand').textContent=n+' von 3 · '+(speicherbar?'Lokal gespeichert':'Nur in diesem Tab')
+}
+for(const f of hoerfragen){
+ const box=element($('questions'),'article','')
+ box.id=f.id
+ element(box,'small','Hörfrage '+f.id.slice(2)+' · '+f.title)
+ const label=element(box,'label',f.q)
+ const leiste=element(box,'div','','zeiten')
+ const area=element(box,'textarea','')
+ area.id=label.htmlFor='antwort-'+f.id
+ area.value=hoerAntwort(f.id)
+ area.placeholder='Ihre Antwort in eigenen Worten …'
+ area.oninput=()=>{
+  try{localStorage.setItem('lessing-hoeren-'+f.id,area.value)}catch{speicherbar=false}
+  stand()
+ }
+ f.teile.forEach((t,i)=>hoerstelle(leiste,f,i,()=>area.focus()))
+ feedback(area,f,box)
+}
+stand()
+if(hoerfragen.some(f=>f.id===location.hash.slice(1)))$(location.hash.slice(1)).scrollIntoView()
