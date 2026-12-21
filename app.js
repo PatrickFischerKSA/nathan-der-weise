@@ -249,11 +249,13 @@ $('dismissQuote').onclick=dismissQuote
 $('insertQuote').onclick=()=>{
  if(!quotation)return
  const area=$($('quoteTarget').value)
- const pos=area.selectionEnd
+ zitatEinfuegen(area,area.selectionEnd,quotation)
+}
+function zitatEinfuegen(area,pos,zitat){
  const left=area.value.slice(0,pos),right=area.value.slice(pos)
  const before=left && !/[\s(\[]$/.test(left)?' ':''
  const after=right && !/^[\s.,!?;:)\]]/.test(right)?' ':''
- const citation=before+'«'+quotation.text+'» ('+quotation.source+')'+after
+ const citation=before+'«'+zitat.text+'» ('+zitat.source+')'+after
  dismissQuote()
  area.setRangeText(citation,pos,pos,'end')
  area.dispatchEvent(new Event('input',{bubbles:true}))
@@ -420,6 +422,78 @@ function tippAbspielen(area,seq,stelle){
  reader.scrollBy({top:verses[anker].getBoundingClientRect().top-reader.getBoundingClientRect().top-18,behavior:'instant'})
  $('player').focus({preventScroll:true})
 }
+// Im Popup bleibt die Zielantwort fest mit der ursprünglichen Frage verbunden.
+function popupZitat(block,area,k,a,b){
+ const auswahl=document.createElement('details')
+ auswahl.className='popupZitat'
+ const titel=document.createElement('summary')
+ titel.textContent='Zitat auswählen'
+ auswahl.append(titel)
+ block.append(auswahl)
+ auswahl.ontoggle=()=>{
+  if(!auswahl.open||auswahl.childElementCount>1)return
+  const szene=document.createElement('div')
+  verseAufbauen(szene,k)
+  const zeilen=[]
+  let wortlaut=''
+  for(const zeile of szene.querySelectorAll('[data-vers]')){
+   const nr=Number(zeile.dataset.vers)
+   if(nr<a||nr>b)continue
+   zeile.querySelectorAll('.speaker,.regie').forEach(el=>{
+    if(el.matches('.speaker')&&el.nextSibling?.nodeType===Node.TEXT_NODE){
+     el.nextSibling.data=el.nextSibling.data.replace(/^\s*\.\s*/,'')
+    }
+    el.remove()
+   })
+   const rede=zeile.textContent.trim().replace(/\s+/g,' ')
+   if(!woerter(rede).length)continue
+   if(wortlaut)wortlaut+='\n'
+   const start=wortlaut.length
+   wortlaut+=rede
+   zeilen.push({nr,start,end:wortlaut.length})
+  }
+  if(!zeilen.length){
+   auswahl.append('Kein zitierbarer Vers gefunden.')
+   return
+  }
+  const info=document.createElement('p')
+  info.textContent='Für ein kürzeres Zitat markieren Sie den gewünschten Ausschnitt. Ohne Markierung übernehmen Sie die ganze Passage.'
+  const feld=document.createElement('textarea')
+  feld.readOnly=true
+  feld.rows=Math.min(7,zeilen.length+1)
+  feld.setAttribute('aria-label','Originaltext zum Zitieren')
+  feld.value=wortlaut
+  const quelleZeile=document.createElement('div')
+  quelleZeile.setAttribute('aria-live','polite')
+  const knopf=document.createElement('button')
+  knopf.type='button'
+  function lesen(){
+   const von=feld.selectionStart,bis=feld.selectionEnd
+   const ganz=von===bis
+   const text=ganz?wortlaut:wortlaut.slice(von,bis).trim()
+   const stellen=ganz?zeilen:zeilen.filter(z=>{
+    const l=Math.max(von,z.start),r=Math.min(bis,z.end)
+    return l<r&&woerter(wortlaut.slice(l,r)).length
+   })
+   const source=stellen.length?quelle({k,a:stellen[0].nr,b:stellen.at(-1).nr}):''
+   quelleZeile.textContent=source||'Markieren Sie mindestens ein Wort.'
+   knopf.disabled=!source
+   knopf.textContent=ganz?'Passage als Zitat übernehmen':'Auswahl als Zitat übernehmen'
+   return {text,source}
+  }
+  for(const event of ['selectionchange','select','keyup','pointerup'])feld.addEventListener(event,lesen)
+  knopf.onclick=()=>{
+   const zitat=lesen()
+   if(!zitat.source||!area.isConnected)return
+   knopf.closest('dialog')?.close()
+   schliesseTipp()
+   zitatEinfuegen(area,area.value.length,zitat)
+   area.scrollTop=area.scrollHeight
+  }
+  auswahl.append(info,feld,quelleZeile,knopf,'Am Ende von '+tag(area.id)+' einfügen')
+  lesen()
+ }
+}
 function tippFilmLinks(text,area,stelle){
  const links=[...text.querySelectorAll('a[data-filmstelle]')]
  const gesehen=new Set()
@@ -449,6 +523,7 @@ function tippFilmLinks(text,area,stelle){
   const sequenzen=tippSequenzen(k,+a,+b)
   const block=document.createElement('div')
   link.after(block)
+  popupZitat(block,area,k,+a,+b)
   if(!sequenzen.length){
    notiz(block,'Für diese Verse gibt es keine direkte Filmsequenz.')
    continue

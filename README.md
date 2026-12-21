@@ -120,3 +120,7 @@ Im direkten Vergleich kennzeichnet Blau die frühere Formulierung einer verbesse
 Grüne Stellen öffnen im Vergleich ein Popup mit der früheren und der aktuellen Passage. Die Erklärung verbindet das Ergebnis der automatischen Prüfung mit dem Lernziel der Teilfrage oder erläutert die Änderung am Beleg und seiner Fundstelle. Bei einem unveränderten Zitat werden die jeweils zugeordneten Aussagen mit angezeigt. Die 170 Lernziele stehen in `fortschritt.js` in der Reihenfolge der Leitfragen.
 
 „Im Original nachlesen“ öffnet die markierten Verse in einem neuen Tab. Bei verbesserten Aussagen haben zugeordnete passende Zitate Vorrang vor den Leitversen. Für Zitate und Quellenangaben gilt die geprüfte Fundstelle. „Ansehen und mitlesen“ spielt die zugehörige Sequenz mit synchronem Lesetext ab. Kürzungen und verwandte Szenen sind ausdrücklich gekennzeichnet. „Zur Verbesserung zurück“ öffnet wieder dieselbe Erklärung, solange die Antwort unverändert ist.
+
+### Direkt im Popup zitieren
+
+„Zitat auswählen“ öffnet unter der verlinkten Fundstelle den gesprochenen Text ohne Rollen- und Regieangaben. Markieren Sie einen Ausschnitt oder übernehmen Sie die ganze Passage. Die Vorschau berechnet Akt, Auftritt und Versbereich aus der Auswahl. Das Zitat wird am Ende der Antwort eingefügt, aus der das Popup geöffnet wurde. Dies funktioniert auch über Auftrittsgrenzen hinweg und bei Versen ohne Filmsequenz. Die Antwort wird wie beim Schreiben gespeichert und erneut geprüft.

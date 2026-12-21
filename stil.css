@@ -237,3 +237,10 @@ dialog.fortschritt{width:min(92vw,490px);max-height:85dvh;overflow:auto;overscro
 .fortschritt .versbezug a{color:#13533f;text-decoration:underline;text-underline-offset:3px}
 .vergleich .fortschritt .tippFilm{display:block;width:100%;margin:9px 0 0;line-height:1.4;font-size:14px}
 .fortschritt .tippFilmInfo{margin-top:6px;color:#384f49;font-size:14px}
+.popupZitat{color:#35534b;margin:6px 0;font:14px/1.45 system-ui}
+.popupZitat summary{cursor:pointer;color:#175638;font-weight:650;padding:6px 0}
+.popupZitat[open]{border-block:1px solid #c5d6cd;padding-bottom:9px}
+.popupZitat textarea[readonly]{margin:8px 0;padding:8px;min-height:5em;max-height:30vh;font:17px/1.5 Georgia,serif;color:#24372e;background:#fffefa;user-select:text}
+.popupZitat div{font-weight:600}
+.direkttipp .popupZitat button,.vergleich .popupZitat button{display:block;width:100%;margin:8px 0;padding:9px;font-size:14px;background:#175638;color:white}
+.popupZitat button:disabled{opacity:.55}
