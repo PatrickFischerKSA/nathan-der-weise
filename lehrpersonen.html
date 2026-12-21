@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="de-CH">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Lehrpersonen · Nathan der Weise</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f7f6f1;color:#173e3a;font:16px/1.6 system-ui,sans-serif}
+header{background:#173e3a;color:#fffaf0}
+header div,main{width:min(94%,920px);margin:auto}
+header div,.row,nav{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+header div{justify-content:space-between;padding:15px 0}
+header a{color:inherit;text-decoration:none}
+header b,h1,h2{font-family:Georgia,serif}
+header b{font-size:21px}
+h1{font-size:clamp(32px,6vw,50px);line-height:1.1;margin:8px 0}
+h2{font-size:23px;line-height:1.28;margin:8px 0 14px}
+small,label,summary{color:#963d20;font-weight:650}
+small{text-transform:uppercase;letter-spacing:.1em}
+main{padding:36px 0 80px}
+form,article{background:white;padding:clamp(16px,4vw,32px);border:1px solid #dedacf;border-radius:10px;margin:18px 0}
+form{max-width:530px;margin:42px auto}
+button,input,select{font:inherit;border:1px solid #c2c9bf;border-radius:7px;padding:8px 13px;background:white;color:inherit;max-width:100%}
+button,summary{cursor:pointer}
+button:hover,button[aria-pressed=true],form button{background:#173e3a;color:white}
+form input{width:100%;margin:8px 0 16px}
+nav{margin:22px 0 12px;gap:6px}
+#search{flex:1;min-width:min(230px,100%)}
+details{border-top:1px solid #dedacf;padding-top:12px}
+blockquote{margin:18px 0;padding-left:15px;border-left:3px solid #c99a66}
+a{color:#20655a;text-underline-offset:3px}
+blockquote a{font-weight:650;font-size:14px}
+blockquote p{display:grid;grid-template-columns:44px 1fr;font:18px/1.5 Georgia,serif;margin:2px 0}
+i{font:13px/2 system-ui;color:#63756f}
+em{font:600 13px system-ui;color:#963d20}
+#status{font-size:14px}
+[hidden]{display:none!important}
+@media print{
+header,nav,.row,summary,#status,form{display:none}
+body,main{background:white;color:black;font-size:10pt;width:100%;padding:0}
+article{padding:8pt 0;border:0;border-top:1px solid #888}
+h1{font-size:18pt}h2{font-size:13pt}
+blockquote{break-inside:avoid;margin:8pt 0}
+blockquote p{font-size:10pt}
+a{text-decoration:none}
+small,h2,article>p{break-after:avoid}
+}
+</style>
+<header><div><b>Nathan der Weise</b><a href="index.html">← Zur Lektüre</a></div></header>
+<main>
+<small>Lehrpersonen · Lessing</small>
+<h1>Musterantworten</h1>
+<p>79 Fragen und 6 Rollen zur Ringparabel · Akt I bis V</p>
+<form id="login">
+<label for="password">Passwort für Lehrpersonen</label>
+<input id="password" type="password" required autocomplete="current-password">
+<button>Bereich öffnen</button>
+<p id="error" role="alert" hidden></p>
+</form>
+<section id="content" hidden>
+<p>Die Antworten zeigen mögliche Lesarten. Auch andere Deutungen können überzeugen, wenn sie am Text begründet sind. Die Verszählung folgt der Lernumgebung. Ein Klick auf eine Quellenangabe öffnet die markierte Stelle in einem neuen Tab.</p>
+<nav aria-label="Nach Akt filtern"></nav>
+<div class="row">
+<select id="sort" aria-label="Reihenfolge"><option>Nach Auftritt</option><option>Nach Arbeitsblatt</option></select>
+<input id="search" type="search" placeholder="Frage, Stichwort oder Vers …" aria-label="Suchen">
+<button id="print">Auswahl drucken</button><button id="lock">Sperren</button>
+</div>
+<p id="status" aria-live="polite"></p>
+<div id="list"></div>
+</section>
+</main>
+<script>
+'use strict'
+const $=id=>document.getElementById(id),roman=['','I','II','III','IV','V'],nav=document.querySelector('nav')
+let rows=[],act=0
+function add(parent,tag,text){
+ const e=document.createElement(tag)
+ if(text)e.textContent=text
+ parent.append(e)
+ return e
+}
+function scene(k){return roman[k[0]]+','+k.slice(2)}
+function label(id){
+ const [sheet,num]=id.split('.')
+ return sheet==='Ring'?'Ringparabel · Rolle '+num:'Blatt '+sheet+' · Frage '+num
+}
+function render(){
+ const bySheet=$('sort').selectedIndex,term=$('search').value.trim().toLowerCase()
+ const group=x=>x.id.startsWith('Ring')?3:roman.indexOf(x.id.split('.')[0])
+ const view=rows.filter(x=>(!act||act===(bySheet?group(x):+x.k[0]))&&(!term||
+ [x.id,label(x.id),x.title,x.q,x.a,...x.r.flatMap(r=>r.parts.map(([n,s,t])=>n+' '+s+' '+t))].join(' ').toLowerCase().includes(term)))
+ if(bySheet)view.sort((x,y)=>group(x)-group(y)||Number(x.id.startsWith('Ring'))-Number(y.id.startsWith('Ring'))||parseInt(x.id.split('.')[1])-parseInt(y.id.split('.')[1]))
+ Array.from(nav.children).forEach((b,i)=>{
+  b.textContent=i?(bySheet?'Blatt ':'Akt ')+roman[i]:'Alle'
+  b.setAttribute('aria-pressed',String(i===act))
+ })
+ $('status').textContent=view.length?view.length+' von '+rows.length+' Musterantworten':'Keine Treffer. Ändern Sie die Suche oder den Filter.'
+ $('print').disabled=!view.length
+ $('list').replaceChildren()
+ for(const x of view){
+  const a=add($('list'),'article')
+  add(a,'small',label(x.id)+' · '+scene(x.k)+' · '+x.title)
+  add(a,'h2',x.q)
+  if(x.id.startsWith('Ring'))add(a,'em','Erfundene Rollenrede zur Diskussion')
+  add(a,'p',x.a)
+  const box=add(a,'details')
+  add(box,'summary','Textbelege · '+x.r.map(r=>r.first===r.last?'V. '+r.first:'V. '+r.first+'–'+r.last).join(' · '))
+  for(const r of x.r){
+   const q=add(box,'blockquote')
+   const link=add(q,'a',scene(r.k)+' · V. '+r.first+(r.last===r.first?'':'–'+r.last)+' ↗')
+   link.href='index.html?verse='+r.first+'-'+r.last+'#'+r.k
+   link.target='_blank'
+   link.rel='noopener'
+   let previous=''
+   for(const [n,s,t] of r.parts){
+    const line=add(q,'p')
+    add(line,'i',String(n))
+    const span=add(line,'span')
+    if(previous!==s)add(span,'em',s+' · ')
+    span.append(t)
+    previous=s
+   }
+  }
+ }
+}
+roman.forEach((_,i)=>add(nav,'button').onclick=()=>{act=i;render()})
+$('search').oninput=$('sort').onchange=render
+$('print').onclick=()=>window.print()
+let restore=[]
+window.onbeforeprint=()=>{restore=[...document.querySelectorAll('details:not([open])')];restore.forEach(x=>x.open=true)}
+window.onafterprint=()=>restore.forEach(x=>x.open=false)
+function lock(){
+ rows=[]
+ $('list').replaceChildren()
+ $('search').value=$('password').value=''
+ $('content').hidden=true
+ $('login').hidden=false
+ $('error').hidden=true
+ act=0
+}
+$('lock').onclick=lock
+window.onpagehide=lock
+$('login').onsubmit=async event=>{
+ event.preventDefault()
+ const button=event.submitter
+ button.disabled=true
+ $('error').hidden=true
+ let message='Die Lösungsdatei konnte nicht geladen werden. Öffnen Sie diese Seite über GitHub Pages und prüfen Sie die Verbindung.'
+ try{
+  const res=await fetch('loesungen.dat?v=1')
+  if(!res.ok)throw Error()
+  const bytes=new Uint8Array(await res.arrayBuffer())
+  const key=await crypto.subtle.importKey('raw',new TextEncoder().encode($('password').value.trim()),'PBKDF2',false,['deriveKey'])
+  const secret=await crypto.subtle.deriveKey({name:'PBKDF2',salt:bytes.slice(0,16),iterations:600000,hash:'SHA-256'},key,{name:'AES-GCM',length:256},false,['decrypt'])
+  message='Öffnen fehlgeschlagen. Bitte prüfen Sie das Passwort.'
+  const plain=await crypto.subtle.decrypt({name:'AES-GCM',iv:bytes.slice(16,28)},secret,bytes.slice(28))
+  rows=JSON.parse(new TextDecoder().decode(plain))
+  render()
+  $('login').hidden=true
+  $('content').hidden=false
+ }catch{
+  $('error').textContent=message
+  $('error').hidden=false
+ }finally{button.disabled=false;$('password').value=''}
+}
+</script>
+</html>

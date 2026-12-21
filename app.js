@@ -535,3 +535,11 @@ video.ontimeupdate=()=>{
 }
 $('pip').onclick=async()=>{if(document.pictureInPictureElement) await document.exitPictureInPicture();else await video.requestPictureInPicture()}
 render()
+
+// Direktlink aus dem Lehrpersonenbereich, auch bei geteilten Versen.
+const beleg=new URLSearchParams(location.search).get('verse')?.match(/^(\d+)-(\d+)$/)
+if(beleg){
+ const hits=[...reader.querySelectorAll('[data-vers]')].filter(e=>+e.dataset.vers>=+beleg[1]&&+e.dataset.vers<=+beleg[2])
+ hits.forEach(e=>e.closest(".verse").classList.add('passage'))
+ hits[0]?.scrollIntoView({block:'center'})
+}

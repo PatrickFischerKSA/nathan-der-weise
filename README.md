@@ -65,3 +65,9 @@ Die Versangaben bei jeder Frage und jedem Zusatzverweis beziehen sich auf die ma
 ## Zweiter Akt
 
 Die 17 Fragen aus NathanZweiterAkt.pdf behalten ihre Blattnummern. Fragen 1–3 stehen bei II,1, Fragen 4–6 bei II,2, Frage 7 bei II,3, Fragen 8–13 bei II,5, Fragen 14–15 bei II,7 und Fragen 16–17 bei II,9. Ergänzende Belege führen auch zu anderen Auftritten. Die Vertiefungsfragen aus Blatt III und vorhandene Notizen bleiben erhalten. Hinweise zu Kürzungen unterscheiden die Textbelege von den Filmstellen.
+
+## Lehrpersonen
+
+Der Link im Fussbereich öffnet `lehrpersonen.html`. Die Musterantworten und Belege liegen verschlüsselt in `loesungen.dat`. Das gemeinsame Passwort wird ausserhalb des Repositorys aufbewahrt und separat weitergegeben. Die Seite entschlüsselt die Inhalte im Browser. Über «Sperren» lässt sich die Ansicht wieder schliessen. Gedruckte oder exportierte Kopien sind ungeschützt.
+
+Die Sortierung nach Auftritt folgt dem Lesetext. Bei der Sortierung nach Arbeitsblatt stehen die beiden Vertiefungen aus Akt II bei Blatt III. Die Druckansicht umfasst alle Treffer der aktuellen Auswahl und öffnet deren Belege.
