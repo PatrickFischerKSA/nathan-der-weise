@@ -155,27 +155,27 @@ function belegWirkung(id,z,urteil,vektor,zitatvektor,satz){
  const fund=z.pruefung.fund
  const frage=leitfragen[id][urteil.thema]
  const sprecher=fund?.sprecher.length===1?' ('+fund.sprecher[0]+')':''
- if(!fund)return ['offen','Erst den Wortlaut eindeutig zuordnen. Danach lässt sich der Bezug zur Aussage prüfen.']
+ if(!fund)return ['offen','Erst den Wortlaut eindeutig zuordnen. Danach lässt sich der Bezug zur Aussage prüfen.','fund']
  const behauptet=satz.match(/\b(Nathan|Daja|Saladin|Sittah|Recha|Al-Hafi|Tempelherr|Klosterbruder|Patriarch)\s+(?:sagt|fragt|spricht|ruft|äussert|antwortet|erklärt|behauptet|meint|betont|erwidert|erzählt)\b/i)
  if(behauptet&&fund.sprecher.length===1&&fund.sprecher[0]!=='Derwisch'&&behauptet[1].toLowerCase()!==fund.sprecher[0].toLowerCase()){
-  return ['teil','Ihre Aussage nennt '+behauptet[1]+', die zitierte Passage spricht '+fund.sprecher[0]+'. Prüfen Sie die Sprecherangabe. Wenn Sie eine fremde Schilderung nutzen, erläutern Sie deren Perspektive.']
+  return ['teil','Ihre Aussage nennt '+behauptet[1]+', die zitierte Passage spricht '+fund.sprecher[0]+'. Prüfen Sie die Sprecherangabe. Wenn Sie eine fremde Schilderung nutzen, erläutern Sie deren Perspektive.','figur']
  }
- if(urteil.art==='falsch'||urteil.nah)return ['teil','Prüfen Sie die Richtung Ihrer Aussage am Wortlaut'+sprecher+'. '+pruefhilfen[id][1]]
- if(urteil.frage||urteil.knapp||urteil.lang)return ['offen','Formulieren Sie zuerst eine überprüfbare Behauptung. '+frage]
+ if(urteil.art==='falsch'||urteil.nah)return ['teil','Prüfen Sie die Richtung Ihrer Aussage am Wortlaut'+sprecher+'. '+pruefhilfen[id][1],'richtung']
+ if(urteil.frage||urteil.knapp||urteil.lang)return ['offen','Formulieren Sie zuerst eine überprüfbare Behauptung. '+frage,'these']
  const anzahl=woerter(z.zitat).length
- if(anzahl<3)return ['teil','Das Zitat ist sehr kurz. Nehmen Sie das Verb und die zugehörige Person oder den entscheidenden Gegensatz mit auf.']
+ if(anzahl<3)return ['teil','Das Zitat ist sehr kurz. Nehmen Sie das Verb und die zugehörige Person oder den entscheidenden Gegensatz mit auf.','kurz']
  const gleichheit=vektor.reduce((s,x,i)=>s+x*zitatvektor[i],0)
  const anteil=thema=>fund.nrn.filter(n=>feedbackVerse[id].some(([a,b],i)=>n>=a&&n<=b&&(Number(belegAspekte[id][i])&(1<<thema)))).length/fund.nrn.length
  const passend=anteil(urteil.thema),andere=anteil(1-urteil.thema)
- if(gleichheit>.96)return ['teil','Aussage und Zitat sind fast gleich formuliert. Deuten Sie mit eigenen Worten, was die Formulierung'+sprecher+' zeigt.']
- if(anzahl>80||fund.nrn.length>10)return ['teil','Der Ausschnitt umfasst viele Gedanken. Kürzen Sie ihn auf die Wörter, die Ihre Behauptung tragen. '+frage]
- if(urteil.art==='offen')return ['offen','Der Zusammenhang ist nicht eindeutig. Benennen Sie die entscheidenden Wörter'+sprecher+' und erklären Sie deren Bedeutung für Ihre These. '+frage]
- if(passend===0&&andere>0&&gleichheit<.52)return ['teil','Diese Stelle passt eher zur anderen Teilfrage. '+leitfragen[id][1-urteil.thema]+' Verbinden Sie sie mit der dazugehörigen Aussage oder wählen Sie für diese These einen genaueren Beleg.']
+ if(gleichheit>.96)return ['teil','Aussage und Zitat sind fast gleich formuliert. Deuten Sie mit eigenen Worten, was die Formulierung'+sprecher+' zeigt.','gleich']
+ if(anzahl>80||fund.nrn.length>10)return ['teil','Der Ausschnitt umfasst viele Gedanken. Kürzen Sie ihn auf die Wörter, die Ihre Behauptung tragen. '+frage,'lang']
+ if(urteil.art==='offen')return ['offen','Der Zusammenhang ist nicht eindeutig. Benennen Sie die entscheidenden Wörter'+sprecher+' und erklären Sie deren Bedeutung für Ihre These. '+frage,'unklar']
+ if(passend===0&&andere>0&&gleichheit<.52)return ['teil','Diese Stelle passt eher zur anderen Teilfrage. '+leitfragen[id][1-urteil.thema]+' Verbinden Sie sie mit der dazugehörigen Aussage oder wählen Sie für diese These einen genaueren Beleg.','andere']
  if((passend>=.45&&gleichheit>=.30||gleichheit>=.62)&&urteil.art==='richtig'&&anzahl>=5){
-  return ['richtig','Der Wortlaut'+sprecher+' passt wahrscheinlich zur Aussage. Heben Sie die entscheidende Wendung hervor und erklären Sie, wie sie Ihre Deutung stützt.']
+  return ['richtig','Der Wortlaut'+sprecher+' passt wahrscheinlich zur Aussage. Heben Sie die entscheidende Wendung hervor und erklären Sie, wie sie Ihre Deutung stützt.','passend']
  }
- if(!passend&&gleichheit<.25)return ['falsch','Der Zusammenhang ist kaum erkennbar. Welche Wörter'+sprecher+' belegen genau diese Behauptung? Begründen Sie den Bezug oder wählen Sie eine andere Passage. '+frage]
- return ['teil','Die Stelle'+sprecher+' allein lässt den Schluss noch offen. Ergänzen Sie einen Satz, der vom Wortlaut zu Ihrer Aussage führt. '+frage]
+ if(!passend&&gleichheit<.25)return ['falsch','Der Zusammenhang ist kaum erkennbar. Welche Wörter'+sprecher+' belegen genau diese Behauptung? Begründen Sie den Bezug oder wählen Sie eine andere Passage. '+frage,'fern']
+ return ['teil','Die Stelle'+sprecher+' allein lässt den Schluss noch offen. Ergänzen Sie einen Satz, der vom Wortlaut zu Ihrer Aussage führt. '+frage,'luecke']
 }
 function belegZeile(box,art,titel,info){
  const p=document.createElement('p'),b=document.createElement('b')

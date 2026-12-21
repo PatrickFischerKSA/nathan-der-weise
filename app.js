@@ -441,7 +441,7 @@ function zitatZiel(stelle,teile,befund,text){
    return [{start,end,nr:i+1,aktiv:z===beleg,alt:text.slice(start,end),z}]
   })
  }
- if(teile[index])return {pos:teile[index].end,nummer:index+1,kandidaten}
+ if(teile[index])return {pos:teile[index].end,nummer:index+1,satz:teile[index].satz,kandidaten}
  // Ohne eigene Aussage den vorhandenen Beleg samt Quelle zusammenlassen.
  return {pos:Math.max(beleg.end,beleg.stelle?.end??0),kandidaten}
 }
@@ -532,6 +532,7 @@ function popupZitat(block,area,k,a,b,ziel){
     if(zwischen.trim())neu=vor?quelleNeu+zwischen+wortlautNeu:wortlautNeu+zwischen+quelleNeu
    }
    zitatSchreiben(area,start,end,neu)
+   zeigeBelegwechsel(area,ziel,alt,neu)
   }
   knopf.onclick=()=>uebernehmen(null)
   ersetzen.onclick=()=>{if(bisher)uebernehmen(bisher)}
