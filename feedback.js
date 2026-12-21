@@ -388,6 +388,97 @@ function hinweisText(id,z){
  if(z.nah)return 'Prüfen Sie die Formulierung und mögliche Verneinungen. '+pruefhilfen[id][1]
  return 'Der Bezug zur Aufgabe ist noch unklar. '+frage
 }
+// Das Textfeld bleibt editierbar. Nur die tatsächlichen Zeilenstücke der
+// Hintergrundmarkierungen öffnen beim Antippen den zugehörigen Hinweis.
+let aktiverTipp=null
+function schliesseTipp(fokus=false){
+ const t=aktiverTipp
+ if(!t)return
+ aktiverTipp=null
+ t.events.abort()
+ t.box.remove()
+ t.area.removeAttribute('aria-controls')
+ if(fokus&&t.area.isConnected)t.area.focus({preventScroll:true})
+}
+function zeigeTipp(area,mark,zeile,tastatur=false){
+ schliesseTipp()
+ const {typ,art='offen',inhalt,start,end}=mark.info
+ const box=document.createElement('div'),events=new AbortController()
+ aktiverTipp={area,box,events,start,typ,zeile}
+ box.className='direkttipp '+art
+ box.id='direkttipp'
+ box.setAttribute('role','dialog')
+ box.setAttribute('aria-labelledby','tippTitel')
+ box.setAttribute('aria-describedby','tippText')
+ area.setAttribute('aria-controls',box.id)
+ const kopf=document.createElement('div'),titel=document.createElement('b'),zu=document.createElement('button')
+ titel.id='tippTitel'
+ titel.textContent={aussage:'Aussage',zitat:'Zitat',quelle:'Quellenangabe'}[typ]
+ zu.type='button'
+ zu.className='tippZu'
+ zu.setAttribute('aria-label','Hinweis schliessen')
+ zu.textContent='×'
+ zu.onclick=()=>schliesseTipp(true)
+ kopf.append(titel,zu)
+ const text=document.createElement('div')
+ text.id='tippText'
+ text.setAttribute('aria-live','polite')
+ text.append(inhalt())
+ const bearbeiten=document.createElement('button')
+ bearbeiten.type='button'
+ bearbeiten.textContent='Stelle markieren'
+ bearbeiten.onclick=()=>{
+  schliesseTipp(true)
+  area.setSelectionRange(start,end)
+ }
+ box.append(kopf,text,bearbeiten)
+ document.body.append(box)
+ function position(){
+  if(!mark.isConnected)return schliesseTipp()
+  const view=window.visualViewport
+  const x=view?.offsetLeft||0,y=view?.offsetTop||0
+  const w=view?.width||innerWidth,h=view?.height||innerHeight
+  const r=mark.getClientRects()[zeile]||mark.getBoundingClientRect()
+  const rand=10
+  box.style.width=Math.min(348,w-2*rand)+'px'
+  const feld=area.getBoundingClientRect()
+  box.style.maxHeight=(h-2*rand)+'px'
+  // Wenn Platz ist, bleibt der gesamte Antworttext neben dem Hinweis sichtbar.
+  const platz=Math.max(y+h-feld.bottom,feld.top-y)-2*rand
+  const anker=platz>=box.offsetHeight?feld:r
+  const unten=y+h-anker.bottom-2*rand,oben=anker.top-y-2*rand
+  box.style.maxHeight=Math.min(h-2*rand,Math.max(158,unten,oben))+'px'
+  const links=Math.max(x+rand,Math.min(x+w-box.offsetWidth-rand,(r.left+r.right-box.offsetWidth)/2))
+  const top=unten>=box.offsetHeight||unten>=oben?anker.bottom+rand:anker.top-box.offsetHeight-rand
+  box.style.left=links+'px'
+  box.style.top=Math.max(y+rand,Math.min(y+h-box.offsetHeight-rand,top))+'px'
+ }
+ position()
+ const opt={capture:true,signal:events.signal}
+ document.addEventListener('pointerdown',e=>{if(!box.contains(e.target))schliesseTipp()},opt)
+ document.addEventListener('focusin',e=>{
+  if(e.target!==area&&!box.contains(e.target))schliesseTipp()
+ },opt)
+ document.addEventListener('keydown',e=>{
+  if(e.key==='Escape'){
+   e.preventDefault()
+   e.stopPropagation()
+   schliesseTipp(true)
+  }else if(e.target===area&&e.key==='Tab'&&!e.shiftKey){
+   e.preventDefault()
+   zu.focus({preventScroll:true})
+  }else if(e.target===area&&!e.altKey)schliesseTipp()
+ },opt)
+ document.addEventListener('scroll',e=>{
+  if(!box.contains(e.target)&&e.target!==document)schliesseTipp()
+  else if(e.target===document)position()
+ },opt)
+ window.addEventListener('resize',position,opt)
+ window.visualViewport?.addEventListener('resize',position,opt)
+ window.visualViewport?.addEventListener('scroll',position,opt)
+ window.addEventListener('hashchange',()=>schliesseTipp(),opt)
+ if(tastatur)zu.focus({preventScroll:true})
+}
 // Eine Hintergrundebene lässt die native Textauswahl, Tastatur und Zitatfunktion intakt.
 function markierfeld(area){
  const frame=document.createElement('div'),layer=document.createElement('div')
@@ -405,22 +496,55 @@ function markierfeld(area){
  const resize=new ResizeObserver(sync)
  resize.observe(area)
  area.addEventListener('scroll',sync)
+ area.setAttribute('aria-keyshortcuts','Alt+Enter')
+ area.addEventListener('click',e=>{
+  if(e.detail>1||area.selectionStart!==area.selectionEnd)return
+  sync()
+  for(const mark of layer.querySelectorAll('mark')){
+   const line=[...mark.getClientRects()].findIndex(r=>
+    e.clientX>=r.left&&e.clientX<r.right&&e.clientY>=r.top&&e.clientY<=r.bottom)
+   if(line>=0)return zeigeTipp(area,mark,line)
+  }
+ })
+ area.addEventListener('keydown',e=>{
+  if(e.altKey&&e.key==='Enter'){
+   e.preventDefault()
+   const pos=area.selectionStart
+   const marks=[...layer.querySelectorAll('mark')]
+   const mark=marks.find(m=>m.info.start<=pos&&pos<m.info.end)||marks.find(m=>m.info.end===pos)
+   if(mark){
+    const r=area.getBoundingClientRect()
+    const line=[...mark.getClientRects()].findIndex(l=>l.bottom>=r.top&&l.top<r.bottom)
+    zeigeTipp(area,mark,Math.max(0,line),true)
+   }
+  }
+ })
  return {
-  clear:()=>layer.replaceChildren(),
+  clear(){
+   if(aktiverTipp?.area===area)schliesseTipp()
+   layer.replaceChildren()
+  },
   draw(teile,urteile,befund){
    // Alle Bereiche verwenden dieselben Zeichenpositionen im unveränderten Eingabewert.
    const bereiche=[]
    for(const [i,z] of urteile.entries()){
     for(const [start,end] of teile[i].ranges){
-     bereiche.push({start,end,art:z.art,typ:'aussage'})
+     bereiche.push({start,end,art:z.art,typ:'aussage',inhalt:()=>{
+      const p=document.createElement('p'),b=document.createElement('b')
+      b.textContent=kategorie[z.art]
+      p.append(b,hinweisText(area.id,z),' ',versLink(area.id,z.thema))
+      return p
+     }})
     }
    }
    for(const z of befund.zitate)bereiche.push({...z,typ:'zitat'})
    for(const s of befund.stellen)bereiche.push({...s,typ:'quelle'})
    let cursor=0
    const fragment=document.createDocumentFragment()
-   for(const {start,end,art,typ} of bereiche.sort((a,b)=>a.start-b.start)){
+   for(const info of bereiche.sort((a,b)=>a.start-b.start)){
+    const {start,end,art,typ}=info
     const mark=document.createElement('mark')
+    mark.info=info
     mark.dataset.start=start
     mark.className=typ+' '+(art||'offen')
     mark.textContent=area.value.slice(start,end)
@@ -430,6 +554,12 @@ function markierfeld(area){
    fragment.append(area.value.slice(cursor)+'\u200b')
    layer.replaceChildren(fragment)
    sync()
+   if(aktiverTipp?.area===area){
+    const t=aktiverTipp
+    const hit=[...layer.querySelectorAll('mark')].find(m=>m.info.start===t.start&&m.info.typ===t.typ)
+    if(hit)zeigeTipp(area,hit,t.zeile,t.box.contains(document.activeElement))
+    else schliesseTipp()
+   }
   },
   select(teil){
    const first=[...layer.querySelectorAll('mark')].find(m=>+m.dataset.start===teil.start)
@@ -507,7 +637,7 @@ function attachFeedback(area,panel){
    zeichnen()
    geprueft=text
    const intro=document.createElement('div')
-   intro.textContent='Automatische Einschätzung · Zum Bearbeiten eine Aussage wählen.'
+   intro.textContent='Farbige Stelle im Antwortfeld antippen oder am Cursor Alt + Enter drücken, um den Hinweis zu öffnen.'
    body.append(intro)
    for(const [i,z] of tipps.entries()){
     const p=document.createElement('p'),btn=document.createElement('button'),excerpt=document.createElement('span')

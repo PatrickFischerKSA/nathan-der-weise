@@ -198,6 +198,7 @@ function belegAnsicht(id,area,box,teile,belege,zeichnen,auswaehlen){
   const valid=s.a<=s.b&&scenes.length&&(!s.k||scenes.includes(s.k))
   s.art=valid?'offen':'falsch'
   const p=belegZeile(box,s.art,'Versangabe ohne Zitat',valid?'Die Verse existieren. Setzen Sie den genauen Wortlaut in Anführungszeichen, damit sich seine Belegkraft prüfen lässt.':'Überprüfen Sie Reihenfolge, Akt und Auftritt. Die Verse 1–3849 werden fortlaufend gezählt.')
+  s.inhalt=()=>p.cloneNode(true)
   if(scenes.length&&s.a<=s.b)p.append(fundLink({...s,k:scenes[0]}))
  }
  for(const [i,z] of zitate.entries()){
@@ -224,6 +225,8 @@ function belegAnsicht(id,area,box,teile,belege,zeichnen,auswaehlen){
    const k=textIndex().verse.get(a)?.find(k=>textIndex().verse.get(b)?.includes(k))
    if(k&&a<=b)p.append(fundLink({a,b,k}))
   }
+  if(z.stelle)z.stelle.inhalt=()=>p.cloneNode(true)
+  z.inhalt=()=>p.cloneNode(true)
   if(teile.length){
    const bind=document.createElement('select')
    bind.setAttribute('aria-label','Zugehörige Aussage zu Zitat '+(i+1))
@@ -231,6 +234,16 @@ function belegAnsicht(id,area,box,teile,belege,zeichnen,auswaehlen){
    bind.selectedIndex=Math.max(0,zuordnung(z,teile,area.value))
    const out=document.createElement('div')
    out.textContent='Bezug wird geprüft …'
+   z.inhalt=()=>{
+    const tip=document.createElement('div')
+    const bezug=document.createElement('b')
+    bezug.textContent='Bezug zu Aussage '+(bind.selectedIndex+1)
+    tip.append(bezug)
+    if(!q.fund||!z.stelle)tip.append(p.cloneNode(true))
+    tip.append(out.cloneNode(true))
+    if(q.fund&&!tip.querySelector('a'))tip.append(fundLink(q.fund))
+    return tip
+   }
    z.update=daten=>{
     out.replaceChildren()
     if(!daten){out.textContent='Belegkraft derzeit nicht prüfbar.';return}
@@ -242,7 +255,10 @@ function belegAnsicht(id,area,box,teile,belege,zeichnen,auswaehlen){
     bind.onchange=()=>{z.update(daten);zeichnen()}
    }
    card.append(bind,out)
-  }else belegZeile(card,'offen','? Aussage fehlt','Schreiben Sie in eigenen Worten, was das Zitat zeigen soll.')
+  }else{
+   const fehlt=belegZeile(card,'offen','? Aussage fehlt','Schreiben Sie in eigenen Worten, was das Zitat zeigen soll.')
+   z.inhalt=()=>!q.fund?p.cloneNode(true):fehlt.cloneNode(true)
+  }
   box.append(card)
  }
 }

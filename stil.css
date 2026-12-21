@@ -189,3 +189,12 @@ main.watching{width:min(1720px,96%)}
 .farbschluessel{font-size:13px;line-height:2;margin:2px 0 10px}
 .farbschluessel div{margin-bottom:4px;font-weight:600}
 .farbschluessel>span{padding:3px 5px;border-radius:4px;background:var(--farbe);color:var(--ton)}
+.direkttipp{position:fixed;z-index:1000;overflow:auto;overscroll-behavior:contain;padding:0 15px 14px;color:var(--ink);background:#fffefa;border:1px solid #c9cdc3;border-radius:12px;box-shadow:0 8px 32px #10262338;font:15px/1.45 system-ui,sans-serif;overflow-wrap:anywhere}
+.direkttipp>div:first-child{display:flex;align-items:center;justify-content:space-between;margin:0 -15px 12px;padding:2px 6px 2px 15px;color:var(--ton);background:var(--farbe)}
+.direkttipp .tippZu{background:transparent;color:inherit;border:0;font-size:23px;line-height:1;padding:8px 12px}
+.direkttipp .tippZu:hover{background:#ffffff90}
+.direkttipp p{margin:5px 0}
+.direkttipp p b{display:block;color:var(--ton);font-size:14px;margin-bottom:4px}
+.direkttipp a{display:block;color:#15584b;font-weight:650;margin-top:8px}
+.direkttipp>button{margin-top:10px;padding:8px 12px;font-size:14px}
+@media print{.direkttipp{display:none}}
