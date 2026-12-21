@@ -38,7 +38,7 @@ async function zeigeSeite(n){
   const viewport=blatt.getViewport({scale:2.5})
   canvas.width=viewport.width
   canvas.height=viewport.height
-  canvas.setAttribute('aria-label','Seite '+n+' der lokalen PDF-Ausgabe')
+  canvas.setAttribute('aria-label','Seite '+n+' von Nathan Messias')
   await blatt.render({canvasContext:canvas.getContext('2d'),viewport}).promise
   if(nr!==aufruf)return
   $('blatt').replaceChildren(canvas)
@@ -61,9 +61,13 @@ $('datei').onchange=async()=>{
  $('datei').value=''
  $('dateiInfo').textContent='Die PDF wird auf Ihrem Gerät geöffnet …'
  try{
+  await oeffneBuch(await file.arrayBuffer())
+ }catch{$('dateiInfo').textContent='Bitte öffnen Sie die 55-seitige PDF-Ausgabe von Nathan Messias. Die Seitenangaben beziehen sich auf diese Fassung.'}
+}
+async function oeffneBuch(daten){
   const lib=await import('./pdfjs/pdf.min.mjs')
   lib.GlobalWorkerOptions.workerSrc='./pdfjs/pdf.worker.min.mjs'
-  const buch=await lib.getDocument({data:await file.arrayBuffer(),isEvalSupported:false}).promise
+  const buch=await lib.getDocument({data:daten,isEvalSupported:false}).promise
   if(buch.numPages!==55){buch.destroy();throw Error()}
   pdf?.destroy()
   pdf=buch
@@ -71,13 +75,41 @@ $('datei').onchange=async()=>{
   document.body.classList.add('mitText')
   $('seitenleiste').hidden=$('blatt').hidden=false
   $('dateiInfo').textContent=''
-  zeigeSeite(seite)
- }catch{$('dateiInfo').textContent='Bitte öffnen Sie die 55-seitige PDF-Ausgabe von Nathan Messias. Die Seitenangaben beziehen sich auf diese Fassung.'}
+  await zeigeSeite(seite)
+}
+let laedtKlasse=false
+async function klassenAusgabe(){
+ const speicherort='nathan-messias-klasse-v1'
+ const hash=new URLSearchParams(location.hash.slice(1))
+ let code=hash.get('klasse')
+ if(code)history.replaceState(null,'',location.pathname+location.search+'#1.1')
+ else try{code=sessionStorage.getItem(speicherort)}catch{}
+ if(!code||laedtKlasse)return
+ laedtKlasse=true
+ $('laden').disabled=true
+ $('dateiInfo').textContent='Die Klassenausgabe wird geöffnet …'
+ try{
+  if(!/^[A-Za-z0-9_-]{43}$/.test(code))throw Error()
+  const bytes=Uint8Array.from(atob(code.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0))
+  const key=await crypto.subtle.importKey('raw',bytes,'AES-GCM',false,['decrypt'])
+  const res=await fetch('./messias-klasse.dat')
+  if(!res.ok)throw Error()
+  const data=new Uint8Array(await res.arrayBuffer())
+  const buch=await crypto.subtle.decrypt({name:'AES-GCM',iv:data.slice(0,12)},key,data.subarray(12))
+  await oeffneBuch(buch)
+  try{sessionStorage.setItem(speicherort,code)}catch{}
+  $('laden').hidden=true
+ }catch{
+  $('dateiInfo').textContent='Die Klassenausgabe konnte nicht geöffnet werden. Prüfen Sie die Verbindung und öffnen Sie den vollständigen Klassenlink erneut.'
+ }finally{
+  laedtKlasse=false
+  $('laden').disabled=false
+ }
 }
 function springe(n){
  zeigeSeite(n)
  if(pdf)$('seitenleiste').scrollIntoView({block:'nearest'})
- else $('datei').click()
+ else if(!laedtKlasse)$('datei').click()
 }
 function aufgabe(a,f){
  const box=add($('questions'),'section','','aufgabe')
@@ -153,7 +185,10 @@ function render(){
  document.title=a.titel+' · Nathan Messias'
 }
 $('scene').onchange=()=>location.hash=$('scene').value
-window.onhashchange=render
+window.onhashchange=()=>{
+ if(location.hash.startsWith('#klasse='))klassenAusgabe()
+ render()
+}
 $('heft').onclick=()=>{
  const liste=$('entries')
  liste.replaceChildren()
@@ -230,7 +265,7 @@ function messiasFeedback(box,area,f,von){
       const p=document.createElement('p')
       add(p,'b',kategorie[art])
       p.append(hinweis)
-      add(p,'button',pdf?'Zur Textstelle · '+seiten(f.seiten):'PDF öffnen · '+seiten(f.seiten)).onclick=()=>{schliesseTipp();springe(von)}
+      add(p,'button',pdf||laedtKlasse?'Zur Textstelle · '+seiten(f.seiten):'PDF öffnen · '+seiten(f.seiten)).onclick=()=>{schliesseTipp();springe(von)}
       return p
      }})
     })
@@ -264,3 +299,4 @@ function messiasFeedback(box,area,f,von){
  })
 }
 render()
+klassenAusgabe()
