@@ -113,7 +113,7 @@ function bildfrage(panel,id,player,start,dialog,orte,filmstelle){
      const {start,neu}=wechsel
      const z=bildbelege(area.value).find(b=>b.start===start)
      if(!z)return
-     const alt={z,original:neu,teile:bildaussagen(area.value),urteile:letzteUrteile}
+     const alt={z,ausVorschau:true,original:neu,teile:bildaussagen(area.value),urteile:letzteUrteile}
      belegEinsetzen(start,neu,ortszitat(wort,angabe),false,alt)
     }
     verknuepfen=ortskontext(add,player,filmstelle,ausVorschau,vorschauEvents.signal)
@@ -287,12 +287,12 @@ function bildfrage(panel,id,player,start,dialog,orte,filmstelle){
     const jetzt=bildnachweis(id,z,teile,urteile,quellen)
     const start=z.start,ende=z.quelle?.end??z.end
     const original=area.value.slice(start,ende)
-    function ersetzen(wort,angabe){
-     if(/[\p{L}\d]/u.test(wort))einsetzen(ortszitat(wort,angabe))
+    function ersetzen(wort,angabe,ausVorschau=false){
+     if(/[\p{L}\d]/u.test(wort))einsetzen(ortszitat(wort,angabe),false,ausVorschau)
     }
-    function einsetzen(neu,ruecknahme=false){
+    function einsetzen(neu,ruecknahme=false,ausVorschau=false){
      if(nr!==revision)return
-     const alt={z,befund:jetzt,urteile,teile,original,ruecknahme}
+     const alt={z,befund:jetzt,urteile,teile,original,ruecknahme,ausVorschau}
      belegEinsetzen(start,original,neu,ruecknahme,alt)
     }
     function umschalten(){
@@ -681,13 +681,21 @@ function ortsvergleich(parent,add,id,alt,z,jetzt,teile,urteile,verknuepfen,wechs
   }
   weiter.append(jetztKontext?'Beide Aspekte sind erkennbar. Prüfen Sie, ob Sie den Beleg kürzen können, ohne den Zusammenhang zu verlieren.':'Der Bezug wird noch klarer, wenn das Zitat für sich verständlich ist. '+praeziser[id][thema])
  }
- wechselAnzeigen(block)
+ if(!alt.ausVorschau)wechselAnzeigen(block)
  const auswahl=add(block,'details','','ortsbelege')
+ if(alt.ausVorschau){
+  auswahl.classList.add('ortsdirekt')
+  auswahl.open=true
+ }
  add(auswahl,'summary','Beide Zitate im Text und Film vergleichen')
- add(auswahl,'p','Öffnen Sie einen Absatz und markieren Sie darin einen neuen Beleg. Die Auswahl ersetzt das Zitat unter «Jetzt».')
+ add(auswahl,'p',alt.ausVorschau
+  ?'Die Markierungen zeigen beide Zitate im Original. Wählen Sie eine Filmstelle, um den jeweiligen Ort zu sehen.'
+  :'Öffnen Sie einen Absatz und markieren Sie darin einen neuen Beleg. Die Auswahl ersetzt das Zitat unter «Jetzt».')
  const spalten=add(auswahl,'div','','ortsspalten')
  auswahl.ontoggle=()=>{
-  if(auswahl.open)auswahl.scrollIntoView({block:'nearest'})
+  if(auswahl.open){
+   if(!alt.ausVorschau)auswahl.scrollIntoView({block:'nearest'})
+  }
   else{
    auswahl.querySelector('video')?.pause()
    auswahl.querySelector('.ortskino')?.remove()
@@ -695,9 +703,15 @@ function ortsvergleich(parent,add,id,alt,z,jetzt,teile,urteile,verknuepfen,wechs
  }
  for(const [name,text,beleg,daten] of [['Bisher',alt.original,alt.z,alt.befund],['Jetzt',ortszitat(z.text,z.quelle.text),z,jetzt]]){
   const karte=add(spalten,'article')
-  add(karte,'b',name)
+  add(karte,'b',name==='Jetzt'&&alt.ausVorschau?'Jetzt · aus der Vorschau':name)
+  if(daten.quelle&&daten.quelle!==daten.genannt){
+   add(karte,'p','Die Quellenangabe fehlt oder weicht ab. Angezeigt wird die gefundene Textstelle.','ortswarnung')
+  }else if(!daten.quelle&&daten.genannt){
+   add(karte,'p','Der Wortlaut ist hier nicht nachweisbar. Prüfen Sie den angegebenen Abschnitt.','ortswarnung')
+  }
   verknuepfen(karte,name,text,beleg,daten,auswahl)
  }
+ if(alt.ausVorschau)wechselAnzeigen(block)
 }
 
 // Das Vergleichspaar und alle Einträge im Verlauf teilen sich einen Player.
@@ -717,6 +731,21 @@ function ortskontext(add,player,filmstelle,ersetzen,signal=aktiverTipp.events.si
   ziel.append(kino)
   const {titel,url,start,ende}=clip
   const zeile=add(kino,'div',name+' · '+titel)
+  if(ziel.classList.contains('ortsdirekt')){
+   const links=[...ziel.querySelectorAll('.ortsspalten article')].map(karte=>karte.querySelector('.ortsclip')).filter(Boolean)
+   if(links.length===2&&links.every(link=>link.dataset.film===url)){
+    add(kino,'p','Beide Belege beziehen sich auf dieselbe Filmstelle.','hint')
+   }
+   const navigation=add(kino,'div','','ortsfilmwahl')
+   for(const sprung of links){
+    const karte=sprung.closest('article')
+    const label=karte.querySelector('b').textContent.split(' · ')[0]
+    const taste=add(navigation,'button','▶ '+label)
+    taste.setAttribute('aria-pressed',String(name.startsWith(label+' · ')))
+    taste.title=sprung.textContent
+    taste.onclick=()=>sprung.click()
+   }
+  }
   const video=add(kino,'video')
   video.controls=true
   video.playsInline=true
@@ -820,7 +849,7 @@ function ortskontext(add,player,filmstelle,ersetzen,signal=aktiverTipp.events.si
    if(!markiert||(auswahl&&!auswahl.open)||kontext.hidden)return
    const teil=markiert
    getSelection().removeAllRanges()
-   ersetzen(teil,quelle.angabe)
+   ersetzen(teil,quelle.angabe,!!preview)
   }
   auswahl?.addEventListener('toggle',leeren)
   function zeigen(offen){
@@ -843,7 +872,7 @@ function ortskontext(add,player,filmstelle,ersetzen,signal=aktiverTipp.events.si
    taste.setAttribute('aria-expanded',String(offen))
    taste.title=offen?'Absatz ausblenden':'Im Originalabsatz lesen'
   }
-  zeigen(false)
+  zeigen(!!auswahl?.classList.contains('ortsdirekt'))
   taste.onclick=()=>{
    zeigen(kontext.hidden)
    if(!auswahl)karte.scrollIntoView({block:'nearest'})
@@ -855,9 +884,11 @@ function ortskontext(add,player,filmstelle,ersetzen,signal=aktiverTipp.events.si
    const ziele=clip.ende?[clip,filmstelle(quelle,true)]:[clip]
    for(const ziel of ziele){
     const film=add(karte,'button','▶ '+ziel.titel,'ortsclip')
+    film.dataset.film=ziel.url
     film.onclick=()=>{
      zeigen(true)
-     abspielen(auswahl||karte,preview?titel.textContent:name,ziel)
+     const beschriftung=auswahl?name+' · '+titel.textContent:preview?titel.textContent:name
+     abspielen(auswahl||karte,beschriftung,ziel)
     }
    }
   }

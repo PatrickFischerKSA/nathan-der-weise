@@ -473,3 +473,10 @@ dialog.fortschritt{width:min(92vw,490px);max-height:85dvh;overflow:auto;overscro
 .ortsvergleichstipp .ortsweiter{padding-top:7px;border-top:1px solid #bccfc8}
 .stadtfilm #direkttipp:has(.ortsvergleichstipp){max-height:90dvh!important;top:5dvh!important}
 .stadtfilm #direkttipp:has(.ortsvergleichstipp)>div:first-child{position:sticky;top:0;z-index:1}
+.ortsdirekt .ortsspalten{margin-top:10px}
+.ortsdirekt .ortsabsatz{padding:10px;background:white;border-radius:6px}
+.ortsdirekt .ortsabsatz b{font-size:14px;color:#784427}
+.ortswarnung{font-size:14px;color:#863f21}
+.ortsfilmwahl{display:flex;gap:8px;margin:8px 0}
+.ortsfilmwahl button{flex:1;font-size:14px;padding:7px}
+.ortsfilmwahl button[aria-pressed=true]{background:var(--ink);color:white}
