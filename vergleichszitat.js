@@ -1,10 +1,11 @@
 'use strict'
 const lesestellen={}
-function vergleichLesen(id,zeile){
+function vergleichLesen(id,zeile,wechsel=null){
  schliesseTipp()
  ton.pause()
  const dialog=$(id)
  dialog.showModal()
+ dialog.dispatchEvent(new CustomEvent('lesewahl',{detail:wechsel}))
  const ziel=zeile||(id==='ringleser'?dialog.querySelector('[data-vers="2033"]'):$('glaubensfreiheit'))
  ziel.scrollIntoView({block:'center'})
 }
@@ -38,10 +39,6 @@ function vergleichsQuellen(leiste,area){
  abs.forEach((el,i)=>el.dataset.abs=i+1)
  lesestellen.mendelssohn=abs.map((el,i)=>({el,nr:i+1}))
  lesestellen.ringleser=ring.map(el=>({el,nr:+el.dataset.vers}))
- $('zumRing').onclick=()=>{
-  $('mendelssohn').close()
-  vergleichLesen('ringleser')
- }
  for(const [id,zeilen] of Object.entries(lesestellen)){
   const dialog=$(id)
   const titel=id==='ringleser'?'Ringparabel · III, 7 · V. 2033–2047':'Mendelssohn · Handeln und Glauben'
@@ -52,11 +49,25 @@ function vergleichsQuellen(leiste,area){
   const info=element(bar,'span','')
   info.setAttribute('aria-live','polite')
   const taste=element(bar,'button','In Vergleichsantwort übernehmen')
-  let zitat=''
+  const abbrechen=element(bar,'button','Abbrechen','leseAbbruch')
+  abbrechen.onclick=()=>dialog.close()
+  let zitat='',wechsel=null
+  function modus(auftrag){
+   wechsel=auftrag
+   abbrechen.hidden=!wechsel
+   taste.textContent=wechsel?'Zitat und Quelle ersetzen':'In Vergleichsantwort übernehmen'
+   auswahl()
+  }
+  if(id==='mendelssohn')$('zumRing').onclick=()=>{
+   dialog.close()
+   vergleichLesen('ringleser',null,wechsel)
+  }
+  dialog.addEventListener('lesewahl',e=>modus(e.detail))
+  dialog.addEventListener('close',()=>{if(!dialog.open)modus(null)})
   function auswahl(){
    zitat=''
    taste.disabled=true
-   info.textContent='Markieren Sie eine Textstelle für die Vergleichsfrage.'
+   info.textContent=wechsel?'Markieren Sie einen Ersatz für «'+wechsel.kurz+'».':'Markieren Sie eine Textstelle für die Vergleichsfrage.'
    const sel=getSelection()
    if(!dialog.open||!sel.rangeCount||sel.isCollapsed)return
    const r=sel.getRangeAt(0)
@@ -78,15 +89,16 @@ function vergleichsQuellen(leiste,area){
    zitat='«'+text+'» '+quelle
    taste.disabled=false
   }
-  auswahl()
+  modus(null)
   document.addEventListener('selectionchange',()=>{if(dialog.open)auswahl()})
-  dialog.addEventListener('close',auswahl)
   taste.onmousedown=e=>e.preventDefault()
   taste.onclick=()=>{
    if(!zitat)return
+   const neu=zitat,auftrag=wechsel
    getSelection().removeAllRanges()
    dialog.close()
-   einsetzen(zitat)
+   if(auftrag)auftrag.ersetzen(neu)
+   else einsetzen(neu)
   }
  }
  function einsetzen(zitat){
@@ -208,6 +220,49 @@ function pruefeLesebelege(zitate,teile,urteile){
    befund('teil','Das Zitat behandelt '+thema+'. Die Schlussfolgerung ist noch unsicher. '+frage)
   }else{
    befund('richtig','Der Ausschnitt stützt Ihre Aussage über '+thema+'. '+(paar?'Erklären Sie, wie die beiden Belege zusammenhängen.':'Erläutern Sie an einem Ausdruck, wie Sie zu dieser Deutung kommen.'))
+  }
+ }
+}
+
+
+function lesetauschAnbieten(p,z,area,wert,wahl){
+ const start=z.start,ende=z.q?.end??z.end
+ const alt=wert.slice(start,ende)
+ const zeichen=z.q?wert.slice(z.end,z.q.start).trim():''
+ const wechsel={
+  kurz:z.wort.length>58?z.wort.slice(0,55)+'…':z.wort,
+  ersetzen(zitat){
+   if(area.value!==wert||!area.isConnected)return
+   const neu=zitat+zeichen
+   const bezuege=[...wahl]
+   function schreiben(text,bis){
+    area.setRangeText(text,start,bis,'select')
+    area.dispatchEvent(new Event('input',{bubbles:true}))
+    // Der Eingabehandler verwirft alte Positionen. Nachfolgende Belege verschieben sich.
+    for(const [pos,i] of bezuege)wahl.set(pos>=ende?pos+text.length-alt.length:pos,i)
+    area.focus({preventScroll:true})
+    area.scrollIntoView({block:'center'})
+   }
+   schreiben(neu,ende)
+   const stand=area.value
+   const rueck=document.createElement('button')
+   rueck.className='tauschRueck'
+   rueck.textContent='Ersetzung rückgängig machen'
+   area.closest('.antwortfeld').after(rueck)
+   area.addEventListener('input',()=>rueck.remove(),{once:true})
+   rueck.onclick=()=>{
+    if(area.value===stand)schreiben(alt,start+neu.length)
+   }
+  }
+ }
+ const nr=lesefragen[z.tipp]?.[0]
+ for(const [id,titel] of [['mendelssohn','Aus dem Porträt ersetzen'],['ringleser','Aus der Ringparabel ersetzen']]){
+  const taste=element(p,'button',titel,'tauschStart')
+  taste.setAttribute('aria-haspopup','dialog')
+  taste.onclick=()=>{
+   if(area.value!==wert)return
+   const ziel=lesestellen[id].find(t=>t.nr===nr)?.el
+   vergleichLesen(id,ziel,wechsel)
   }
  }
 }

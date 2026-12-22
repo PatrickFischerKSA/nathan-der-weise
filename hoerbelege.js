@@ -156,6 +156,7 @@ function zeigeHoerbelege(body,f,befund,teile,feld,area,wahl,neu){
     const p=document.createElement('p')
     element(p,'b',titel)
     p.append(hinweis)
+    if(f.id==='H.4'&&z.wort)lesetauschAnbieten(p,z,area,wert,wahl)
     if(z.wort&&!z.leseart){
      const start=element(p,'button','Zitat im Transkript ersetzen','tauschStart')
      function wechsel(nurVerlauf){
