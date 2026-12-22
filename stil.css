@@ -403,3 +403,8 @@ dialog.fortschritt{width:min(92vw,490px);max-height:85dvh;overflow:auto;overscro
 @media(max-width:620px){.ortsspalten{grid-template-columns:minmax(0,1fr)}}
 .ortsspalten .ortsclip+.ortsclip{background:white;color:var(--ink)}
 .stadtfilm #direkttipp:has(.ortsbelege[open])>div:first-child{position:sticky;top:0;z-index:1}
+.ortsoriginal,.ortsoriginal mark{-webkit-user-select:text;user-select:text;cursor:text}
+.ortsoriginal::selection,.ortsoriginal mark::selection{background:#9ad9c8;color:#132e27}
+.ortsauswahl{background:white;border-left:3px solid #216856;padding:8px;margin-top:8px}
+.ortsauswahl p{font:16px/1.4 Georgia,serif}
+.ortsauswahl button{background:var(--ink);color:white;text-align:center;margin-top:8px}

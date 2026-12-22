@@ -121,10 +121,9 @@ function bildfrage(panel,id,player,start,dialog,orte,filmstelle){
   const nr=geprueft=revision
   const belege=bildbelege(area.value)
   const teile=bildaussagen(area.value,belege)
-  function ersatzwahl(parent,z,befund,urteile){
+  function ersatzwahl(parent,befund,ersetzen){
    const {thema}=befund
    const auswahl=quellen.filter(q=>q.id===id)
-   const start=z.start,ende=z.quelle?.end??z.end
    const details=add(parent,'details','','popupZitat')
    add(details,'summary','Zitat mit Quelle ersetzen')
    const abschnitt=add(details,'select')
@@ -161,26 +160,27 @@ function bildfrage(panel,id,player,start,dialog,orte,filmstelle){
    abschnitt.onchange=wechseln
    for(const event of ['select','selectionchange','pointerup','keyup'])original.addEventListener(event,aktualisieren)
    wechseln()
-   uebernehmen.onclick=()=>{
-    if(nr!==revision||!dialog.open)return
-    const wort=auszug()
-    if(!/[\p{L}\d]/u.test(wort))return
-    const neu=ortszitat(wort,quelle.textContent)
-    const alt={z,befund,urteile,teile,original:area.value.slice(start,ende)}
-    schliesseTipp()
-    area.setRangeText(neu,start,ende,'select')
-    area.dispatchEvent(new Event('input',{bubbles:true}))
-    area.focus({preventScroll:true})
-    area.scrollIntoView({block:'nearest'})
-    clearTimeout(timer)
-    box.open=true
-    pruefen(alt)
-   }
+   uebernehmen.onclick=()=>ersetzen(auszug(),quelle.textContent)
   }
   function anzeigen(urteile){
    const befund={ohneFilm:true,zitate:[],stellen:[]}
    belege.forEach((z,i)=>{
     const jetzt=bildnachweis(id,z,teile,urteile,quellen)
+    function ersetzen(wort,angabe){
+     if(nr!==revision||!dialog.open)return
+     const start=z.start,ende=z.quelle?.end??z.end
+     if(!/[\p{L}\d]/u.test(wort))return
+     const neu=ortszitat(wort,angabe)
+     const alt={z,befund:jetzt,urteile,teile,original:area.value.slice(start,ende)}
+     schliesseTipp()
+     area.setRangeText(neu,start,ende,'select')
+     area.dispatchEvent(new Event('input',{bubbles:true}))
+     area.focus({preventScroll:true})
+     area.scrollIntoView({block:'nearest'})
+     clearTimeout(timer)
+     box.open=true
+     pruefen(alt)
+    }
     const {index,thema,beleg,angabe}=jetzt
     const titel='Beleg '+(i+1)+(teile.length?' zu Aussage '+(index+1):'')
     add(body,'b',titel)
@@ -195,12 +195,12 @@ function bildfrage(panel,id,player,start,dialog,orte,filmstelle){
       const p=add(hinweisbox,'p')
       add(p,'b',titel)
       if(stelle===z&&tausch?.z.start===z.start){
-       ortsvergleich(hinweisbox,add,id,tausch,z,jetzt,teile,urteile,player,filmstelle)
+       ortsvergleich(hinweisbox,add,id,tausch,z,jetzt,teile,urteile,player,filmstelle,ersetzen)
       }else{
        p.append(hinweis)
        if(!z.quelle)p.append(' '+angabe[1])
       }
-      ersatzwahl(hinweisbox,z,jetzt,urteile)
+      ersatzwahl(hinweisbox,jetzt,ersetzen)
       hilfen(add(hinweisbox,'p'),thema)
       return hinweisbox
      }})
@@ -455,7 +455,7 @@ function bildnachweis(id,z,teile,urteile,quellen){
  return {index,thema,beleg,angabe,quelle,genannt}
 }
 
-function ortsvergleich(parent,add,id,alt,z,jetzt,teile,urteile,player,filmstelle){
+function ortsvergleich(parent,add,id,alt,z,jetzt,teile,urteile,player,filmstelle,ersetzen){
  const {index,thema,beleg,angabe}=jetzt
  const [vorher,alttipp]=alt.befund.beleg
  const [art,tipp]=beleg
@@ -522,6 +522,7 @@ function ortsvergleich(parent,add,id,alt,z,jetzt,teile,urteile,player,filmstelle
  }
  const auswahl=add(block,'details','','ortsbelege')
  add(auswahl,'summary','Beide Zitate im Text und Film vergleichen')
+ add(auswahl,'p','Öffnen Sie einen Absatz und markieren Sie darin einen neuen Beleg. Die Auswahl ersetzt das Zitat unter «Jetzt».')
  const spalten=add(auswahl,'div','','ortsspalten')
  const kino=add(auswahl,'div','','ortskino')
  function stoppen(){
@@ -590,7 +591,44 @@ function ortsvergleich(parent,add,id,alt,z,jetzt,teile,urteile,player,filmstelle
    absatz.textContent=quelle.text
    add(kontext,'p','Angegebener Abschnitt. Der Wortlaut ist hier nicht nachweisbar.')
   }
+  absatz.className='ortsoriginal'
+  // Beim Ziehen darf der Fokus nicht auf den äusseren Filmdialog wechseln.
+  absatz.tabIndex=0
+  const vorschau=add(kontext,'div','','ortsauswahl')
+  const zitat=add(vorschau,'p')
+  zitat.setAttribute('aria-live','polite')
+  const ok=add(vorschau,'button','Auswahl mit Quelle übernehmen')
+  let markiert=''
+  function leeren(){
+   markiert=''
+   vorschau.hidden=true
+  }
+  function lesen(){
+   const sel=getSelection()
+   if(!auswahl.open||kontext.hidden)return leeren()
+   if(!sel.rangeCount||sel.isCollapsed){
+    if(document.activeElement!==ok)leeren()
+    return
+   }
+   const r=sel.getRangeAt(0)
+   if(!absatz.contains(r.startContainer)||!absatz.contains(r.endContainer))return leeren()
+   const teil=r.toString().trim()
+   if(!/[\p{L}\d]/u.test(teil)||!quelle.text.includes(teil))return leeren()
+   markiert=teil
+   zitat.textContent=ortszitat(teil,quelle.angabe)
+   vorschau.hidden=false
+  }
+  document.addEventListener('selectionchange',lesen,{signal:aktiverTipp.events.signal})
+  ok.onmousedown=e=>e.preventDefault()
+  ok.onclick=()=>{
+   if(!markiert||!auswahl.open||kontext.hidden)return
+   const teil=markiert
+   getSelection().removeAllRanges()
+   ersetzen(teil,quelle.angabe)
+  }
+  auswahl.addEventListener('toggle',leeren)
   function zeigen(offen){
+   leeren()
    kontext.hidden=!offen
    taste.setAttribute('aria-expanded',String(offen))
    taste.title=offen?'Absatz ausblenden':'Im Originalabsatz lesen'
