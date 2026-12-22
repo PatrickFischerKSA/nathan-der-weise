@@ -153,3 +153,12 @@ body>.religionswahl{position:fixed;bottom:10px;left:50%;transform:translateX(-50
 .belegverlauf .kontextlink{display:block}
 .kontextansicht .verlaufwahl{width:100%;min-width:0;text-overflow:ellipsis;padding:7px;font-size:14px}
 .kontextansicht .verlaufwahl+div{min-width:0;display:flex;flex:1;flex-direction:column}
+.paarurteil{padding:10px 14px;background:#eef4ef;border-radius:8px;margin-bottom:12px;font-size:15px}
+.paarurteil p{margin:6px 0 0}
+.belegwort{display:inline;font:inherit;font-weight:700;color:#142d25;border-bottom:2px solid;padding:0 1px}
+.wort-richtig{background:#a6e6bf;border-color:#176140}
+.wort-teil{background:#ffdfa0;border-color:#925308}
+.wort-falsch{background:#ffbdb5;border-color:#9c302a}
+.wort-offen{background:#dddfea;border-color:#555c76}
+.belegnummer{display:block;font:600 14px system-ui;margin-bottom:5px}
+.kontextansicht:has(.paarurteil) .kontextleser mark{background:#f1ead2}

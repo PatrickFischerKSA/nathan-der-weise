@@ -364,12 +364,24 @@ function religionsVergleich(dialog,id,satz,u,urteile,alt,neu,vorher,nachher,ausw
  for(const [label,z,text,art,grund] of paar){
   const card=element(paare,'section','',art)
   element(card,'b',label+' · '+status[art])
-  element(card,'blockquote',text)
+  const zitat=element(card,'blockquote','')
+  const merkmale=belegMerkmale(id,satz,z,art)
+  const wortlaut=text.slice(1,z.end-z.start-1)
+  const positionen=[]
+  for(const m of wortlaut.matchAll(/\S+/gu)){
+   if(positionen.length)positionen.push(m.index)
+   for(let i=0;i<m[0].length;i++)positionen.push(m.index+i+1)
+  }
+  for(const t of merkmale){
+   t.start=positionen[t.start]
+   t.end=positionen[t.end-1]+1
+  }
+  markiereBeleg(zitat,text,merkmale,art)
   if(z.treffer.length){
    const name=z.mehrdeutig?'Mögliche Fundstellen':z.fund.ring?'Ringparabel':'Infobox'
    const link=element(card,'button',name+' im Kontext lesen','kontextlink')
    link.setAttribute('aria-label',label+' · '+link.textContent)
-   link.onclick=()=>religionsKontext(inhalt,alt,neu,z,link,auswahlleiste)
+   link.onclick=()=>religionsKontext(inhalt,alt,neu,z,link,auswahlleiste,null,null,{id,satz,u})
   }else element(card,'small','Kein wörtlicher Treffer in den beiden Texten.')
   element(card,'p',religionsBegruendung(id,satz,z,art,grund))
  }
@@ -384,7 +396,7 @@ function religionsVergleich(dialog,id,satz,u,urteile,alt,neu,vorher,nachher,ausw
 
 // Beide Originaltexte bleiben unabhängig scrollbar. Die Positionen beziehen
 // sich auf denselben normalisierten Wortlaut wie bei der Quellenprüfung.
-function religionsKontext(inhalt,alt,neu,aktiv,link,auswahlleiste,einzel,verlauf){
+function religionsKontext(inhalt,alt,neu,aktiv,link,auswahlleiste,einzel,verlauf,aufgabe){
  const scroll=inhalt.scrollTop
  const ansicht=document.createElement('div')
  ansicht.className='vergleichstext kontextansicht'
@@ -415,13 +427,19 @@ function religionsKontext(inhalt,alt,neu,aktiv,link,auswahlleiste,einzel,verlauf
   if(ziel)ziel.el.scrollIntoView({block:'center'})
   return
  }
+ if(aufgabe?.satz&&neu)element(ansicht,'p','Ihre Aussage · '+aufgabe.satz,'paarsatz')
+ const wertung=aufgabe&&neu?element(ansicht,'div','','paarurteil'):null
+ const werte=[]
+ if(wertung)wertung.setAttribute('aria-live','polite')
  const paar=element(ansicht,'div','','belegpaar')
  const zentrieren=[]
  let fokus
  if(!neu)paar.style.gridTemplateColumns='1fr'
  for(const [label,z] of [['Bisher',alt],['Neu',neu]]){
   if(!z)continue
+  const platz=label==='Bisher'?0:1
   const karte=element(paar,'section','')
+  if(wertung)element(karte,'strong','Beleg '+(platz+1),'belegnummer')
   if(verlauf&&neu){
    const wahl=element(karte,'select','','verlaufwahl')
    wahl.setAttribute('aria-label',z===alt?'Erster Beleg':'Zweiter Beleg')
@@ -433,15 +451,25 @@ function religionsKontext(inhalt,alt,neu,aktiv,link,auswahlleiste,einzel,verlauf
    function wechseln(){
     const e=verlauf.fundstellen[+wahl.value]
     feld.replaceChildren()
-    zeigeStelle(feld,e.z,wahl.getAttribute('aria-label'),false)
+    zeigeStelle(feld,e.z,wahl.getAttribute('aria-label'),false,platz)
    }
    wahl.onchange=wechseln
-   zeigeStelle(feld,z,wahl.getAttribute('aria-label'),true)
-  }else zeigeStelle(karte,z,verlauf?'Fundstelle':label,true)
+   zeigeStelle(feld,z,wahl.getAttribute('aria-label'),true,platz)
+  }else zeigeStelle(karte,z,verlauf?'Fundstelle':label,true,platz)
  }
- function zeigeStelle(karte,z,label,initial){
+ function zeigeStelle(karte,z,label,initial,platz){
+  function bewerten(beleg){
+   if(!wertung)return
+   const {id,satz,u}=aufgabe
+   const [art,hinweis]=religionsBelegUrteil(id,beleg,satz,u)
+   const grund=religionsBegruendung(id,satz,beleg,art,hinweis)
+   werte[platz]={art,grund,z:beleg,merkmale:belegMerkmale(id,satz,beleg,art)}
+   begruendePaar(wertung,werte)
+   if(!initial)ansicht.scrollTop=0
+  }
   if(!verlauf||!neu)element(karte,'b',label)
   if(!z.treffer.length){
+   bewerten(z)
    element(karte,'blockquote','«'+z.wort+'»')
    element(karte,'p','Der Wortlaut wurde in keinem der beiden Texte gefunden.')
    return
@@ -450,8 +478,10 @@ function religionsKontext(inhalt,alt,neu,aktiv,link,auswahlleiste,einzel,verlauf
   if(z.mehrdeutig){
    const wahl=element(karte,'select','')
    wahl.setAttribute('aria-label',label+' · Mögliche Fundstellen')
+   wahl.add(new Option('Fundstelle auswählen …',''))
+   wahl.options[0].disabled=true
    z.treffer.forEach((f,i)=>wahl.add(new Option((i+1)+' · '+f.quelle,i)))
-   wahl.onchange=()=>anzeigen(z.treffer[+wahl.value])
+   wahl.onchange=()=>anzeigen(z.treffer[+wahl.value],true)
   }
   const text=element(karte,'div','','kontextleser')
   text.tabIndex=0
@@ -463,7 +493,8 @@ function religionsKontext(inhalt,alt,neu,aktiv,link,auswahlleiste,einzel,verlauf
    const rect=mark.getBoundingClientRect()
    text.scrollTop+=rect.top-text.getBoundingClientRect().top-(text.clientHeight-Math.min(rect.height,text.clientHeight))/2
   }
-  function anzeigen(f){
+  function anzeigen(f,gewaehlt=false){
+   bewerten(z.mehrdeutig&&!gewaehlt?{...z,fund:null}:{...z,fund:f,mehrdeutig:false})
    const quelle=religionsQuellen.find(q=>q.ring===f.ring)
    titel.textContent=(z.mehrdeutig?'Möglicher Treffer · ':z.q?.art==='falsch'?'Korrigierte Fundstelle · ':'')+f.quelle.slice(1,-1)
    text.setAttribute('aria-label',label+' · '+titel.textContent)
@@ -476,7 +507,8 @@ function religionsKontext(inhalt,alt,neu,aktiv,link,auswahlleiste,einzel,verlauf
     if(von>=bis)zeile.textContent=quelle.text.slice(start,end)
     else{
      zeile.append(quelle.text.slice(start,von))
-     element(zeile,'mark',quelle.text.slice(von,bis))
+     const mark=element(zeile,'mark',quelle.text.slice(von,bis))
+     if(wertung)markiereBeleg(mark,mark.textContent,werte[platz].merkmale,werte[platz].art,von-f.start)
      zeile.append(quelle.text.slice(bis,end))
     }
    }
@@ -492,7 +524,8 @@ function religionsKontext(inhalt,alt,neu,aktiv,link,auswahlleiste,einzel,verlauf
  }
  for(const fn of zentrieren)fn()
  fokus.focus({preventScroll:true})
- fokus.scrollIntoView({block:'nearest'})
+ if(wertung)ansicht.scrollTop=0
+ else fokus.scrollIntoView({block:'nearest'})
 }
 
 // Nur Zitate speichern. Die Beurteilung hängt von der jeweils gewählten Aussage ab.
@@ -542,7 +575,7 @@ function zeigeBelegverlauf(inhalt,id,satz,u,aktuell,uebernehmen,auswahlleiste){
   link.setAttribute('aria-label',link.textContent+' · '+e.wort.slice(0,80))
   link.onclick=()=>{
    const partner=e!==jetzt&&jetzt?jetzt:fundstellen.find(t=>t!==e)
-   religionsKontext(inhalt,e.z,partner?.z,e.z,link,auswahlleiste,null,{fundstellen,jetzt})
+   religionsKontext(inhalt,e.z,partner?.z,e.z,link,auswahlleiste,null,{fundstellen,jetzt},{id,satz,u})
   }
  }
  const box=element(inhalt,'section','','belegverlauf')
@@ -582,5 +615,71 @@ function zeigeBelegverlauf(inhalt,id,satz,u,aktuell,uebernehmen,auswahlleiste){
   if(e.zitat&&e.zitat!==aktuell){
    element(eintrag,'button',e.quelle?'Mit korrigierter Quelle übernehmen':'Dieses Zitat übernehmen').onclick=()=>uebernehmen(e.zitat)
   }
+ }
+}
+
+// Die Markierungen verwenden Zeichenpositionen im Zitat, auch über Versgrenzen hinweg.
+function belegMerkmale(id,satz,z,art){
+ const regeln=[
+  ['abraham',/gott|monothe|götter/i,/einem Gott/i],
+  ['abraham',/abraham|stammvater|ibrahim/i,/(?:berufen sich auf )?Abraham/i],
+  ['abraham',/ibrahim/i,/(?:im Islam )?Ibrahim(?: genannt)?/i],
+  ['abraham',/./,/alle drei Religionen/i],
+  ['jesus',/messias|sohn/i,/weder als Messias noch als Sohn Gottes|kein Sohn Gottes|Jesus als Messias und Sohn Gottes|Messias|Sohn Gottes/i],
+  ['jesus',/prophet|gesandt/i,/(?:Jesus \(Isa\) als )?Prophet(?:en)?/i],
+  ['richter',/beweis|nachweis|entscheid|feststell|erkenn|erweis|echte|welcher/i,/nicht erweislich|unerweislich|nicht unterscheiden|nicht erweisen/i],
+  ['richter',/wohlt|gutes|helf|hilf|handel|taten/i,/Wohltun/i],
+  ['richter',/sanft|mild|fried|handel|verhalten/i,/Sanftmut/i],
+  ['richter',/verträg|fried|toler|handel|verhalten/i,/(?:herzlicher )?Verträglichkeit/i],
+  ['richter',/liebe|vorurteil|handel/i,/(?:von Vorurteilen )?freien Liebe/i],
+  ['richter',/ergeben|gott|handel/i,/Ergebenheit(?: in Gott)?/i]
+ ]
+ const treffer=[]
+ for(const [frage,bezug,muster] of regeln){
+  const m=z.wort.match(muster)
+  if(m)treffer.push({start:m.index,end:m.index+m[0].length,wort:m[0],direkt:frage===id&&bezug.test(satz||'')})
+ }
+ let auswahl=treffer.filter(t=>t.direkt)
+ if(!auswahl.length||art==='falsch')auswahl=treffer.slice(0,4)
+ if(!auswahl.length){
+  const m=z.wort.match(/heilige Stadt|Westmauer|Grabeskirche|Jerusalem|Jesus war Jude|um die Wette|Kraft des Steins|rechte Ring|Jesus|Gott|Messias|Tora|Koran|Tanach|Bibel|Felsendom|Tempelherr|Saladin|Nathan|Liebe|Ring/i)
+  if(m)auswahl.push({start:m.index,end:m.index+m[0].length,wort:m[0]})
+ }
+ return auswahl.sort((a,b)=>a.start-b.start)
+}
+function markiereBeleg(el,text,merkmale,art,offset=0){
+ el.replaceChildren()
+ let pos=0
+ for(const t of merkmale){
+  const a=Math.max(pos,t.start-offset),b=Math.min(text.length,t.end-offset)
+  if(b<=a)continue
+  el.append(text.slice(pos,a))
+  element(el,'strong',text.slice(a,b),'belegwort wort-'+art)
+  pos=b
+ }
+ el.append(text.slice(pos))
+}
+function begruendePaar(box,werte){
+ if(!werte[0]||!werte[1])return
+ const [a,b]=werte
+ const rang={richtig:2,teil:1,falsch:0}
+ let titel
+ if(a.art==='offen'||b.art==='offen')titel='Kein sicherer Vergleich möglich'
+ else if(a.z.wort===b.z.wort&&a.z.fund?.quelle===b.z.fund?.quelle) titel='Beide Belege zeigen dieselbe Stelle'
+ else if(a.art!==b.art){
+  const besser=rang[a.art]>rang[b.art]?1:2
+  titel='Beleg '+besser+' stützt die Aussage besser'+(werte[besser-1].art==='teil'?', aber nur teilweise':'')
+ }else if(a.art==='richtig'){
+  const kurz=a.z.wort.includes(b.z.wort)?2:b.z.wort.includes(a.z.wort)?1:0
+  titel=kurz?'Beleg '+kurz+' reicht aus. Die längere Passage belegt hier denselben Punkt.':'Beide Belege stützen die Aussage'
+ }else titel=a.art==='teil'?'Beide Belege zeigen nur einen Teil der Aussage':'Keiner der Belege stützt die Aussage überzeugend'
+ box.replaceChildren()
+ element(box,'b',titel)
+ for(const [i,e] of werte.entries()){
+  const p=element(box,'p','')
+  element(p,'strong','Beleg '+(i+1)+' · '+({richtig:'Passend',teil:'Teilweise passend',falsch:'Unpassend',offen:'Unklar'})[e.art],'belegwort wort-'+e.art)
+  const wort=e.merkmale[0]?.wort
+  if(wort&&!e.grund.toLowerCase().includes(wort.toLowerCase()))p.append(' «'+wort+'» ·')
+  p.append(' '+e.grund)
  }
 }
