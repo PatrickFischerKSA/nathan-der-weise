@@ -606,6 +606,48 @@ function lesebelegeMerken(satz,belege,sammlung=new Map(),ziel){
  liste.fluechtig=!key||!leseVerlaufLokal
  return liste
 }
+// Nur die ausgewählten Alternativen vergleichen. Die anderen Einträge
+// im Verlauf liefern weder fehlende Argumente noch zusätzliche Belege.
+function paarUrteil(a,b,nummer,teil,u,geeignet){
+ const name=z=>'Beleg '+nummer(z)
+ const thema=z=>lesefragen[z.belegziel]?.[1]
+ const direkt=z=>z.motive?.has(z.belegziel)
+ const antwort=(titel,grund,sieger)=>({titel,grund,sieger})
+ if(!teil||!u)return antwort('Die Zuordnung fehlt','Ergänzen Sie eine eigene Aussage und prüfen Sie die Zuordnung der beiden Belege.')
+ if(a.q.art!=='richtig'||b.q.art!=='richtig'){
+  const fehlt=[a,b].filter(z=>z.q.art!=='richtig').map(name).join(' und ')
+  return antwort('Zuerst die Quelle prüfen','Bei '+fehlt+' passen Wortlaut und Fundstelle nicht eindeutig zusammen. Öffnen Sie die Quelle und markieren Sie die Stelle erneut.')
+ }
+ if(a.art==='offen'||b.art==='offen')return antwort('Keine sichere Entscheidung','Der Bezug zur Aussage bleibt bei '+[a,b].filter(z=>z.art==='offen').map(name).join(' und ')+' unklar. Formulieren Sie den zu belegenden Gedanken in einem kurzen Satz.')
+ const passend=[a,b].filter(z=>geeignet.includes(z))
+ if(passend.length===2){
+  if(a.belegziel!==b.belegziel)return antwort('Die Belege ergänzen sich',name(a)+' zeigt '+thema(a)+', '+name(b)+' zeigt '+thema(b)+'. Erklären Sie, wie diese beiden Aspekte zusammenhängen.')
+  if(Math.abs(a.naehe-b.naehe)<=.045)return antwort('Beide Belege passen ähnlich gut','Beide Stellen zeigen '+thema(a)+'. Wählen Sie den Ausschnitt, an dessen Wortlaut Sie Ihre Deutung genauer erklären können.')
+  const besser=a.naehe>b.naehe?a:b
+  return antwort(name(besser)+' passt etwas besser','Beide Stellen stützen Ihre Aussage über '+thema(besser)+'. '+name(besser)+' kommt Ihrer Formulierung inhaltlich näher. '+leseArgument(besser),besser)
+ }
+ if(passend.length===1){
+  const besser=passend[0],andere=besser===a?b:a
+  const kontrast=andere.motive?.size&&!direkt(andere)&&!andere.verneinungFehlt
+   ?name(andere)+' behandelt dagegen '+lesefragen[[...andere.motive][0]][1]+'.'
+   :name(andere)+' · '+andere.info
+  return antwort(name(besser)+' stützt Ihre Aussage besser',leseArgument(besser)+' Das stützt Ihre Aussage über '+thema(besser)+'. '+kontrast,besser)
+ }
+ if(a.art==='teil'&&b.art==='teil'&&direkt(a)&&direkt(b)&&a.belegziel!==b.belegziel){
+  return antwort('Die Belege ergänzen sich',name(a)+' zeigt '+thema(a)+', '+name(b)+' zeigt '+thema(b)+'. Jede Stelle belegt nur einen Teil. Verbinden Sie beide Gedanken in Ihrer Begründung.')
+ }
+ const teilweise=[a,b].filter(z=>z.art==='teil')
+ if(teilweise.length===2&&a.belegziel==='trennung'&&b.belegziel==='trennung'){
+  const gesetz=teilweise.find(z=>z.motive.has('gesetz')),glaube=teilweise.find(z=>z.motive.has('gewissen'))
+  if(gesetz&&glaube&&gesetz!==glaube)return antwort('Die Belege ergänzen sich',name(gesetz)+' zeigt, welche Pflichten sich gesetzlich regeln lassen. '+name(glaube)+' zeigt, wo die Macht über die innere Überzeugung endet. Für den Unterschied brauchen Sie beide Seiten.')
+ }
+ if(teilweise.length===1){
+  const z=teilweise[0],andere=z===a?b:a
+  return antwort(name(z)+' passt eher, reicht aber noch nicht aus',name(z)+' · '+z.info+' '+name(andere)+' · '+andere.info,z)
+ }
+ const grund=a.info===b.info?a.info:name(a)+' · '+a.info+' '+name(b)+' · '+b.info
+ return antwort('Keiner der Belege reicht allein aus',grund)
+}
 function zeigeLesebelege(box,liste,aktuell,teil,u,einsetzen){
  const felder=[]
  if(!liste.length)return {felder}
@@ -617,24 +659,34 @@ function zeigeLesebelege(box,liste,aktuell,teil,u,einsetzen){
  const beste=geeignet.filter(z=>spitze-z.naehe<=.045).sort((a,b)=>a.wort.length-b.wort.length)
  const favorit=beste[0]
  element(box,'h3','Alle Textbelege zu Ihrer Aussage · '+liste.length)
+ const gesamt=element(box,'div','')
  if(!teil||!u){
-  element(box,'p',teil?'Die Bewertung ist vorübergehend nicht verfügbar.':'Ergänzen Sie eine eigene Aussage, damit sich die Belege vergleichen lassen.')
+  element(gesamt,'p',teil?'Die Bewertung ist vorübergehend nicht verfügbar.':'Ergänzen Sie eine eigene Aussage, damit sich die Belege vergleichen lassen.')
  }else if(favorit){
   const nr=nummer(favorit)
-  element(box,'b',beste.length===1?'Empfehlung · Beleg '+nr:'Ähnlich gut geeignet · '+beste.map(z=>'Beleg '+nummer(z)).join(', '))
+  element(gesamt,'b',beste.length===1?'Empfehlung · Beleg '+nr:'Ähnlich gut geeignet · '+beste.map(z=>'Beleg '+nummer(z)).join(', '))
   let grund=leseArgument(favorit)+' Damit belegt die Stelle '+lesefragen[favorit.belegziel][1]+'.'
   const anders=liste.find(z=>z!==favorit&&z.motive?.size&&!z.motive.has(favorit.belegziel)&&z.art!=='richtig')
   if(beste.length>1)grund='Beleg '+nr+' ist eine passende Wahl. '+grund+' Die anderen markierten Belege stützen die Aussage ähnlich gut.'
   else if(anders)grund+=' Beleg '+nummer(anders)+' behandelt dagegen '+lesefragen[[...anders.motive][0]][1]+'.'
   else if(geeignet.length>1)grund+=' Der Wortlaut von Beleg '+nr+' liegt Ihrer Formulierung inhaltlich am nächsten.'
   else if(liste.length>1)grund+=' Bei den übrigen Stellen ist dieser Bezug weniger klar.'
-  element(box,'p',grund)
+  element(gesamt,'p',grund)
  }else{
   const teilweise=liste.find(z=>z.art==='teil'&&z.motive?.has(z.belegziel))
-  element(box,'b','Noch kein eindeutig passender Beleg')
-  element(box,'p',teilweise?'Beleg '+nummer(teilweise)+' deckt einen Teil ab. '+teilweise.info:'Prüfen Sie die Hinweise zu den einzelnen Stellen. Für welche Wörter Ihrer Aussage fehlt noch ein Beleg?')
+  element(gesamt,'b','Noch kein eindeutig passender Beleg')
+  element(gesamt,'p',teilweise?'Beleg '+nummer(teilweise)+' deckt einen Teil ab. '+teilweise.info:'Prüfen Sie die Hinweise zu den einzelnen Stellen. Für welche Wörter Ihrer Aussage fehlt noch ein Beleg?')
  }
- element(box,'p','Öffnen Sie die Quellenangaben, um mehrere Stellen gleichzeitig zu lesen. Die zitierten Wörter sind gelb markiert.','hinweis')
+ element(gesamt,'p','Öffnen Sie die Quellenangaben, um mehrere Stellen gleichzeitig zu lesen. Die zitierten Wörter sind gelb markiert.','hinweis')
+ const hinweis=element(box,'p','Wählen Sie zwei Belege aus, um sie direkt zu vergleichen.','paarHinweis')
+ hinweis.hidden=liste.length<2
+ hinweis.setAttribute('aria-live','polite')
+ const vergleich=element(box,'div','','paarErgebnis')
+ vergleich.hidden=true
+ vergleich.tabIndex=-1
+ vergleich.setAttribute('role','region')
+ vergleich.setAttribute('aria-label','Direktvergleich')
+ const eintraege=[]
  const taste=element(box,'button','Alle Fundstellen öffnen','alleFundstellen')
  taste.hidden=true
  const karten=element(box,'div','','auswahlListe')
@@ -642,7 +694,15 @@ function zeigeLesebelege(box,liste,aktuell,teil,u,einsetzen){
   const empfohlen=beste.includes(z)
   const k=element(karten,'section','',empfohlen?'empfohlen':'')
   const status=empfohlen?(beste.length===1?'Empfohlen':'Gut geeignet'):kategorie[z.art]
-  element(k,'b','Beleg '+nummer(z)+' · '+status+(z===aktuell?' · Aktuell':''))
+  const kopf=element(k,'b','Beleg '+nummer(z)+' · '+status+(z===aktuell?' · Aktuell':''))
+  const label=element(k,'label','','paarWahl')
+  label.hidden=liste.length<2
+  const wahl=element(label,'input','')
+  wahl.type='checkbox'
+  wahl.setAttribute('aria-label','Beleg '+nummer(z)+' vergleichen')
+  label.append('Vergleichen')
+  wahl.onchange=aktualisieren
+  eintraege.push({z,k,wahl,kopf,original:kopf.textContent,empfohlen})
   element(k,'q',z.wort)
   if(z.q.art!=='richtig')element(k,'div',z.q.wert,'hinweis')
   const fund=kontextEinblenden(k,z,'Beleg '+nummer(z))
@@ -657,5 +717,38 @@ function zeigeLesebelege(box,liste,aktuell,teil,u,einsetzen){
   btn.onclick=()=>einsetzen(lesebelegText(z))
  }
  element(box,'p',liste.fluechtig?'Dieser Verlauf ist nur vorübergehend verfügbar.':'Automatische Einschätzung · Der Verlauf bleibt für diese Aussage in diesem Browser gespeichert.','hinweis')
+ function aktualisieren(){
+  const auswahl=eintraege.filter(e=>e.wahl.checked)
+  const paar=auswahl.length===2
+  const urteil=paar?paarUrteil(auswahl[0].z,auswahl[1].z,nummer,teil,u,geeignet):null
+  karten.classList.toggle('direktvergleich',paar)
+  gesamt.hidden=paar
+  hinweis.hidden=paar
+  taste.hidden=paar
+  hinweis.textContent=auswahl.length?'Beleg '+nummer(auswahl[0].z)+' ist ausgewählt. Wählen Sie einen zweiten Beleg.':'Wählen Sie zwei Belege aus, um sie direkt zu vergleichen.'
+  vergleich.hidden=!paar
+  vergleich.replaceChildren()
+  for(const e of eintraege){
+   e.k.hidden=paar&&!e.wahl.checked
+   e.k.classList.toggle('ausgewaehlt',e.wahl.checked)
+   e.k.classList.toggle('empfohlen',paar?urteil.sieger===e.z&&e.z.art==='richtig':e.empfohlen)
+   e.k.classList.toggle('teilvorteil',paar&&urteil.sieger===e.z&&e.z.art==='teil')
+   e.kopf.textContent=paar?'Beleg '+nummer(e.z)+(e.z===aktuell?' · Aktuell':''):e.original
+   const btn=e.k.querySelector('.nehmen')
+   if(btn&&!btn.disabled)btn.textContent=!paar&&e.empfohlen?'Empfehlung übernehmen':'Diesen Beleg übernehmen'
+  }
+  if(!paar)return
+  element(vergleich,'b',urteil.titel)
+  if(teil)element(vergleich,'p','Ihre Aussage · '+teil.satz,'paarSatz')
+  element(vergleich,'p',urteil.grund)
+  element(vergleich,'button','Alle Belege anzeigen').onclick=()=>{
+   for(const e of auswahl)e.wahl.checked=false
+   aktualisieren()
+   auswahl[0].wahl.focus({preventScroll:true})
+   hinweis.scrollIntoView({block:'start'})
+  }
+  vergleich.focus({preventScroll:true})
+  vergleich.scrollIntoView({block:'start'})
+ }
  return {felder,taste}
 }

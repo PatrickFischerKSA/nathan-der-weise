@@ -151,7 +151,7 @@ article label{display:block;font:23px/1.35 Georgia;margin:8px 0 14px}
 #lesevergleich .fundnummer{user-select:none;color:#486459;font:600 12px/1.5 system-ui;margin-right:6px}
 #lesevergleich .druckvers .fundnummer{position:absolute;left:0;top:4px}
 #lesevergleich .fundwarnung{font-size:14px;color:#803f13}
-#lesevergleich [hidden]{display:none}
+#lesevergleich [hidden]{display:none!important}
 #lesevergleich .lesehilfe{font-size:14px;margin:10px 0}
 #lesevergleich .fundwort{user-select:text;-webkit-user-select:text}
 #lesevergleich .fundwort::selection,#lesevergleich .fundwort mark::selection{background:#9ad9c8;color:#132e27}
@@ -169,6 +169,28 @@ article label{display:block;font:23px/1.35 Georgia;margin:8px 0 14px}
 #lesevergleich .leseHistorie .fundlink{margin:2px 0}
 #lesevergleich .leseHistorie .fundtext{flex-shrink:0}
 #lesevergleich .leseHistorie section:has(.fundtext:not([hidden])) q{height:6.2em}
+#lesevergleich .paarHinweis{font-weight:600;margin-top:12px;scroll-margin-top:12px}
+#lesevergleich .paarWahl{display:flex;gap:7px;align-items:center;cursor:pointer;padding:6px 0;font-size:14px}
+#lesevergleich .paarWahl input{accent-color:#175747;width:18px;height:18px;margin:0;flex:none}
+#lesevergleich .ausgewaehlt{box-shadow:inset 0 0 0 2px #175747}
+#lesevergleich .paarErgebnis{background:#edf5ef;border-left:4px solid #216856;padding:12px;margin:10px 0;scroll-margin-top:12px}
+#lesevergleich .paarErgebnis b{font-size:18px}
+#lesevergleich .paarSatz{font:17px/1.45 Georgia,serif}
+#lesevergleich .direktvergleich{grid-template-columns:repeat(2,minmax(0,1fr))}
+#lesevergleich .direktvergleich .ausgewaehlt{box-shadow:none}
+#lesevergleich .direktvergleich .teilvorteil{border:2px solid #986817;background:#fff6dc}
+#lesevergleich .direktvergleich q{max-height:32dvh}
+@media(max-width:540px){
+ #lesevergleich{padding:10px;width:97vw}
+ #lesevergleich .direktvergleich{gap:5px}
+ #lesevergleich .direktvergleich section{padding:6px;font-size:14px}
+ #lesevergleich .direktvergleich .teilvorteil{border:2px solid #986817;background:#fff6dc}
+#lesevergleich .direktvergleich q{font-size:16px}
+ #lesevergleich .direktvergleich button{padding:6px 3px;font-size:13px;overflow-wrap:anywhere}
+ #lesevergleich .direktvergleich .fundtext{padding:5px;font-size:15px}
+ #lesevergleich .direktvergleich .druckvers{padding-left:0}
+ #lesevergleich .direktvergleich .fundnummer{position:static}
+}
 </style>
 <header><div class="wrap row"><a href="index.html">← Nathan der Weise</a><a href="lehrpersonen.html#hoeren">Lehrpersonen</a></div></header>
 <section class="cover"><div class="wrap"><small>Einführung · Meisterwerke der Worte</small><h1>Man verbot ihm das Streiten</h1><em>Seine Antwort war «Nathan der Weise»</em></div></section>
@@ -253,7 +275,7 @@ article label{display:block;font:23px/1.35 Georgia;margin:8px 0 14px}
 <script src="werk.js?v=akt2"></script>
 <script src="verse.js?v=verszahl1"></script>
 <script src="lesetext.js"></script>
-<script src="vergleichszitat.js?v=8"></script>
+<script src="vergleichszitat.js?v=9"></script>
 <script src="hoerbelege.js?v=10"></script>
 <script src="hoervergleich.js?v=5"></script>
 <script src="hoeren.js?v=11"></script>
