@@ -178,6 +178,81 @@ function religionsLeserZeilen(leser,quelle){
  })
 }
 
+// Popup und Antwortfeld teilen eine Folge von Änderungen pro Frage.
+// Die Positionen beziehen sich immer auf den aktuellen Antworttext.
+const belegwechselProFeld=new WeakMap()
+function belegwechselEinrichten(area,id,wahl){
+ const key='nathan-zitatwechsel-v1-'+id
+ let text=area.value,schritte=[]
+ try{
+  const daten=JSON.parse(localStorage.getItem(key))
+  if(Array.isArray(daten))schritte=daten.filter(s=>Number.isInteger(s?.start)&&s.start>=0&&
+   typeof s.alt==='string'&&typeof s.neu==='string'&&s.alt&&s.neu)
+ }catch{}
+ const leiste=document.createElement('div')
+ leiste.className='antwortundo'
+ area.closest('.antwortfeld').after(leiste)
+ const taste=element(leiste,'button','Übernahme rückgängig')
+ const status=element(leiste,'span','','hint')
+ status.setAttribute('role','status')
+ function anzeigen(meldung=''){
+  const letzter=schritte.at(-1)
+  taste.hidden=!letzter
+  leiste.hidden=!letzter&&!meldung
+  const vorschau=letzter?.neu.split('»')[0].slice(1)||''
+  const naechster=letzter?'Zuletzt übernommen · «'+(vorschau.length>48?vorschau.slice(0,45)+'…':vorschau)+'»':''
+  status.textContent=[meldung,naechster].filter(Boolean).join(' ')
+  try{
+   if(letzter)localStorage.setItem(key,JSON.stringify(schritte))
+   else localStorage.removeItem(key)
+  }catch{}
+ }
+ // Nach Eingaben ausserhalb des Zitats nur die Position verschieben.
+ // Innerhalb eines bearbeiteten Belegs hat die manuelle Änderung Vorrang.
+ function abgleichen(){
+  if(!schritte.length){text=area.value;leiste.hidden=true;return}
+  const jetzt=area.value,delta=jetzt.length-text.length
+  let links=0,rechts=text.length
+  while(links<Math.min(jetzt.length,text.length)&&jetzt[links]===text[links])links++
+  while(rechts>links&&rechts+delta>links&&text[rechts-1]===jetzt[rechts+delta-1])rechts--
+  const aktuell=new Map(schritte.map(s=>[s.start,s.neu]))
+  const positionen=new Map()
+  for(const [start,neu] of aktuell){
+   const pos=start+neu.length<=links?start:start>=rechts?start+delta:-1
+   if(pos>=0&&jetzt.startsWith(neu,pos))positionen.set(start,pos)
+  }
+  schritte=schritte.filter(s=>positionen.has(s.start))
+  for(const s of schritte)s.start=positionen.get(s.start)
+  text=jetzt
+  anzeigen()
+ }
+ function wechseln(start,end,neu,rueckgaengig=false){
+  const alt=area.value.slice(start,end),letzter=schritte.at(-1)
+  if(area.value!==text){abgleichen();return false}
+  if(rueckgaengig){
+   if(letzter?.start!==start||letzter.neu!==alt||letzter.alt!==neu)return false
+   schritte.pop()
+  }else if(alt!==neu)schritte.push({start,alt,neu})
+  const delta=neu.length-alt.length,zuordnung=[...wahl]
+  for(const s of schritte)if(s.start>=end)s.start+=delta
+  area.setRangeText(neu,start,end,'select')
+  text=area.value
+  area.dispatchEvent(new Event('input',{bubbles:true}))
+  for(const [pos,i] of zuordnung)wahl.set(pos>=end?pos+delta:pos,i)
+  anzeigen(rueckgaengig?'Vorheriges Zitat wiederhergestellt.':'')
+  return true
+ }
+ taste.onclick=()=>{
+  const s=schritte.at(-1)
+  if(!s||!wechseln(s.start,s.start+s.neu.length,s.alt,true))return
+  area.focus({preventScroll:true})
+  area.scrollIntoView({block:'center'})
+ }
+ area.addEventListener('input',()=>{if(area.value!==text)abgleichen()})
+ belegwechselProFeld.set(area,{wechseln,letzter:()=>schritte.at(-1)})
+ abgleichen()
+}
+
 // Die Auswahl bleibt bis zur Bestätigung unabhängig vom Antwortfeld.
 function religionsErsatz(area,z,quelle,satz,u,id,wahl,urteile){
  const nurVerlauf=!quelle
@@ -230,8 +305,7 @@ function religionsErsatz(area,z,quelle,satz,u,id,wahl,urteile){
  document.addEventListener('selectionchange',markieren)
  ok.onmousedown=e=>e.preventDefault()
  ok.onclick=()=>{if(auswahl)uebernehmen(auswahl.zitat)}
- // Für jeden Schritt den exakten Ausschnitt inklusive Schreibweise und Quelle sichern.
- const schritte=[]
+ const verlauf=belegwechselProFeld.get(area)
  function uebernehmen(neuText,rueckgaengig=false){
   if(!dialog.open)return
   if(area.value!==vorher){
@@ -242,12 +316,7 @@ function religionsErsatz(area,z,quelle,satz,u,id,wahl,urteile){
   }
   const altText=vorher.slice(start,end)
   const neu=religionsBelege(neuText).zitate[0]
-  if(rueckgaengig)schritte.pop()
-  else if(altText!==neuText)schritte.push(altText)
-  const zuordnung=[...wahl],delta=neuText.length-(end-start)
-  area.setRangeText(neuText,start,end,'select')
-  area.dispatchEvent(new Event('input',{bubbles:true}))
-  for(const [pos,i] of zuordnung)wahl.set(pos>=end?pos+delta:pos,i)
+  if(!verlauf.wechseln(start,end,neuText,rueckgaengig))return
   // Auch nach mehreren Wechseln bleibt die Position im Antwortfeld massgeblich.
   vorher=area.value
   end=start+neuText.length
@@ -262,9 +331,10 @@ function religionsErsatz(area,z,quelle,satz,u,id,wahl,urteile){
    const status=element(kopf,'div','Vorheriges Zitat wiederhergestellt.','belegstatus')
    status.setAttribute('role','status')
   }
-  if(schritte.length){
+  const letzter=verlauf.letzter()
+  if(letzter?.start===start){
    const undo=element(kopf,'button','Übernahme rückgängig','belegundo')
-   undo.onclick=()=>uebernehmen(schritte.at(-1),true)
+   undo.onclick=()=>uebernehmen(letzter.alt,true)
   }
  }
  function auswahlleiste(){

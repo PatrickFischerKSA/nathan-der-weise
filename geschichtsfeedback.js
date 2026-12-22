@@ -189,6 +189,7 @@ function geschichtsFeedback(area,id,aufgabe){
   if(id==='gewalt'&&thema>=3)parent.append(' · ',abschnitt.querySelector('.bruecke a').cloneNode(true))
  }
  const wahl=new Map()
+ if(aufgabe.closest('#religionen'))belegwechselEinrichten(area,id,wahl)
  async function pruefen(){
   if(gestartet===revision)return
   const nr=gestartet=revision,text=area.value

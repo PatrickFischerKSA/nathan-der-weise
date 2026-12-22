@@ -168,3 +168,6 @@ body>.religionswahl{position:fixed;bottom:10px;left:50%;transform:translateX(-50
 .religionsvergleich .belegundo{display:inline-flex;align-items:center;margin-top:4px;border:1px solid #48796e;background:white;color:#173e3a;padding:7px 12px;font-size:14px}
 .religionsvergleich .belegundo:hover,.religionsvergleich .belegundo:focus-visible{background:#173e3a;color:white}
 .religionsvergleich .belegstatus{font:600 14px system-ui;color:#175648}
+.antwortundo:not([hidden]){display:flex;align-items:center;flex-wrap:wrap;gap:6px 12px;margin:8px 0;overflow-wrap:anywhere}
+.antwortundo button{color:#175648;border-color:#48796e;padding:7px 10px;font-size:14px}
+@media print{.antwortundo:not([hidden]){display:none}}
