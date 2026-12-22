@@ -178,6 +178,30 @@ function religionsLeserZeilen(leser,quelle){
  })
 }
 
+// Vorschau und Klick verwenden denselben unveränderten Ausschnitt aus dem Verlauf.
+function wechselVorschau(parent,kennung,zurueck,wieder,ausfuehren){
+ parent.replaceChildren()
+ for(const [aktion,schritt,label,klasse] of [
+  ['zurueck',zurueck,'Übernahme rückgängig','belegundo'],
+  ['wieder',wieder,'Wiederherstellen','belegredo']
+ ]){
+  if(!schritt)continue
+  const ziel=aktion==='zurueck'?schritt.alt:schritt.neu
+  const karte=element(parent,'div','','wechselkarte')
+  const taste=element(karte,'button',label,klasse)
+  const vorschau=element(karte,'div','','wechseltext')
+  vorschau.id=kennung+'-'+aktion
+  taste.setAttribute('aria-describedby',vorschau.id)
+  element(vorschau,'span','Vorschau','wechseltitel')
+  const original=element(vorschau,'div','','wechseloriginal')
+  const angabe=ziel.match(/\s*\([^()]*\)$/u)
+  const wortlaut=element(original,'div',angabe?ziel.slice(0,angabe.index):ziel,'wechselwortlaut')
+  wortlaut.tabIndex=0
+  if(angabe)element(original,'div',angabe[0],'wechselquelle')
+  else element(vorschau,'div','Ohne Quellenangabe','wechselquelle')
+  taste.onclick=()=>ausfuehren(aktion,schritt,ziel)
+ }
+}
 // Popup und Antwortfeld teilen eine Folge von Änderungen pro Frage.
 // Die Positionen beziehen sich immer auf den aktuellen Antworttext.
 const belegwechselProFeld=new WeakMap()
@@ -200,20 +224,13 @@ function belegwechselEinrichten(area,id,wahl){
  const leiste=document.createElement('div')
  leiste.className='antwortundo'
  area.closest('.antwortfeld').after(leiste)
- const taste=element(leiste,'button','Übernahme rückgängig','belegundo')
- const wieder=element(leiste,'button','Wiederherstellen','belegredo')
+ const karten=element(leiste,'div','','wechselvorschau')
  const status=element(leiste,'span','','hint')
  status.setAttribute('role','status')
  function anzeigen(meldung=''){
-  taste.hidden=!letzter()
-  wieder.hidden=!naechster()
   leiste.hidden=!schritte.length&&!meldung
-  function vorschau(s){
-   const wort=s.neu.split('»')[0].slice(1)
-   return '«'+(wort.length>48?wort.slice(0,45)+'…':wort)+'»'
-  }
-  status.textContent=meldung||(naechster()?'Wiederherstellbar · '+vorschau(naechster()):
-   letzter()?'Zuletzt übernommen · '+vorschau(letzter()):'')
+  wechselVorschau(karten,area.id+'-vorschau',letzter(),naechster(),ausfuehren)
+  status.textContent=meldung
   try{
    if(schritte.length)localStorage.setItem(key,JSON.stringify({schritte,index}))
    else localStorage.removeItem(key)
@@ -266,15 +283,12 @@ function belegwechselEinrichten(area,id,wahl){
   return true
  }
  const meldungen={zurueck:'Vorheriges Zitat wiederhergestellt.',wieder:'Zitatübernahme wiederhergestellt.'}
- function ausfuehren(aktion){
-  const zurueck=aktion==='zurueck'
-  const s=zurueck?letzter():naechster()
-  if(!s||!wechseln(s.start,s.start+(zurueck?s.neu:s.alt).length,zurueck?s.alt:s.neu,aktion))return
+ function ausfuehren(aktion,s,ziel){
+  const bisher=aktion==='zurueck'?s.neu:s.alt
+  if(!wechseln(s.start,s.start+bisher.length,ziel,aktion))return
   area.focus({preventScroll:true})
   area.scrollIntoView({block:'center'})
  }
- taste.onclick=()=>ausfuehren('zurueck')
- wieder.onclick=()=>ausfuehren('wieder')
  area.addEventListener('input',()=>{if(area.value!==text)abgleichen()})
  belegwechselProFeld.set(area,{wechseln,letzter,naechster,meldungen})
  abgleichen()
@@ -361,16 +375,10 @@ function religionsErsatz(area,z,quelle,satz,u,id,wahl,urteile){
    const status=element(kopf,'div',verlauf.meldungen[aktion],'belegstatus')
    status.setAttribute('role','status')
   }
-  const letzter=verlauf.letzter()
-  if(letzter?.start===start){
-   const undo=element(kopf,'button','Übernahme rückgängig','belegundo')
-   undo.onclick=()=>uebernehmen(letzter.alt,'zurueck')
-  }
-  const naechster=verlauf.naechster()
-  if(naechster?.start===start){
-   const redo=element(kopf,'button','Wiederherstellen','belegredo')
-   redo.onclick=()=>uebernehmen(naechster.neu,'wieder')
-  }
+  const passend=s=>s?.start===start?s:null
+  const karten=element(kopf,'div','','wechselvorschau')
+  wechselVorschau(karten,'popup-vorschau',passend(verlauf.letzter()),passend(verlauf.naechster()),
+   (richtung,schritt,ziel)=>uebernehmen(ziel,richtung))
  }
  function auswahlleiste(){
   verwerfen()

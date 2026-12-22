@@ -172,8 +172,34 @@ body>.religionswahl{position:fixed;bottom:10px;left:50%;transform:translateX(-50
 .antwortundo button{color:#175648;border-color:#48796e;padding:7px 10px;font-size:14px}
 @media print{.antwortundo:not([hidden]){display:none}}
 
-.religionsvergleich .belegredo{margin-inline-start:5px}
+
 .antwortundo button[hidden]{display:none}
 @media(max-width:520px){
  .religionsvergleich :is(.belegundo,.belegredo){padding:7px 6px;font-size:13px}
+}
+.wechselvorschau{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:8px;width:100%;margin-top:6px}
+.wechselvorschau:empty,.antwortundo .hint:empty{display:none}
+.wechselkarte{min-width:0;background:#fffefa;border:1px solid #c0d5cb;border-radius:8px;padding:8px;overflow-wrap:anywhere}
+.wechselkarte button{max-width:100%}
+.religionsvergleich .wechselkarte button{margin:0}
+.wechseltext{margin-top:6px;color:#173e3a;text-align:left}
+.wechseltitel{font:600 12px system-ui;color:#51685e}
+.wechselwortlaut{font:16px/1.35 Georgia,serif;white-space:pre-wrap;overflow:auto;max-height:14dvh}
+.wechselquelle{font:13px/1.35 system-ui;color:#435b53;margin-top:4px}
+.religionsvergleich header{max-height:42dvh;overflow:auto;overscroll-behavior:contain}
+.religionsvergleich .wechselwortlaut{max-height:10dvh}
+@media(max-width:600px){
+ .religionsvergleich header{padding:8px}
+ .wechselkarte{padding:6px}
+ .wechselwortlaut{font-size:15px}
+ .wechselvorschau{gap:5px}
+ .wechselkarte button{font-size:13px;padding:6px}
+}
+@media(max-width:520px){
+ .religionsvergleich header:has(.wechselkarte){max-height:48dvh;padding:6px 8px}
+ .religionsvergleich header:has(.wechselkarte) small{font-size:11px;letter-spacing:.4px}
+ .religionsvergleich header:has(.wechselkarte) h2{font-size:17px}
+ .religionsvergleich .wechseltext{margin-top:1px}
+ .religionsvergleich .wechselkarte button{margin:0;padding:5px;font-size:12px}
+ .religionsvergleich .wechselquelle{line-height:1.2}
 }
