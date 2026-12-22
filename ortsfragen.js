@@ -96,11 +96,38 @@ function bildfrage(panel,id,player,start,dialog,orte,filmstelle){
  const sammlung=ortssammlung(key,quellen)
  const feld=markierfeld(area)
  const speicher=add(block,'div',area.value?'Lokal gespeichert':'Ihre Antwort bleibt in diesem Browser.','hint')
+ const vorschau=add(block,'div','','ortswechselvorschau')
  const zurueck=add(block,'button','','ortsruecknahme')
- const wiederholen='↷ Zitatübernahme wiederherstellen'
- function wechseltaste(){
-  zurueck.hidden=!wechsel
-  zurueck.textContent=wechsel?.ruecknahme?wiederholen:'↶ Letzte Zitatübernahme rückgängig machen'
+ function wechseltaste(button=zurueck,feld=vorschau){
+  button.hidden=feld.hidden=!wechsel
+  if(!wechsel){
+   feld.replaceChildren()
+   button.removeAttribute('aria-describedby')
+   return
+  }
+  const {original,ruecknahme}=wechsel
+  feld.id=area.id+(button===zurueck?'-vorschau':'-popupvorschau')
+  button.setAttribute('aria-describedby',feld.id)
+  button.textContent=ruecknahme?'↷ Zitatübernahme wiederherstellen':
+   button===zurueck?'↶ Letzte Zitatübernahme rückgängig machen':'↶ Übernahme rückgängig machen'
+  // Die Vorschau zeigt genau den gespeicherten Text, einschliesslich einer
+  // eventuell fehlerhaften Quelle, die beim Rückgängigmachen zurückkehrt.
+  feld.replaceChildren()
+  add(feld,'b',ruecknahme?'Vorschau · Übernommenes Zitat':'Vorschau · Ursprüngliches Zitat')
+  add(feld,'blockquote',original)
+  const [beleg]=bildbelege(original)
+  if(!beleg?.quelle){
+   add(feld,'small','Für dieses Zitat fehlt die Quellenangabe.')
+  }else{
+   const {quelle,genannt}=ortsquelle(beleg,quellen)
+   if(!quelle||quelle!==genannt)add(feld,'small','Bitte prüfen Sie Wortlaut und Quellenangabe. Sie werden unverändert eingesetzt.')
+  }
+ }
+ function popupwechsel(parent,aktion){
+  const feld=add(parent,'div','','ortswechselvorschau')
+  const button=add(parent,'button','','ortszurueck')
+  wechseltaste(button,feld)
+  button.onclick=aktion
  }
  const rueckmeldung=add(block,'div','','hint')
  rueckmeldung.setAttribute('role','status')
@@ -264,15 +291,14 @@ function bildfrage(panel,id,player,start,dialog,orte,filmstelle){
       const gewechselt=stelle===z&&tausch?.z.start===z.start
       if(gewechselt&&!tausch.ruecknahme){
        // Auch Schreibweise, Anführungszeichen und Quellenfehler exakt zurücksetzen.
-       ortsvergleich(hinweisbox,add,id,tausch,z,jetzt,teile,urteile,verknuepfen,umschalten)
+       ortsvergleich(hinweisbox,add,id,tausch,z,jetzt,teile,urteile,verknuepfen,parent=>popupwechsel(parent,umschalten))
       }else{
        if(gewechselt){
         const meldung=add(p,'b',z.quelle?'Ursprüngliches Zitat mit Quelle wiederhergestellt.':'Ursprüngliches Zitat wiederhergestellt.')
         meldung.setAttribute('role','status')
        }
        if(wechsel?.start===start&&wechsel.neu===original){
-        const text=wechsel.ruecknahme?wiederholen:'↶ Übernahme rückgängig machen'
-        add(hinweisbox,'button',text,'ortszurueck').onclick=umschalten
+        popupwechsel(hinweisbox,umschalten)
        }
        p.append(hinweis)
        if(!z.quelle)p.append(' '+angabe[1])
@@ -540,7 +566,7 @@ function bildnachweis(id,z,teile,urteile,quellen){
  return {index,thema,beleg,angabe,quelle,genannt}
 }
 
-function ortsvergleich(parent,add,id,alt,z,jetzt,teile,urteile,verknuepfen,zurueck){
+function ortsvergleich(parent,add,id,alt,z,jetzt,teile,urteile,verknuepfen,wechselAnzeigen){
  const {index,thema,beleg,angabe}=jetzt
  const [vorher,alttipp]=alt.befund.beleg
  const [art,tipp]=beleg
@@ -552,7 +578,7 @@ function ortsvergleich(parent,add,id,alt,z,jetzt,teile,urteile,verknuepfen,zurue
  const diff=rang[art]-rang[vorher]
  const rubrik=ortshinweise[id][thema][0]
  const block=add(parent,'section','','ortsvergleich')
- add(block,'button','↶ Übernahme rückgängig machen','ortszurueck').onclick=zurueck
+ wechselAnzeigen(block)
  let titel='Beide Belege brauchen noch Arbeit'
  if(gleich) titel=korrigiert?'Quellenangabe korrigiert':'Wortlaut unverändert'
  else if(art==='richtig'&&vorher==='richtig')titel='Beide Zitate stützen die Aussage'

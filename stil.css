@@ -455,3 +455,7 @@ dialog.fortschritt{width:min(92vw,490px);max-height:85dvh;overflow:auto;overscro
 .ortszurueck:focus-visible{outline:3px solid #b45122;outline-offset:2px}
 .ortsruecknahme{max-width:100%;padding:9px 12px;margin:8px 0;font-size:14px;color:var(--ink);border-color:#568378;white-space:normal}
 .ortsruecknahme:hover,.ortsruecknahme:focus-visible{background:var(--ink);color:white}
+.ortswechselvorschau{background:#fff7e8;color:#213f39;border-left:3px solid #b66732;margin:10px 0 4px;padding:9px 12px;overflow-wrap:anywhere}
+.ortswechselvorschau b{display:block;color:#87421c;font:650 14px/1.35 system-ui}
+.ortswechselvorschau blockquote{margin:5px 0 0;white-space:pre-wrap;font:16px/1.45 Georgia,serif}
+.ortswechselvorschau small{display:block;margin-top:6px;font:14px/1.4 system-ui;color:#873e21}
