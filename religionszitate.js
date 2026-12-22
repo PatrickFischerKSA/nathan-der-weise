@@ -24,6 +24,7 @@
   const davor=links&&!/[\s([]$/.test(links)?' ':''
   const danach=rechts&&!/^[\s.,!?:;)\]]/.test(rechts)?' ':''
   feld.setRangeText(davor+zitat+danach,pos,pos,'end')
+  merkeReligionszitate(id,[zitat])
   feld.dispatchEvent(new Event('input',{bubbles:true}))
   history.replaceState(null,'',location.pathname+'#'+id)
   feld.focus({preventScroll:true})
@@ -79,6 +80,9 @@
  zitatleiste(lesetext,verse,'ringleser',dialog)
  for(const f of fragen){
   const feld=antwort(f.id)
+  feld.addEventListener('input',()=>{
+   if(!feld.value.trim())loescheReligionsverlauf(f.id)
+  })
   feld.addEventListener('focus',()=>{ziel=f.id})
   const leiste=document.createElement('div')
   leiste.className='belegquellen'

@@ -142,3 +142,11 @@ body>.religionswahl{position:fixed;bottom:10px;left:50%;transform:translateX(-50
 .kontextleser ::selection{background:#96d7c4;color:#122e26}
 .religionsvergleich .belegvorschau{overflow:auto;max-height:12dvh}
 .religionsvergleich .religionswahl button:disabled{opacity:.55;cursor:default}
+.belegverlauf{background:#edf3ee;border:1px solid #bed2c7;border-radius:10px;padding:14px;margin-bottom:16px}
+.belegverlauf blockquote{margin:8px 0;font:17px/1.4 Georgia,serif;white-space:pre-wrap;max-height:20dvh;overflow:auto}
+.belegverlauf button{padding:8px 12px}
+.belegverlauf .empfehlung{background:#173e3a;color:white}
+.belegverlauf details{margin-top:12px}
+.belegverlauf summary{cursor:pointer;font-weight:600}
+.verlaufseintrag{padding:12px 0;border-top:1px solid #bed2c7;margin-top:10px}
+.verlaufseintrag:last-child{padding-bottom:0}

@@ -96,6 +96,7 @@ function religionsBelegUrteil(id,z,satz,u){
  if(!f.ring)return ['falsch','Für den Rat des Richters brauchen Sie seine Worte oder die Erzählung vom Streit um die Ringe. Öffnen Sie die Ringparabel.']
  if(/nicht (?:gutes tun|sanftmütig|helfen)|kein\w* (?:sanftmut|wohltun|gute\w* tat)|sollen.{0,30}nicht handeln/i.test(satz))
   return ['teil','Prüfen Sie die Verneinung. Fordert der Richter diese Haltung oder lehnt er sie ab?']
+ if(w.split(/\s+/).length===1)return ['teil','Zitieren Sie die Wendung um dieses Wort, damit der Zusammenhang deutlich wird.']
  const beweis=/nicht erweislich|unerweislich|nicht unterscheiden|nicht erweisen/i.test(w)
  const tat=/sanftmut|verträglichkeit|wohltun|ergebenheit|freien liebe|kraft.{0,60}an tag zu legen/i.test(w)
  const direkt=/sanftmut|verträglichkeit|wohltun|ergebenheit|freien liebe/i
@@ -115,6 +116,7 @@ function religionsBelegUrteil(id,z,satz,u){
  return ['richtig',tat?'Der Ausschnitt zeigt, woran die Kraft des Rings im Handeln sichtbar werden soll.':'Der Wortlaut verdeutlicht die Schwierigkeit, die Echtheit nachzuweisen.']
 }
 function zeigeReligionsbelege(body,area,id,befund,teile,urteile,wahl,wechsel,verweis){
+ if(befund.zitate.length)merkeReligionszitate(id,befund.zitate.map(z=>area.value.slice(z.start,z.q?.end??z.end)))
  for(const [index,z] of befund.zitate.entries()){
   const i=wahl.get(z.start)??Math.max(0,teile.findLastIndex(t=>t.start<z.start))
   const u=urteile[i]
@@ -147,6 +149,8 @@ function zeigeReligionsbelege(body,area,id,befund,teile,urteile,wahl,wechsel,ver
   }
   zeige(block,false)
   zeige(block,true)
+  const verlauf=()=>religionsErsatz(area,z,null,teile[i]?.satz,u,id,wahl,urteile)
+  element(block,'button','Bisherige Zitate vergleichen','kontextlink').onclick=verlauf
   function popup(nurQuelle){
    const div=document.createElement('div')
    if(!nurQuelle)zeige(div,false)
@@ -158,6 +162,7 @@ function zeigeReligionsbelege(body,area,id,befund,teile,urteile,wahl,wechsel,ver
      religionsErsatz(area,z,quelle,teile[i]?.satz,u,id,wahl,urteile)
     }
    }
+   element(div,'button','Bisherige Zitate vergleichen','kontextlink').onclick=verlauf
    return div
   }
   z.inhalt=()=>popup(false)
@@ -175,6 +180,8 @@ function religionsLeserZeilen(leser,quelle){
 
 // Die Auswahl bleibt bis zur Bestätigung unabhängig vom Antwortfeld.
 function religionsErsatz(area,z,quelle,satz,u,id,wahl,urteile){
+ const nurVerlauf=!quelle
+ quelle??=religionsQuellen[0]
  const thema=u?.thema
  schliesseTipp()
  let vorher=area.value,end=z.q?.end??z.end
@@ -222,14 +229,16 @@ function religionsErsatz(area,z,quelle,satz,u,id,wahl,urteile){
  registrieren(leser,zeilen,quelle.ring)
  document.addEventListener('selectionchange',markieren)
  ok.onmousedown=e=>e.preventDefault()
- ok.onclick=()=>{
-  if(!auswahl)return
+ ok.onclick=()=>{if(auswahl)uebernehmen(auswahl.zitat)}
+ function uebernehmen(neuText){
+  if(!dialog.open)return
   if(area.value!==vorher){
    verwerfen()
-   vorschau.textContent='Die Antwort wurde inzwischen geändert. Öffnen Sie den Hinweis erneut.'
+   const hinweis=element(dialog.lastElementChild,'p','Die Antwort wurde inzwischen geändert. Öffnen Sie den Hinweis erneut.')
+   hinweis.setAttribute('role','alert')
    return
   }
-  const neuText=auswahl.zitat,altText=vorher.slice(start,end)
+  const altText=vorher.slice(start,end)
   const neu=religionsBelege(neuText).zitate[0]
   const zuordnung=[...wahl],delta=neuText.length-(end-start)
   area.setRangeText(neuText,start,end,'select')
@@ -242,7 +251,8 @@ function religionsErsatz(area,z,quelle,satz,u,id,wahl,urteile){
   z=neu
   verwerfen()
   getSelection().removeAllRanges()
-  religionsVergleich(dialog,id,satz,u,urteile,alt,neu,altText,neuText,auswahlleiste)
+  merkeReligionszitate(id,[altText,neuText])
+  religionsVergleich(dialog,id,satz,u,urteile,alt,neu,altText,neuText,auswahlleiste,uebernehmen)
  }
  function auswahlleiste(){
   verwerfen()
@@ -258,6 +268,11 @@ function religionsErsatz(area,z,quelle,satz,u,id,wahl,urteile){
   area.scrollIntoView({block:'center'})
  }
  dialog.showModal()
+ if(nurVerlauf){
+  const aktuell=vorher.slice(start,end)
+  religionsVergleich(dialog,id,satz,u,urteile,z,z,aktuell,aktuell,auswahlleiste,uebernehmen,true)
+  return
+ }
  const ziel=quelle.ring?(id==='richter'&&thema===0?1962:2043):id==='jesus'?geschichtsKriterien.jesus[thema]?.[0]:null
  zeilen.find(t=>t.nr===ziel)?.el.scrollIntoView({block:'center'})
 }
@@ -304,7 +319,7 @@ function religionsBegruendung(id,satz,z,art,hinweis){
  return details.join(' ')
 }
 
-function religionsVergleich(dialog,id,satz,u,urteile,alt,neu,vorher,nachher,auswahlleiste){
+function religionsVergleich(dialog,id,satz,u,urteile,alt,neu,vorher,nachher,auswahlleiste,uebernehmen,nurVerlauf=false){
  const bewerten=z=>religionsBelegUrteil(id,z,satz,u)
  const [a,grundAlt]=bewerten(alt),[b,grundNeu]=bewerten(neu)
  const rang={falsch:0,teil:1,richtig:2}
@@ -326,7 +341,7 @@ function religionsVergleich(dialog,id,satz,u,urteile,alt,neu,vorher,nachher,ausw
  dialog.replaceChildren()
  const kopf=element(dialog,'header','')
  element(kopf,'small','Zitatvergleich · Automatische Einschätzung')
- element(kopf,'h2',titel).id='ersatztitel'
+ element(kopf,'h2',nurVerlauf?'Bisherige Zitate':titel).id='ersatztitel'
  const inhalt=element(dialog,'div','','vergleichstext')
  inhalt.tabIndex=0
  if(satz){
@@ -341,9 +356,12 @@ function religionsVergleich(dialog,id,satz,u,urteile,alt,neu,vorher,nachher,ausw
    taste.onclick=()=>religionsKontext(inhalt,alt,neu,null,taste,auswahlleiste,quelle)
   }
  }
+ if(uebernehmen)zeigeBelegverlauf(inhalt,id,satz,u,nachher,uebernehmen)
  const paare=element(inhalt,'div','','belegpaar')
  const status={richtig:'Passend',teil:'Teilweise passend',falsch:'Vermutlich unpassend',offen:'Unklar'}
- for(const [label,z,text,art,grund] of [['Bisher',alt,vorher,a,grundAlt],['Neu',neu,nachher,b,grundNeu]]){
+ const aktuell=['Neu',neu,nachher,b,grundNeu]
+ const paar=nurVerlauf?[['Aktuell',neu,nachher,b,grundNeu]]:[['Bisher',alt,vorher,a,grundAlt],aktuell]
+ for(const [label,z,text,art,grund] of paar){
   const card=element(paare,'section','',art)
   element(card,'b',label+' · '+status[art])
   element(card,'blockquote',text)
@@ -355,7 +373,8 @@ function religionsVergleich(dialog,id,satz,u,urteile,alt,neu,vorher,nachher,ausw
   }else element(card,'small','Kein wörtlicher Treffer in den beiden Texten.')
   element(card,'p',religionsBegruendung(id,satz,z,art,grund))
  }
- element(inhalt,'p',quelle,'quellenvergleich')
+ if(!nurVerlauf)element(inhalt,'p',quelle,'quellenvergleich')
+ else paare.style.gridTemplateColumns='1fr'
  element(inhalt,'b','Nächster Schritt')
  element(inhalt,'p',naechster)
  const fuss=element(dialog,'div','','vergleichsende')
@@ -450,4 +469,77 @@ function religionsKontext(inhalt,alt,neu,aktiv,link,auswahlleiste,einzel){
  for(const fn of zentrieren)fn()
  fokus.focus({preventScroll:true})
  fokus.scrollIntoView({block:'nearest'})
+}
+
+// Nur Zitate speichern. Die Beurteilung hängt von der jeweils gewählten Aussage ab.
+const religionsVerlaeufe=new Map()
+function religionsVerlauf(id){
+ if(!religionsVerlaeufe.has(id)){
+  let liste=[]
+  try{
+   const daten=JSON.parse(localStorage.getItem('nathan-belege-v1-'+id))
+   if(Array.isArray(daten))liste=daten.filter(t=>typeof t==='string')
+  }catch{}
+  religionsVerlaeufe.set(id,new Set(liste))
+ }
+ return religionsVerlaeufe.get(id)
+}
+function merkeReligionszitate(id,texte){
+ const liste=religionsVerlauf(id),vorher=liste.size
+ for(const text of texte)liste.add(text)
+ if(liste.size!==vorher){
+  try{localStorage.setItem('nathan-belege-v1-'+id,JSON.stringify([...liste]))}catch{}
+ }
+}
+function loescheReligionsverlauf(id){
+ religionsVerlaeufe.delete(id)
+ try{localStorage.removeItem('nathan-belege-v1-'+id)}catch{}
+}
+function zeigeBelegverlauf(inhalt,id,satz,u,aktuell,uebernehmen){
+ const liste=[]
+ for(const text of religionsVerlauf(id)){
+  const z=religionsBelege(text).zitate[0]
+  if(!z)continue
+  const [art,hinweis]=religionsBelegUrteil(id,z,satz,u)
+  const sicher=z.fund&&!z.mehrdeutig
+  const zitat=sicher?'«'+z.wort+'» '+z.fund.quelle:null
+  const grund=religionsBegruendung(id,satz,z,art,hinweis)
+  liste.push({text,zitat,wort:z.wort,art,grund,quelle:z.q?.art==='richtig'?'':z.quellenhinweis})
+ }
+ const box=element(inhalt,'section','','belegverlauf')
+ const geeignet=liste.filter(e=>e.art==='richtig'&&e.zitat)
+ // Bei gleichem Inhalt ist die knappere vollständige Passage leichter zuzuordnen.
+ const direkt=geeignet.filter(e=>!geeignet.some(k=>k.wort!==e.wort&&e.wort.includes(k.wort)))
+ const beste=direkt.length?direkt:liste.filter(e=>e.art==='teil'&&e.zitat)
+ const besteTexte=new Set(beste.map(e=>e.zitat))
+
+ const titel=!beste.length?'Keine sichere Empfehlung':
+  geeignet.length?(besteTexte.size>1?'Mehrere Belege passen gleich gut':'Passendster Beleg'):
+  'Bisher nur teilweise belegt'
+ element(box,'b',titel)
+ if(!beste.length)element(box,'p',satz?'Kein bisheriges Zitat stützt diese Aussage eindeutig. Prüfen Sie die Hinweise zu den einzelnen Belegen.':'Schreiben Sie zuerst eine eigene Aussage.')
+ else{
+  const favorit=beste.find(e=>e.text===aktuell)||beste.find(e=>!e.quelle)||beste[0]
+  element(box,'blockquote',favorit.zitat)
+  element(box,'p',favorit.grund)
+  if(geeignet.some(e=>e.wort!==favorit.wort&&e.wort.includes(favorit.wort)))element(box,'p','Der längere Beleg enthält dieselbe Passage. Schon dieser kürzere Ausschnitt zeigt den entscheidenden Zusammenhang.')
+  if(besteTexte.size>1)element(box,'p','Weitere gleich bewertete Stellen sind in der Liste gekennzeichnet.')
+  if(favorit.quelle)element(box,'p','Bei der Übernahme wird die Quelle anhand des Originaltexts ergänzt oder berichtigt.')
+  if(favorit.zitat===aktuell)element(box,'strong','Bereits in Ihrer Antwort')
+  else element(box,'button',geeignet.length?'Empfohlenes Zitat übernehmen':'Teilbeleg übernehmen','empfehlung').onclick=()=>uebernehmen(favorit.zitat)
+ }
+ const details=element(box,'details','')
+ element(details,'summary','Alle bisherigen Zitate dieser Frage ('+liste.length+')')
+ const namen={richtig:'Passend',teil:'Teilweise passend',offen:'Unklar',falsch:'Vermutlich unpassend'}
+ for(const e of liste){
+  const eintrag=element(details,'div','','verlaufseintrag')
+  const status=e.text===aktuell?'Aktuell · ':''
+  element(eintrag,'b',status+(beste.includes(e)?(geeignet.length?'Beste Bewertung':'Teilbeleg'):namen[e.art]))
+  element(eintrag,'blockquote',e.text)
+  element(eintrag,'p',e.grund)
+  if(e.quelle)element(eintrag,'p',e.quelle)
+  if(e.zitat&&e.zitat!==aktuell){
+   element(eintrag,'button',e.quelle?'Mit korrigierter Quelle übernehmen':'Dieses Zitat übernehmen').onclick=()=>uebernehmen(e.zitat)
+  }
+ }
 }
