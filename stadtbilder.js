@@ -122,7 +122,7 @@
   film.className='stadtfilmvideo'
   film.append(player,status,direkt)
   const panel=ortsinfo(orte[datei])
-  const frage=bildfrage(panel,datei,player,start,dialog)
+  const frage=bildfrage(panel,datei,player,start,dialog,orte)
   const sprung=document.createElement('button')
   sprung.className='zurBildfrage'
   sprung.textContent='Zur Verständnisfrage ↓'

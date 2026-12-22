@@ -74,7 +74,8 @@ function bildurteil(id,satz,v,ref,daten){
  return {art,thema,hinweis,abgedeckt:art==='richtig'?abgedeckt:[]}
 }
 
-function bildfrage(panel,id,player,start,dialog){
+function bildfrage(panel,id,player,start,dialog,orte){
+ const quellen=ortsquellen(orte)
  const key='nathan-geschichte-v1-bild-'+id
  function add(parent,tag,text='',klasse=''){
   const el=document.createElement(tag)
@@ -118,8 +119,35 @@ function bildfrage(panel,id,player,start,dialog){
  async function pruefen(){
   if(!dialog.open||revision===geprueft)return
   const nr=geprueft=revision
-  const teile=bildaussagen(area.value)
-  if(!teile.length){body.textContent='Schreiben Sie Ihre Antwort in eigenen Worten.';return}
+  const belege=bildbelege(area.value)
+  const teile=bildaussagen(area.value,belege)
+  function anzeigen(urteile){
+   const befund={ohneFilm:true,zitate:[],stellen:[]}
+   belege.forEach((z,i)=>{
+    const {index,thema,beleg,angabe}=bildnachweis(id,z,teile,urteile,quellen)
+    const titel='Beleg '+(i+1)+(teile.length?' zu Aussage '+(index+1):'')
+    add(body,'b',titel)
+    function eintrag(name,stelle,[art,hinweis],liste){
+     const text=name+' · '+kategorie[art]+' · '+hinweis
+     const ziel=stelle||z
+     const btn=add(body,'button',text,'satzwahl '+art)
+     btn.onclick=()=>feld.select(ziel)
+     if(!stelle)return
+     liste.push({...stelle,art,inhalt(){
+      const p=document.createElement('p')
+      add(p,'b',titel)
+      p.append(hinweis)
+      if(!z.quelle)p.append(' '+angabe[1])
+      hilfen(p,thema)
+      return p
+     }})
+    }
+    eintrag('Zitat',z,beleg,befund.zitate)
+    eintrag('Quelle',z.quelle,angabe,befund.stellen)
+   })
+   feld.draw(teile,urteile,befund)
+  }
+  if(!teile.length){body.textContent='Schreiben Sie Ihre Antwort in eigenen Worten. ';anzeigen([]);return}
   const status=t=>{if(nr===revision&&dialog.open)body.textContent=t}
   status(geladen?'Aussagen werden verglichen …':'Das Sprachmodell wird lokal geladen. Beim ersten Mal ca. 145 MB.')
   try{
@@ -147,13 +175,14 @@ function bildfrage(panel,id,player,start,dialog){
     const btn=add(body,'button',(i+1)+' · '+kategorie[u.art]+' · '+u.hinweis,'satzwahl '+u.art)
     btn.onclick=()=>feld.select(teile[i])
    })
-   feld.draw(teile,urteile,{ohneFilm:true,zitate:[],stellen:[]})
+   anzeigen(urteile)
   }catch{
    if(nr!==revision||!dialog.open)return
    stoppen()
    body.textContent='Der Vergleich ist gerade nicht verfügbar. '
    add(body,'button','Erneut versuchen').onclick=()=>{geprueft=-1;pruefen()}
    ortshinweise[id].forEach(([,frage],i)=>hilfen(add(body,'p',frage),i))
+   anzeigen([])
   }
  }
  box.ontoggle=()=>{if(box.open)pruefen()}
@@ -243,13 +272,14 @@ function ortszitate(dialog,panel,area,id,add){
  },{once:true})
 }
 
-function bildaussagen(antwort){
- // Auszüge samt Quellen maskieren, damit nur eigene Aussagen bewertet werden.
- const zitate=[]
- const ohne=antwort.replace(/(?:«[^»\n]+»|„[^“\n]+“)\s*\(Ortsinfo „[^“\n]+“, [^()\n]+\)/gu,(beleg,start)=>{
-  zitate.push({start,end:start+beleg.length})
-  return ' '.repeat(beleg.length)
- })
+function bildaussagen(antwort,belege=bildbelege(antwort)){
+ const zitate=belege.map(z=>({start:z.start,end:z.quelle?.end??z.end}))
+ let ohne='',cursor=0
+ for(const {start,end} of zitate){
+  ohne+=antwort.slice(cursor,start)+' '.repeat(end-start)
+  cursor=end
+ }
+ ohne+=antwort.slice(cursor)
  const teile=[]
  const text=ohne.replace(/\b(?:n|v)\.\s*Chr\.|\b\d+\.(?=\s*[a-zäöü])/gi,wort=>wort.replaceAll('.','·'))
  for(const m of text.matchAll(/[^\n;.!?]+[.!?]*/gu)){
@@ -268,4 +298,84 @@ function bildaussagen(antwort){
   teile.push({satz,start,end,ranges})
  }
  return teile
+}
+
+function bildbelege(antwort){
+ const belege=[]
+ // Auch ohne Klammer oder bei falscher Quelle bleibt der Auszug fremder Text.
+ const muster=/(«[^»\n]+»|„[^“\n]+“|"[^"\n]+"|“[^”\n]+”)(?:[ \t]*(\([^()\n]*\)|\(Ortsinfo[^\n)]*$))?/giu
+ for(const m of antwort.matchAll(muster)){
+  const start=m.index,end=start+m[1].length
+  const quelle=m[2]?{start:start+m[0].length-m[2].length,end:start+m[0].length,text:m[2]}:null
+  belege.push({start,end,text:m[1].slice(1,-1),quelle})
+ }
+ return belege
+}
+
+function ortsquellen(orte){
+ return Object.entries(orte).flatMap(([id,ort])=>
+  Object.entries(ort).filter(([,text])=>typeof text==='string').map(([key,text])=>{
+   const name=key==='geschichte'?'Geschichte des Ortes':key
+   return {id,name,text,angabe:'(Ortsinfo „'+ortsfragen[id].title+'“, '+name+')'}
+  }))
+}
+
+// Ein Abschnitt kann mehrere Sachverhalte nennen. Entscheidend ist, was
+// im ausgewählten Ausschnitt selbst steht.
+const bildargumente={
+ felsendom:[
+  [/m[ou]h[ae]m+[ae]d|prophet|himmel|empor|aufstieg/i,/Muhammad|Prophet/,/stieg.*Himmel auf|Himmelsreise/,'Nehmen Sie die Person und die beschriebene Bewegung vom Felsen in den Ausschnitt auf.','Der Auszug nennt die Person und beschreibt ihren Aufstieg.'],
+  [/kreuzfahrer|kirche|templum|1099|christlich/i,/Kreuzfahrer/,/als Kirche/,'Zeigen Sie, wer das Gebäude wie nutzte. Ein Name allein erklärt die Nutzung noch nicht.','Der Auszug verbindet die Kreuzfahrer mit der Nutzung als Kirche.']
+ ],
+ tempelberg:[
+  [/tempel(?!berg)|zerstör|früher|einst|\b70\b/i,/Zweiten Tempel/,/zerstörten|der hier stand/,'Erweitern Sie die Auswahl um die Bezeichnung des Tempels und die Angabe zu seinem Standort oder seiner Zerstörung.','Der Auszug benennt das frühere Heiligtum und ordnet es historisch oder räumlich ein.'],
+  [/felsendom|felskuppel|a[qk][sz]a|bauwerk|moschee/i,/Felsendom/,/Al-Aqsa-Moschee/,'Markieren Sie die Aufzählung mit beiden Bauwerken. Der Name des Geländes allein reicht nicht.','Der Auszug nennt beide Bauwerke getrennt.']
+ ],
+ westmauer:[
+  [/stütz|trägt|hält|sichert|plattform|terrasse|plateau|einfassung/i,/stützt/,/Plattform/,'Markieren Sie das Verb zur baulichen Funktion und den Teil des Geländes, auf den es sich bezieht.','Der Auszug erklärt, was die Mauer stützt.'],
+  [/beten|gebet|gedenk|erinner|nähe|nahe|heiligtum/i,/Tempel/,/Nähe.*Gebetsort|gedenken/,'Zeigen Sie im Zitat, warum Menschen hier beten oder woran sie hier denken.','Der Auszug verknüpft den Ort mit der Erinnerung an den Tempel oder seiner Nähe.']
+ ]
+}
+
+function bildnachweis(id,z,teile,urteile,quellen){
+ const norm=t=>t.trim().replace(/\s+/g,' ')
+ const ref=t=>norm(t).replace(/[„“”"«»]/g,'').replace(/\s*,\s*/g,', ').toLowerCase()
+ const wort=norm(z.text)
+ const fund=quellen.filter(q=>wort&&norm(q.text).includes(wort))
+ const genannt=quellen.find(q=>z.quelle&&ref(q.angabe)===ref(z.quelle.text))
+ const quelle=fund.includes(genannt)?genannt:fund.length===1?fund[0]:null
+ const index=Math.max(0,teile.findLastIndex(t=>t.start<z.start))
+ const satz=teile[index]?.satz||'',u=urteile[index]
+ const regeln=bildargumente[id]
+ const erkannt=regeln.flatMap(([test],i)=>test.test(satz)?[i]:[])
+ const themen=erkannt.length?erkannt:u?.abgedeckt||[]
+ const thema=themen.find(i=>ortshinweise[id][i][0]===quelle?.name.split(' ')[0])??themen[0]??u?.thema??0
+ const [,a,b,tipp,grund]=regeln[thema]
+ const zahlen=satz.match(/\b\d{2,4}\b/g)||[]
+ let beleg,angabe
+ if(!fund.length)beleg=['falsch','Dieser Wortlaut steht so in keiner Ortsinfo. Markieren Sie den Originaltext erneut und übernehmen Sie ihn unverändert.']
+ else if(!satz)beleg=['offen','Ergänzen Sie vor dem Zitat eine eigene Aussage, damit der Bezug geprüft werden kann.']
+ else if(!quelle)beleg=['offen','Mehrere Abschnitte enthalten diese Wörter. Wählen Sie einen längeren, eindeutigen Satzteil.']
+ else if(!themen.length||satz.endsWith('?'))beleg=['offen','Formulieren Sie direkt vor dem Beleg einen klaren Aussagesatz zu einem Teil der Frage.']
+ else if(quelle.id!==id||!quelle.name.startsWith(ortshinweise[id][thema][0]))
+  beleg=['falsch','Der Auszug stammt aus «'+ortsfragen[quelle.id].title+' · '+quelle.name+'». Für diese Aussage fehlt der Bezug. '+tipp]
+ else if(u?.art==='falsch')beleg=['falsch','Der Auszug bestätigt Ihre Aussage so nicht. '+ortshinweise[id][thema][1]]
+ else if(/\b(?:nie|nicht|kein\w*)\b/i.test(satz))beleg=['offen','Prüfen Sie die Verneinung. Sagt der Auszug wirklich, dass etwas nicht zutrifft? '+tipp]
+ else if(zahlen.some(jahr=>!quelle.text.includes(jahr)))beleg=['falsch','Die Jahresangabe Ihrer Aussage steht so nicht im Abschnitt. Vergleichen Sie die Datierung mit dem Original.']
+ else if(id==='westmauer'&&thema===1&&/nähe|nahe|unweit/i.test(satz)&&!/Nähe/.test(wort))beleg=['teil','Das Gedenken allein belegt die räumliche Nähe nicht. Markieren Sie auch die Stelle zum Abstand zwischen Mauer und Tempel.']
+ else if(id==='westmauer'&&thema===1&&/gedenk|erinner/i.test(satz)&&!/gedenken/.test(wort))beleg=['teil','Für Ihre Aussage zur Erinnerung fehlt die Stelle, die den Anlass des Gedenkens nennt.']
+ else if(id==='tempelberg'&&thema===0&&/zerstör/i.test(satz)&&!/zerstörten/.test(wort))beleg=['teil','Der Standort allein belegt die Zerstörung nicht. Beziehen Sie die Handlung der römischen Truppen ein.']
+ else if(id==='felsendom'&&thema===0&&/fels/i.test(satz)&&!/Felsen/.test(wort))beleg=['teil','Nehmen Sie den Ausgangspunkt der Himmelsreise in die Markierung auf.']
+ else if(!a.test(wort)||!b.test(wort)||id==='felsendom'&&thema===0&&/m[ou]h[ae]m+[ae]d/i.test(satz)&&!/Muhammad/.test(wort))beleg=['teil',tipp]
+ else if(themen.length>1)beleg=['teil',grund+' Trennen Sie die beiden Aspekte und belegen Sie jeden für sich.']
+ else if(zahlen.some(jahr=>!wort.includes(jahr)))beleg=['teil','Nehmen Sie auch die Jahreszahl aus dem Original in die Markierung auf.']
+ else if(!u?.abgedeckt.includes(thema))beleg=['offen','Die Passage ist thematisch relevant. Prüfen Sie noch, ob Ihre Formulierung dieselbe Beziehung ausdrückt. '+tipp]
+ else beleg=['richtig',grund]
+ if(!quelle&&!z.quelle)angabe=['teil','Die Quellenangabe fehlt. Markieren Sie die Stelle in der Ortsinfo und übernehmen Sie sie mit Ort und Abschnitt.']
+ else if(!quelle&&!genannt)angabe=['falsch','Diese Quellenangabe passt zu keiner Ortsinfo. Übernehmen Sie Ort und Abschnitt aus der Vorschau.']
+ else if(!quelle)angabe=['offen',fund.length?'Für diesen kurzen Ausschnitt ist die Fundstelle nicht eindeutig.':'Ohne übereinstimmenden Wortlaut lässt sich die Fundstelle nicht bestätigen. Übernehmen Sie Text und Quelle zusammen.']
+ else if(!z.quelle)angabe=['teil','Ergänzen Sie direkt hinter dem Zitat '+quelle.angabe+'.']
+ else if(genannt!==quelle)angabe=['falsch','Korrigieren Sie die Fundstelle zu '+quelle.angabe+'.']
+ else angabe=['richtig','Ort und Abschnitt stimmen mit der Fundstelle überein.']
+ return {index,thema,beleg,angabe}
 }
