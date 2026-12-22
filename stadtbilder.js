@@ -61,6 +61,19 @@
   block.append(details)
   return block
  }
+ function filmstelle({id,name},nurBild=false){
+  const [,ort,,,film,zeit]=stadtbilder.find(([datei])=>datei===id)
+  // Die thematischen Ausschnitte stammen aus dem Geschichtsblock.
+  let [nr,start,ende,titel]=[film,zeit,null,'Ortsansicht '+ort]
+  if(!nurBild&&id==='felsendom'&&name==='Islam'){
+   [nr,start,ende,titel]=[0,965,985,'Felsendom und Himmelsreise']
+  }else if(!nurBild&&(id==='tempelberg'||id==='westmauer')&&['Geschichte des Ortes','Judentum'].includes(name)){
+   [nr,start,ende,titel]=[0,43,71,'Tempel und Westmauer']
+  }
+  const uhr=t=>new Date(t*1000).toISOString().slice(14,19)
+  const url=freigaben[nr].replace('&dl=0','&raw=1')+'#t='+start+(ende?','+ende:'')
+  return {url,start,ende,titel:titel+' · '+uhr(start)+(ende?'–'+uhr(ende):'')}
+ }
  const galerie=document.getElementById('stadtbilder')
  const bild=galerie.querySelector('img')
  const [zurueck,weiter]=galerie.querySelectorAll('button')
@@ -122,7 +135,7 @@
   film.className='stadtfilmvideo'
   film.append(player,status,direkt)
   const panel=ortsinfo(orte[datei])
-  const frage=bildfrage(panel,datei,player,start,dialog,orte)
+  const frage=bildfrage(panel,datei,player,start,dialog,orte,filmstelle)
   const sprung=document.createElement('button')
   sprung.className='zurBildfrage'
   sprung.textContent='Zur Verständnisfrage ↓'

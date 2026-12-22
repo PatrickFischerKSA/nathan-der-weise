@@ -382,3 +382,24 @@ dialog.fortschritt{width:min(92vw,490px);max-height:85dvh;overflow:auto;overscro
  .ortszitattasten button{font-size:13px;padding:7px}
  .stadtfilm:has(.ortszitatwahl) video{max-height:19dvh}
 }
+
+/* Die beiden Fundstellen bleiben unabhängig voneinander aufklappbar. */
+.stadtfilm #direkttipp:has(.ortsbelege[open]){
+ width:min(820px,94vw)!important;max-height:90dvh!important;
+ top:5dvh!important;left:50%!important;transform:translateX(-50%);
+}
+.ortsbelege summary{cursor:pointer;font-weight:650;padding:8px 0;color:#175638}
+.ortsspalten{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.ortsspalten article{padding:10px;border-radius:8px;background:#edf3ee;min-width:0}
+.ortsspalten button{display:block;width:100%;padding:8px;text-align:left;font-size:14px}
+.ortsspalten .ortswort{font:16px/1.4 Georgia,serif}
+.ortswort:after{content:'Absatz lesen ↓';display:block;font:600 14px system-ui;color:#175638;margin-top:6px}
+.ortswort[aria-expanded=true]:after{content:'Absatz ausblenden ↑'}
+.ortsabsatz{margin:10px 0}
+.ortsabsatz mark{background:#ffdf95;color:#292219}
+.ortsspalten .ortsclip{margin-top:8px;background:var(--ink);color:white}
+.ortskino:not(:empty){padding-top:10px;font-weight:600}
+.stadtfilm .ortskino video{max-height:36dvh;margin:6px 0;display:block}
+@media(max-width:620px){.ortsspalten{grid-template-columns:minmax(0,1fr)}}
+.ortsspalten .ortsclip+.ortsclip{background:white;color:var(--ink)}
+.stadtfilm #direkttipp:has(.ortsbelege[open])>div:first-child{position:sticky;top:0;z-index:1}

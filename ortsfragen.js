@@ -74,7 +74,7 @@ function bildurteil(id,satz,v,ref,daten){
  return {art,thema,hinweis,abgedeckt:art==='richtig'?abgedeckt:[]}
 }
 
-function bildfrage(panel,id,player,start,dialog,orte){
+function bildfrage(panel,id,player,start,dialog,orte,filmstelle){
  const quellen=ortsquellen(orte)
  const key='nathan-geschichte-v1-bild-'+id
  function add(parent,tag,text='',klasse=''){
@@ -195,7 +195,7 @@ function bildfrage(panel,id,player,start,dialog,orte){
       const p=add(hinweisbox,'p')
       add(p,'b',titel)
       if(stelle===z&&tausch?.z.start===z.start){
-       ortsvergleich(hinweisbox,add,id,tausch,z,jetzt,teile,urteile)
+       ortsvergleich(hinweisbox,add,id,tausch,z,jetzt,teile,urteile,player,filmstelle)
       }else{
        p.append(hinweis)
        if(!z.quelle)p.append(' '+angabe[1])
@@ -452,10 +452,10 @@ function bildnachweis(id,z,teile,urteile,quellen){
  else if(!z.quelle)angabe=['teil','Ergänzen Sie direkt hinter dem Zitat '+quelle.angabe+'.']
  else if(genannt!==quelle)angabe=['falsch','Korrigieren Sie die Fundstelle zu '+quelle.angabe+'.']
  else angabe=['richtig','Ort und Abschnitt stimmen mit der Fundstelle überein.']
- return {index,thema,beleg,angabe}
+ return {index,thema,beleg,angabe,quelle,genannt}
 }
 
-function ortsvergleich(parent,add,id,alt,z,jetzt,teile,urteile){
+function ortsvergleich(parent,add,id,alt,z,jetzt,teile,urteile,player,filmstelle){
  const {index,thema,beleg,angabe}=jetzt
  const [vorher,alttipp]=alt.befund.beleg
  const [art,tipp]=beleg
@@ -521,9 +521,90 @@ function ortsvergleich(parent,add,id,alt,z,jetzt,teile,urteile){
   weiter.append(fehlt<0?'Beide Teile der Frage sind beantwortet. Prüfen Sie, ob jedes Wort im Zitat für Ihre Aussage nötig ist.':ortshinweise[id][fehlt][1])
  }
  const auswahl=add(block,'details','','ortsbelege')
- add(auswahl,'summary','Beide Zitate mit Quellen lesen')
- for(const [name,text] of [['Bisher',alt.original],['Jetzt',ortszitat(z.text,z.quelle.text)]]){
-  add(auswahl,'b',name)
-  add(auswahl,'p',text)
+ add(auswahl,'summary','Beide Zitate im Text und Film vergleichen')
+ const spalten=add(auswahl,'div','','ortsspalten')
+ const kino=add(auswahl,'div','','ortskino')
+ function stoppen(){
+  kino.querySelector('video')?.pause()
+  kino.replaceChildren()
+ }
+ auswahl.ontoggle=()=>{
+  if(auswahl.open){
+   aktiverTipp?.events.signal.addEventListener('abort',stoppen,{once:true})
+   auswahl.scrollIntoView({block:'nearest'})
+  }
+  else stoppen()
+ }
+ function abspielen(name,clip){
+  stoppen()
+  player.pause()
+  const {titel,url,start,ende}=clip
+  const zeile=add(kino,'div',name+' · '+titel)
+  const video=add(kino,'video')
+  video.controls=true
+  video.playsInline=true
+  video.setAttribute('aria-label',zeile.textContent)
+  const status=add(kino,'p','Film wird geladen …')
+  status.setAttribute('role','status')
+  const link=add(kino,'a','Film direkt öffnen ↗')
+  link.href=url
+  link.target='_blank'
+  link.rel='noopener'
+  link.onclick=()=>video.pause()
+  video.onloadedmetadata=()=>{video.currentTime=start}
+  video.onplaying=()=>{status.hidden=true}
+  video.onerror=()=>{
+   status.hidden=false
+   status.textContent='Film nicht verfügbar. Versuchen Sie den Direktlink.'
+  }
+  video.ontimeupdate=()=>{if(ende&&!video.seeking&&video.currentTime>=ende)video.pause()}
+  video.onplay=()=>{if(ende&&video.currentTime>=ende)video.currentTime=start}
+  video.src=url
+  video.play().catch(()=>{
+   if(!video.error)status.textContent='Drücken Sie im Film auf ▶.'
+  })
+  kino.scrollIntoView({block:'nearest'})
+ }
+ for(const [name,text,beleg,daten] of [['Bisher',alt.original,alt.z,alt.befund],['Jetzt',ortszitat(z.text,z.quelle.text),z,jetzt]]){
+  const karte=add(spalten,'article')
+  add(karte,'b',name)
+  const quelle=daten.quelle||daten.genannt
+  if(!quelle){
+   add(karte,'p',text)
+   add(karte,'p','Die Fundstelle ist nicht eindeutig. Prüfen Sie Wortlaut und Quelle.')
+   continue
+  }
+  const taste=add(karte,'button',text,'ortswort')
+  taste.setAttribute('aria-expanded','false')
+  const kontext=add(karte,'div','','ortsabsatz')
+  kontext.hidden=true
+  add(kontext,'b',ortsfragen[quelle.id].title+' · '+quelle.name)
+  const absatz=add(kontext,'p')
+  const wort=beleg.text.trim().replace(/\s+/g,' ')
+  const pos=quelle.text.indexOf(wort)
+  if(daten.quelle&&pos>=0){
+   absatz.append(quelle.text.slice(0,pos))
+   add(absatz,'mark',wort)
+   absatz.append(quelle.text.slice(pos+wort.length))
+  }else{
+   absatz.textContent=quelle.text
+   add(kontext,'p','Angegebener Abschnitt. Der Wortlaut ist hier nicht nachweisbar.')
+  }
+  function zeigen(offen){
+   kontext.hidden=!offen
+   taste.setAttribute('aria-expanded',String(offen))
+   taste.title=offen?'Absatz ausblenden':'Im Originalabsatz lesen'
+  }
+  zeigen(false)
+  taste.onclick=()=>zeigen(kontext.hidden)
+  const clip=filmstelle(quelle)
+  const ziele=clip.ende?[clip,filmstelle(quelle,true)]:[clip]
+  for(const ziel of ziele){
+   const film=add(karte,'button','▶ '+ziel.titel,'ortsclip')
+   film.onclick=()=>{
+    zeigen(true)
+    abspielen(name,ziel)
+   }
+  }
  }
 }
