@@ -865,8 +865,10 @@ function ortsrang(parent,add,liste,id,z,teile,urteile,quellen,ersetzen,verknuepf
   // Die Karten sind bereits für dieselbe Aussage nach Belegwirkung sortiert.
   const [a,b]=paar
   const unterschiedlich=wert(a.e)!==wert(b.e)
+  const besser=a.e.art==='richtig'&&unterschiedlich
+  const teilweise=a.e.art==='teil'&&b.e.art==='falsch'
   let titel,grund
-  if(a.e.art==='richtig'&&unterschiedlich){
+  if(besser){
    titel='Beleg '+a.nr+' stützt Ihre Aussage besser.'
    if(b.e.art==='richtig'){
     grund='Beide enthalten die Kernaussage. Beleg '+a.nr+' macht den Zusammenhang zusätzlich deutlich. '+a.e.bezug
@@ -879,7 +881,7 @@ function ortsrang(parent,add,liste,id,z,teile,urteile,quellen,ersetzen,verknuepf
   }else if(a.e.art==='richtig'){
    titel='Beide Belege passen gleich gut.'
    grund=a.e.grund+(a.e.grund===b.e.grund?'':' '+b.e.grund)+' Wählen Sie die Stelle, die den Zusammenhang am knappsten zeigt.'
-  }else if(a.e.art==='teil'&&b.e.art==='falsch'){
+  }else if(teilweise){
    titel='Beleg '+a.nr+' passt eher, reicht aber noch nicht aus.'
    grund='Der Abschnitt «'+a.e.daten.quelle.name+'» greift das Thema auf. '+a.e.grund
   }else if(paar.some(f=>f.e.art==='offen')){
@@ -895,7 +897,19 @@ function ortsrang(parent,add,liste,id,z,teile,urteile,quellen,ersetzen,verknuepf
   for(const f of paar){
    f.kopf.textContent='Beleg '+f.nr+' · '+status[f.e.art]+(f.aktiv?' · In Ihrer Antwort':'')
   }
-  reset.focus({preventScroll:true})
+  // Die Empfehlung bezieht sich ausschliesslich auf das ausgewählte Paar.
+  let aktion
+  if(besser||teilweise){
+   if(a.aktiv){
+    add(info,'p','Beleg '+a.nr+' steht bereits mit der richtigen Quelle an dieser Stelle.')
+   }else{
+    const label=(teilweise?'Teilbeleg ':'Beleg ')+a.nr+' mit Quelle übernehmen'
+    aktion=add(info,'button',label,'ortspaaruebernahme')
+    aktion.onclick=()=>ersetzen(a.e.wort,a.e.daten.quelle.angabe)
+   }
+  }
+  const fokus=aktion||reset
+  fokus.focus({preventScroll:true})
   gruppe.scrollIntoView({block:'start'})
  }
  reset.onclick=()=>{

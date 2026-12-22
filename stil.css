@@ -449,3 +449,5 @@ dialog.fortschritt{width:min(92vw,490px);max-height:85dvh;overflow:auto;overscro
 .ortston.teil{background:#ffe2a1;color:#543709;border-bottom:2px dashed #975800}
 .ortston.fehlt{background:#fad8d5;color:#71261d;border-bottom:2px dotted #ad3f34}
 .ortston.offen{background:#e5e1f4;color:#392d63;border-bottom:2px dotted #695694}
+.ortspaarwahl .ortspaaruebernahme{display:block;width:100%;background:var(--ink);color:white;padding:10px 12px}
+.ortspaarwahl .ortspaaruebernahme:focus-visible{outline:3px solid #b45122;outline-offset:2px}
