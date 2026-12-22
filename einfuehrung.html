@@ -151,6 +151,14 @@ article label{display:block;font:23px/1.35 Georgia;margin:8px 0 14px}
 #lesevergleich .fundnummer{user-select:none;color:#486459;font:600 12px/1.5 system-ui;margin-right:6px}
 #lesevergleich .druckvers .fundnummer{position:absolute;left:0;top:4px}
 #lesevergleich .fundwarnung{font-size:14px;color:#803f13}
+#lesevergleich [hidden]{display:none}
+#lesevergleich .lesehilfe{font-size:14px;margin:10px 0}
+#lesevergleich .fundwort{user-select:text;-webkit-user-select:text}
+#lesevergleich .fundwort::selection,#lesevergleich .fundwort mark::selection{background:#9ad9c8;color:#132e27}
+#lesevergleich .leseVorschau{position:sticky;bottom:0;background:#edf5ef;border-top:2px solid #216856;padding:10px;font:14px/1.4 system-ui;overflow-wrap:anywhere}
+#lesevergleich .leseVorschau button{margin:6px 5px 0 0}
+#lesevergleich .leseVorschau button:first-of-type{background:#173e3a;color:white}
+#lesevergleich .weitereQuelle .fundlink{display:block}
 </style>
 <header><div class="wrap row"><a href="index.html">← Nathan der Weise</a><a href="lehrpersonen.html#hoeren">Lehrpersonen</a></div></header>
 <section class="cover"><div class="wrap"><small>Einführung · Meisterwerke der Worte</small><h1>Man verbot ihm das Streiten</h1><em>Seine Antwort war «Nathan der Weise»</em></div></section>
@@ -235,7 +243,7 @@ article label{display:block;font:23px/1.35 Georgia;margin:8px 0 14px}
 <script src="werk.js?v=akt2"></script>
 <script src="verse.js?v=verszahl1"></script>
 <script src="lesetext.js"></script>
-<script src="vergleichszitat.js?v=5"></script>
+<script src="vergleichszitat.js?v=6"></script>
 <script src="hoerbelege.js?v=9"></script>
 <script src="hoervergleich.js?v=5"></script>
 <script src="hoeren.js?v=10"></script>

@@ -32,6 +32,22 @@ function pruefeLesestelle(z){
  q.art=stimmt?'richtig':'teil'
  q.info=stimmt?'Der angegebene Textbereich enthält das Zitat.':'Wortlaut und Quellenangabe lassen sich so nicht zuordnen.'
 }
+function leseAuswahl(r,zeilen,id){
+ const teile=[]
+ for(const {el,nr} of zeilen){
+  if(!r.intersectsNode(el))continue
+  const teil=r.cloneRange()
+  if(!el.contains(r.startContainer))teil.setStart(el,0)
+  if(!el.contains(r.endContainer))teil.setEnd(el,el.childNodes.length)
+  const wort=lesewortlaut(teil.toString())
+  if(wort)teile.push({wort,nr})
+ }
+ if(!teile.length)return
+ const quelle=lesereferenz(id,teile[0].nr,teile.at(-1).nr)
+ const text=teile.map(t=>t.wort).join(' ')
+ if(!/\p{L}/u.test(text))return
+ return {zitat:'«'+text+'» '+quelle,vorschau:'«'+(text.length>64?text.slice(0,61)+'…':text)+'» '+quelle}
+}
 function vergleichsQuellen(leiste,area){
  const ring=verseAufbauen($('ringverse'),'3.7')
  for(const el of ring)if(+el.dataset.vers>=2033&&+el.dataset.vers<=2047)el.classList.add('rat')
@@ -72,21 +88,10 @@ function vergleichsQuellen(leiste,area){
    if(!dialog.open||!sel.rangeCount||sel.isCollapsed)return
    const r=sel.getRangeAt(0)
    if(!dialog.contains(r.commonAncestorContainer))return
-   const teile=[]
-   for(const {el,nr} of zeilen){
-    if(!r.intersectsNode(el))continue
-    const teil=r.cloneRange()
-    if(!el.contains(r.startContainer))teil.setStart(el,0)
-    if(!el.contains(r.endContainer))teil.setEnd(el,el.childNodes.length)
-    const wort=lesewortlaut(teil.toString())
-    if(wort)teile.push({wort,nr})
-   }
-   if(!teile.length)return
-   const quelle=lesereferenz(id,teile[0].nr,teile.at(-1).nr)
-   const text=teile.map(t=>t.wort).join(' ')
-   if(!/\p{L}/u.test(text))return
-   info.textContent='«'+(text.length>64?text.slice(0,61)+'…':text)+'» '+quelle
-   zitat='«'+text+'» '+quelle
+   const beleg=leseAuswahl(r,zeilen,id)
+   if(!beleg)return
+   info.textContent=beleg.vorschau
+   zitat=beleg.zitat
    taste.disabled=false
   }
   modus(null)
@@ -235,7 +240,6 @@ function lesetauschAnbieten(p,z,area,wert,wahl){
   kurz:z.wort.length>58?z.wort.slice(0,55)+'…':z.wort,
   ersetzen(zitat){
    if(area.value!==wert||!area.isConnected)return
-   const neu=zitat+zeichen
    const bezuege=[...wahl]
    function schreiben(text,bis){
     area.setRangeText(text,start,bis,'select')
@@ -245,17 +249,26 @@ function lesetauschAnbieten(p,z,area,wert,wahl){
     area.focus({preventScroll:true})
     area.scrollIntoView({block:'center'})
    }
-   schreiben(neu,ende)
-   const stand=area.value
-   const rueck=document.createElement('button')
-   rueck.className='tauschRueck'
-   rueck.textContent='Ersetzung rückgängig machen'
-   area.closest('.antwortfeld').after(rueck)
-   area.addEventListener('input',()=>rueck.remove(),{once:true})
-   rueck.onclick=()=>{
-    if(area.value===stand)schreiben(alt,start+neu.length)
+   // Jeder weitere Versuch ersetzt nur die aktuelle Fassung. Die ursprüngliche
+   // Auswahl und die Positionen der übrigen Belege bleiben der Bezugspunkt.
+   function anwenden(auswahl,bis,dialog){
+    const neu=auswahl+zeichen
+    schreiben(neu,bis)
+    const stand=area.value
+    const rueck=document.createElement('button')
+    rueck.className='tauschRueck'
+    rueck.textContent='Ersetzung rückgängig machen'
+    area.closest('.antwortfeld').after(rueck)
+    area.addEventListener('input',()=>rueck.remove(),{once:true})
+    rueck.onclick=()=>{
+     if(area.value===stand)schreiben(alt,start+neu.length)
+    }
+    const erneut=(text,fenster)=>{
+     if(area.isConnected&&area.value===stand)anwenden(text,start+neu.length,fenster)
+    }
+    area.dispatchEvent(new CustomEvent('lesevergleich',{detail:{area,start,vorher:z,alt,neu,rueck,erneut,dialog}}))
    }
-   area.dispatchEvent(new CustomEvent('lesevergleich',{detail:{area,start,vorher:z,alt,neu,rueck}}))
+   anwenden(zitat,ende)
   }
  }
  const nr=lesefragen[z.tipp]?.[0]
@@ -363,8 +376,8 @@ function zitatKontext(z){
  const von=treffer?.von??a,bis=treffer?.bis??b
  const ortText=audio?audio.label:!Number.isFinite(von)?'Fundstelle prüfen':(ring?'V. ':'Abs. ')+von+(bis===von?'':'–'+bis)
  let hinweis=''
- if(!treffer)hinweis='Der Wortlaut ist hier nicht eindeutig auffindbar. Prüfen Sie die angegebene Stelle.'
- else if(!passend.length)hinweis='Der Wortlaut steht an einer anderen Stelle als angegeben. Die Markierung zeigt die gefundene Passage.'
+ if(wort&&!treffer)hinweis='Der Wortlaut ist hier nicht eindeutig auffindbar. Prüfen Sie die angegebene Stelle.'
+ else if(wort&&!passend.length)hinweis='Der Wortlaut steht an einer anderen Stelle als angegeben. Die Markierung zeigt die gefundene Passage.'
  return {zeilen,treffer,titel,ortText,hinweis,von,ring}
 }
 function kontextEinblenden(container,z,name){
@@ -382,18 +395,21 @@ function kontextEinblenden(container,z,name){
  knopf.setAttribute('aria-expanded','false')
  knopf.setAttribute('aria-label',name+' · '+knopf.textContent+' im Zusammenhang lesen')
  const warnung=hinweis?element(container,'p',hinweis,'fundwarnung'):null
+ const auswahlzeilen=[]
  let ziel
  function aufbauen(){
   for(const t of zeilen){
    const p=element(feld,'p','',ring?'druckvers':'absatz')
    element(p,'span',t.label,'fundnummer')
+   const inhalt=element(p,'span','','fundwort')
+   if(z.leseart)auswahlzeilen.push({el:inhalt,nr:t.nr})
    if(!ziel&&t.nr===von)ziel=p
    if(treffer&&t.ende>treffer.pos&&t.start<treffer.ende){
     const i=Math.max(0,treffer.pos-t.start),j=Math.min(t.text.length,treffer.ende-t.start)
-    p.append(t.text.slice(0,i))
-    element(p,'mark',t.text.slice(i,j))
-    p.append(t.text.slice(j))
-   }else p.append(t.text)
+    inhalt.append(t.text.slice(0,i))
+    element(inhalt,'mark',t.text.slice(i,j))
+    inhalt.append(t.text.slice(j))
+   }else inhalt.append(t.text)
   }
   ziel=feld.querySelector('mark')||ziel
  }
@@ -405,10 +421,11 @@ function kontextEinblenden(container,z,name){
   if(offen&&ziel)feld.scrollTop+=ziel.getBoundingClientRect().top-feld.getBoundingClientRect().top-feld.clientHeight*.27
  }
  zeige(false)
- return {knopf,feld,zeige}
+ return {knopf,feld,zeige,auswahlzeilen,id:z.leseart}
 }
-function lesevergleichOeffnen({area,start,vorher,alt,neu,rueck}){
- const dialog=element(document.body,'dialog','')
+function lesevergleichOeffnen({area,start,vorher,alt,neu,rueck,erneut,dialog=element(document.body,'dialog','')}){
+ dialog.replaceChildren()
+ dialog.scrollTop=0
  dialog.id='lesevergleich'
  dialog.setAttribute('aria-labelledby','lesetitel')
  element(dialog,'small','Sofortfeedback · Vergleichsfrage')
@@ -420,7 +437,9 @@ function lesevergleichOeffnen({area,start,vorher,alt,neu,rueck}){
  const details=element(dialog,'div','')
  const beide=element(dialog,'button','Beide Belege im Zusammenhang lesen','beideLesen')
  beide.hidden=true
+ element(dialog,'p','Markieren Sie im geöffneten Text eine andere Stelle, um das neue Zitat samt Quelle zu ersetzen.','lesehilfe')
  const paar=element(dialog,'div','','beideZitate')
+ const weitereQuelle=element(dialog,'div','','weitereQuelle')
  function karte(name,text){
   const spalte=element(paar,'div','','belegSpalte')
   const karte=element(spalte,'blockquote','')
@@ -429,17 +448,25 @@ function lesevergleichOeffnen({area,start,vorher,alt,neu,rueck}){
   return karte
  }
  const erste=karte('Bisher',alt),zweite=karte('Neu',neu)
+ const auswahl=element(dialog,'div','','leseVorschau')
+ auswahl.hidden=true
+ const info=element(auswahl,'div','')
+ info.setAttribute('aria-live','polite')
+ const uebernehmen=element(auswahl,'button','Auswahl als Zitat übernehmen')
+ const abbrechen=element(auswahl,'button','Auswahl verwerfen')
  const aktionen=element(dialog,'div','','row')
  element(aktionen,'button','Neues Zitat behalten').onclick=()=>dialog.close()
  element(aktionen,'button','Ursprüngliches Zitat wiederherstellen').onclick=()=>{
   dialog.close()
   if(rueck.isConnected)rueck.click()
  }
+ const events=new AbortController()
  dialog.onclose=()=>{
+  events.abort()
   dialog.remove()
   area.focus({preventScroll:true})
  }
- dialog.showModal()
+ if(!dialog.open)dialog.showModal()
  return {start,anzeigen(z,teil,u){
   if(!dialog.open)return
   const ergebnis=leseBilanz(vorher,z,teil,u)
@@ -455,12 +482,51 @@ function lesevergleichOeffnen({area,start,vorher,alt,neu,rueck}){
   erste.className=vorher.art
   zweite.className=z?.art||'offen'
   const ansichten=[kontextEinblenden(erste.parentElement,vorher,'Bisher'),kontextEinblenden(zweite.parentElement,z,'Neu')].filter(Boolean)
+  const quellen=[...ansichten]
+  for(const id of ['mendelssohn','ringleser']){
+   if(quellen.some(a=>a.id===id))continue
+   const nr=id==='ringleser'?2043:4
+   const extra=kontextEinblenden(weitereQuelle,{leseart:id,wort:'',q:{wert:lesereferenz(id,nr,nr)}},'Alternative-'+id)
+   extra.knopf.textContent=id==='ringleser'?'Weitere Stelle aus der Ringparabel wählen':'Weitere Stelle aus dem Porträt wählen'
+   extra.knopf.setAttribute('aria-label',extra.knopf.textContent)
+   quellen.push(extra)
+  }
+  let beleg
+  function vorschau(neu){
+   beleg=neu
+   auswahl.hidden=!beleg
+   aktionen.hidden=!!beleg
+   info.textContent=beleg?.vorschau||''
+  }
+  document.addEventListener('selectionchange',()=>{
+   if(!dialog.open)return
+   const sel=getSelection()
+   if(!sel.rangeCount||sel.isCollapsed){
+    if(!auswahl.contains(document.activeElement))vorschau(null)
+    return
+   }
+   const r=sel.getRangeAt(0)
+   const quelle=quellen.find(a=>a.id&&!a.feld.hidden&&a.feld.contains(r.commonAncestorContainer))
+   vorschau(quelle&&leseAuswahl(r,quelle.auswahlzeilen,quelle.id))
+  },{signal:events.signal})
+  auswahl.onmousedown=e=>e.preventDefault()
+  abbrechen.onclick=()=>{
+   getSelection().removeAllRanges()
+   vorschau(null)
+  }
+  uebernehmen.onclick=()=>{
+   if(!beleg||!rueck.isConnected)return
+   events.abort()
+   getSelection().removeAllRanges()
+   erneut(beleg.zitat,dialog)
+  }
   function aktualisieren(){
    const offen=ansichten.every(a=>!a.feld.hidden)
    beide.textContent=offen?'Beide Textstellen ausblenden':'Beide Belege im Zusammenhang lesen'
    beide.setAttribute('aria-expanded',String(offen))
   }
-  for(const a of ansichten)a.knopf.onclick=()=>{
+  for(const a of quellen)a.knopf.onclick=()=>{
+   vorschau(null)
    a.zeige(a.feld.hidden)
    aktualisieren()
    if(!a.feld.hidden){
@@ -473,6 +539,7 @@ function lesevergleichOeffnen({area,start,vorher,alt,neu,rueck}){
    beide.setAttribute('aria-controls',ansichten.map(a=>a.feld.id).join(' '))
    aktualisieren()
    beide.onclick=()=>{
+    vorschau(null)
     const zeigen=ansichten.some(a=>a.feld.hidden)
     for(const a of ansichten)a.zeige(zeigen)
     aktualisieren()
