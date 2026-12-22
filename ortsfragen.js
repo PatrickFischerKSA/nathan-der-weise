@@ -98,7 +98,7 @@ function bildfrage(panel,id,player,start,dialog,orte,filmstelle){
  const speicher=add(block,'div',area.value?'Lokal gespeichert':'Ihre Antwort bleibt in diesem Browser.','hint')
  const vorschau=add(block,'div','','ortswechselvorschau')
  const zurueck=add(block,'button','','ortsruecknahme')
- let vorschauEvents,angezeigterWechsel
+ let vorschauEvents,angezeigterWechsel,letzteUrteile=[]
  dialog.addEventListener('close',()=>vorschauEvents?.abort(),{once:true})
  function wechseltaste(button=zurueck,feld=vorschau,verknuepfen=null){
   if(feld===vorschau){
@@ -113,7 +113,7 @@ function bildfrage(panel,id,player,start,dialog,orte,filmstelle){
      const {start,neu}=wechsel
      const z=bildbelege(area.value).find(b=>b.start===start)
      if(!z)return
-     const alt={z,original:neu,teile:bildaussagen(area.value),urteile:[]}
+     const alt={z,original:neu,teile:bildaussagen(area.value),urteile:letzteUrteile}
      belegEinsetzen(start,neu,ortszitat(wort,angabe),false,alt)
     }
     verknuepfen=ortskontext(add,player,filmstelle,ausVorschau,vorschauEvents.signal)
@@ -280,6 +280,7 @@ function bildfrage(panel,id,player,start,dialog,orte,filmstelle){
    uebernehmen.onclick=()=>ersetzen(auszug(),quelle.textContent)
   }
   function anzeigen(urteile){
+   letzteUrteile=urteile
    if(tausch&&!tausch.befund)tausch.befund=bildnachweis(id,tausch.z,tausch.teile,urteile,quellen)
    const befund={ohneFilm:true,zitate:[],stellen:[]}
    belege.forEach((z,i)=>{
@@ -383,6 +384,7 @@ function bildfrage(panel,id,player,start,dialog,orte,filmstelle){
  }
  box.ontoggle=()=>{if(box.open)pruefen()}
  area.oninput=event=>{
+  letzteUrteile=[]
   revision++
   clearTimeout(timer)
   feld.clear()
@@ -591,7 +593,7 @@ function bildnachweis(id,z,teile,urteile,quellen){
 
 function ortsvergleich(parent,add,id,alt,z,jetzt,teile,urteile,verknuepfen,wechselAnzeigen){
  const {index,thema,beleg,angabe}=jetzt
- const [vorher,alttipp]=alt.befund.beleg
+ const [vorher]=alt.befund.beleg
  const [art,tipp]=beleg
  const satz=teile[index]?.satz
  const gleich=alt.z.text.trim()===z.text.trim()
@@ -601,46 +603,85 @@ function ortsvergleich(parent,add,id,alt,z,jetzt,teile,urteile,verknuepfen,wechs
  const diff=rang[art]-rang[vorher]
  const rubrik=ortshinweise[id][thema][0]
  const block=add(parent,'section','','ortsvergleich')
- wechselAnzeigen(block)
+ // Beide Zitate werden auf dieselbe Aussage bezogen, auch wenn die
+ // Auswahl aus der Vorschau einer älteren Fassung stammt.
+ const vorherKontext=vorher==='richtig'?ortsbezug(id,alt.befund.thema,alt.z.text):''
+ const jetztKontext=art==='richtig'?ortsbezug(id,thema,z.text):''
+ function merkmale(original,daten){
+  const q=daten.quelle
+  if(!q||q.id!==id||!q.name.startsWith(rubrik))return []
+  return original.text.match(ortsformulierungen[id][q.name])||[]
+ }
+ const bisher=merkmale(alt.z,alt.befund),aktuell=merkmale(z,jetzt)
+ const hinzu=aktuell.filter(w=>!alt.z.text.includes(w))
+ const weg=bisher.filter(w=>!z.text.includes(w))
+ const beideRichtig=art==='richtig'&&vorher==='richtig'
+ const genauer=beideRichtig&&!!jetztKontext&&!vorherKontext
+ const wenigerGenau=beideRichtig&&!!vorherKontext&&!jetztKontext
  let titel='Beide Belege brauchen noch Arbeit'
  if(gleich) titel=korrigiert?'Quellenangabe korrigiert':'Wortlaut unverändert'
- else if(art==='richtig'&&vorher==='richtig')titel='Beide Zitate stützen die Aussage'
- else if(unsicher) titel='Bezug zur Aussage prüfen'
- else if(diff>0) titel=art==='richtig'?'Das neue Zitat passt besser':'Der neue Beleg ist ein erster Schritt'
- else if(diff<0) titel='Das frühere Zitat passte besser'
- add(block,'strong',titel)
- if(satz)add(block,'p','Ihre Aussage „'+satz+'“')
- if(!gleich){
-  let grund=alttipp.split(/(?<=\.)\s/)[0]
-  if(vorher==='teil'){
-   const luecken={
-    felsendom:['Der Zusammenhang zwischen der Person, dem Felsen und dem Aufstieg blieb unvollständig.','Der Ausschnitt zeigte nicht deutlich genug, wie die Kreuzfahrer das Gebäude nutzten.'],
-    tempelberg:['Die Verbindung zwischen dem früheren Heiligtum und seiner Geschichte fehlte.','Aus dem Ausschnitt gingen die beiden Bauwerke nicht zusammen hervor.'],
-    westmauer:['Der Ausschnitt zeigte nicht genau, was die Mauer stützt.','Der Ausschnitt erklärte den Bezug zwischen Gebetsort und früherem Tempel nur teilweise.']
-   }
-   if(alttipp.includes('Jahreszahl'))grund='Im Ausschnitt fehlte das Jahr aus Ihrer Aussage.'
-   else if(alttipp.includes('Trennen Sie'))grund='Der Auszug deckte nur einen der beiden Aspekte ab.'
-   else if(alttipp.startsWith('Das Gedenken')||alttipp.startsWith('Für Ihre Aussage')||alttipp.startsWith('Der Standort'))grund=alttipp.split('. ')[0]+'.'
-   else grund=luecken[id][alt.befund.thema]
+ else if(genauer)titel='Das neue Zitat belegt Ihre Aussage genauer'
+ else if(wenigerGenau)titel='Der frühere Beleg war genauer'
+ else if(beideRichtig)titel='Beide Zitate stützen die Aussage'
+ else if(unsicher)titel='Bezug zur Aussage prüfen'
+ else if(diff>0)titel=art==='richtig'?'Das neue Zitat passt besser':'Der neue Beleg ist ein erster Schritt'
+ else if(diff<0)titel='Das frühere Zitat passte besser'
+ const feedback=add(block,'div','','ortsvergleichstipp')
+ feedback.setAttribute('role','status')
+ add(feedback,'strong',titel)
+ if(satz)add(feedback,'p','Ihre Aussage „'+satz+'“')
+ function unterschied(label,woerter,art){
+  if(!woerter.length)return
+  const p=add(feedback,'p')
+  add(p,'b',label)
+  for(const wort of new Set(woerter)){
+   add(p,'mark',wort,'ortston '+art)
   }
-  if(vorher==='offen')grund='Der Bezug war nicht eindeutig.'
-  if(vorher==='falsch'&&alttipp.startsWith('Der Auszug stammt'))grund+=' Dort fehlt der Bezug zu Ihrer Aussage.'
-  add(block,'p','Bisher · '+grund)
  }
- const hinweis=add(block,'p')
- add(hinweis,'b',gleich?'Belegwirkung':'Neuer Beleg')
- if(art==='teil'&&vorher==='falsch')hinweis.append('Die Stelle stammt aus dem passenden Abschnitt «'+rubrik+'». ')
- if(art==='richtig'){
-  hinweis.append(ortsgrund(id,thema,z,satz))
- }else hinweis.append(tipp)
- if(korrigiert)add(block,'p','Ort und Abschnitt sind jetzt korrekt angegeben. '+(gleich?'Die Belegwirkung bleibt gleich.':''))
- else if(angabe[0]!=='richtig')add(block,'p',angabe[1])
- if(art==='richtig'){
-  const fehlt=ortshinweise[id].findIndex((_,i)=>!urteile.some(u=>u.abgedeckt.includes(i)))
-  const weiter=add(block,'p')
-  add(weiter,'b',fehlt<0?'Zum Abschluss':'Noch offen')
-  weiter.append(fehlt<0?'Beide Teile der Frage sind beantwortet. Prüfen Sie, ob jedes Wort im Zitat für Ihre Aussage nötig ist.':ortshinweise[id][fehlt][1])
+ if(!gleich&&!unsicher){
+  if(art==='richtig'||art==='teil')unterschied('Neu im Beleg',hinzu,art==='richtig'?'direkt':'teil')
+  if((vorher==='richtig'&&art!=='richtig')||wenigerGenau)unterschied('Jetzt fehlt',weg,'fehlt')
  }
+ const grund=add(feedback,'p')
+ if(gleich){
+  grund.append('Der Wortlaut ist gleich geblieben. ')
+ }else if(vorher==='falsch'&&alt.befund.quelle&&alt.befund.quelle!==jetzt.quelle){
+  grund.append('Der frühere Auszug aus «'+alt.befund.quelle.name+'» belegt diese Aussage nicht. ')
+ }else if(vorher==='falsch'&&!alt.befund.quelle){
+  grund.append('Der bisherige Wortlaut liess sich nicht eindeutig zuordnen. ')
+ }else if(vorher==='teil'&&art==='richtig'){
+  grund.append('Der bisherige Ausschnitt belegte nur einen Teil Ihrer Aussage. ')
+ }
+ if(genauer)grund.append(jetztKontext)
+ else if(wenigerGenau)grund.append('Im früheren Beleg war der Zusammenhang deutlicher. '+vorherKontext)
+ else if(art==='richtig')grund.append(ortsgrund(id,thema,z,satz))
+ else if(vorher==='richtig')grund.append('Im früheren Beleg war der Zusammenhang erkennbar. '+ortsgrund(id,alt.befund.thema,alt.z,satz))
+ else if(art==='teil')grund.append('Der Abschnitt «'+rubrik+'» passt zum Thema, aber der Ausschnitt reicht noch nicht aus.')
+ else if(art==='falsch')grund.append('Das neue Zitat stützt die Aussage so nicht.')
+ else grund.append('Die Belegwirkung lässt sich noch nicht sicher beurteilen.')
+ if(korrigiert)add(feedback,'p','Ort und Abschnitt sind jetzt korrekt angegeben.')
+ else if(angabe[0]!=='richtig')add(feedback,'p',angabe[1])
+ const weiter=add(feedback,'p','','ortsweiter')
+ const fehlt=ortshinweise[id].findIndex((_,i)=>!urteile.some(u=>u.abgedeckt.includes(i)))
+ if(art!=='richtig'){
+  add(weiter,'b','Nächster Schritt')
+  weiter.append(tipp)
+ }else if(wenigerGenau){
+  add(weiter,'b','Nächster Schritt')
+  weiter.append('Nehmen Sie die fehlende Formulierung wieder auf oder stellen Sie den früheren Beleg wieder her.')
+ }else if(fehlt>=0){
+  add(weiter,'b','Noch offen · '+ortshinweise[id][fehlt][0])
+  weiter.append(ortshinweise[id][fehlt][1])
+ }else{
+  add(weiter,'b','Zum Abschluss')
+  const praeziser={
+   felsendom:['Benennen Sie die Überlieferung, auf die sich die Aussage stützt.','Nehmen Sie den Namen des Gebäudes in das Zitat auf.'],
+   tempelberg:['Beziehen Sie die Jahreszahl in den Beleg ein.','Nehmen Sie die Formulierung auf, die beide Gebäude ausdrücklich unterscheidet.'],
+   westmauer:['Nehmen Sie den Namen der Mauer in den Ausschnitt auf.','Zeigen Sie auch, wie der Text die Mauer mit dem Gebet verbindet.']
+  }
+  weiter.append(jetztKontext?'Beide Aspekte sind erkennbar. Prüfen Sie, ob Sie den Beleg kürzen können, ohne den Zusammenhang zu verlieren.':'Der Bezug wird noch klarer, wenn das Zitat für sich verständlich ist. '+praeziser[id][thema])
+ }
+ wechselAnzeigen(block)
  const auswahl=add(block,'details','','ortsbelege')
  add(auswahl,'summary','Beide Zitate im Text und Film vergleichen')
  add(auswahl,'p','Öffnen Sie einen Absatz und markieren Sie darin einen neuen Beleg. Die Auswahl ersetzt das Zitat unter «Jetzt».')
