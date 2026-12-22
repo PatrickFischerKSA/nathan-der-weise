@@ -172,12 +172,14 @@ function bildfrage(panel,id,player,start,dialog,orte,filmstelle){
    const befund={ohneFilm:true,zitate:[],stellen:[]}
    belege.forEach((z,i)=>{
     const jetzt=bildnachweis(id,z,teile,urteile,quellen)
+    const start=z.start,ende=z.quelle?.end??z.end
+    const original=area.value.slice(start,ende)
     function ersetzen(wort,angabe){
-     if(nr!==revision||!dialog.open)return
-     const start=z.start,ende=z.quelle?.end??z.end
-     if(!/[\p{L}\d]/u.test(wort))return
-     const neu=ortszitat(wort,angabe)
-     const alt={z,befund:jetzt,urteile,teile,original:area.value.slice(start,ende)}
+     if(/[\p{L}\d]/u.test(wort))einsetzen(ortszitat(wort,angabe))
+    }
+    function einsetzen(neu,ruecknahme=false){
+     if(nr!==revision||!dialog.open||area.value.slice(start,ende)!==original||neu===original)return
+     const alt={z,befund:jetzt,urteile,teile,original,ruecknahme}
      schliesseTipp()
      area.setRangeText(neu,start,ende,'select')
      area.dispatchEvent(new Event('input',{bubbles:true}))
@@ -201,9 +203,15 @@ function bildfrage(panel,id,player,start,dialog,orte,filmstelle){
       const p=add(hinweisbox,'p')
       add(p,'b',titel)
       const verknuepfen=ortskontext(add,player,filmstelle,ersetzen)
-      if(stelle===z&&tausch?.z.start===z.start){
-       ortsvergleich(hinweisbox,add,id,tausch,z,jetzt,teile,urteile,verknuepfen)
+      const gewechselt=stelle===z&&tausch?.z.start===z.start
+      if(gewechselt&&!tausch.ruecknahme){
+       // Auch Schreibweise, Anführungszeichen und Quellenfehler exakt zurücksetzen.
+       ortsvergleich(hinweisbox,add,id,tausch,z,jetzt,teile,urteile,verknuepfen,()=>einsetzen(tausch.original,true))
       }else{
+       if(gewechselt){
+        const meldung=add(p,'b',z.quelle?'Ursprüngliches Zitat mit Quelle wiederhergestellt.':'Ursprüngliches Zitat wiederhergestellt.')
+        meldung.setAttribute('role','status')
+       }
        p.append(hinweis)
        if(!z.quelle)p.append(' '+angabe[1])
       }
@@ -469,7 +477,7 @@ function bildnachweis(id,z,teile,urteile,quellen){
  return {index,thema,beleg,angabe,quelle,genannt}
 }
 
-function ortsvergleich(parent,add,id,alt,z,jetzt,teile,urteile,verknuepfen){
+function ortsvergleich(parent,add,id,alt,z,jetzt,teile,urteile,verknuepfen,zurueck){
  const {index,thema,beleg,angabe}=jetzt
  const [vorher,alttipp]=alt.befund.beleg
  const [art,tipp]=beleg
@@ -481,6 +489,7 @@ function ortsvergleich(parent,add,id,alt,z,jetzt,teile,urteile,verknuepfen){
  const diff=rang[art]-rang[vorher]
  const rubrik=ortshinweise[id][thema][0]
  const block=add(parent,'section','','ortsvergleich')
+ add(block,'button','↶ Übernahme rückgängig machen','ortszurueck').onclick=zurueck
  let titel='Beide Belege brauchen noch Arbeit'
  if(gleich) titel=korrigiert?'Quellenangabe korrigiert':'Wortlaut unverändert'
  else if(art==='richtig'&&vorher==='richtig')titel='Beide Zitate stützen die Aussage'

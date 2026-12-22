@@ -451,3 +451,5 @@ dialog.fortschritt{width:min(92vw,490px);max-height:85dvh;overflow:auto;overscro
 .ortston.offen{background:#e5e1f4;color:#392d63;border-bottom:2px dotted #695694}
 .ortspaarwahl .ortspaaruebernahme{display:block;width:100%;background:var(--ink);color:white;padding:10px 12px}
 .ortspaarwahl .ortspaaruebernahme:focus-visible{outline:3px solid #b45122;outline-offset:2px}
+.ortszurueck{width:100%;margin:4px 0 12px;padding:10px 8px;background:var(--ink);color:white;font-size:14px}
+.ortszurueck:focus-visible{outline:3px solid #b45122;outline-offset:2px}
