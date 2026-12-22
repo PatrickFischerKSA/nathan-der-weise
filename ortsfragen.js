@@ -200,13 +200,14 @@ function bildfrage(panel,id,player,start,dialog,orte,filmstelle){
       const hinweisbox=document.createElement('div')
       const p=add(hinweisbox,'p')
       add(p,'b',titel)
+      const verknuepfen=ortskontext(add,player,filmstelle,ersetzen)
       if(stelle===z&&tausch?.z.start===z.start){
-       ortsvergleich(hinweisbox,add,id,tausch,z,jetzt,teile,urteile,player,filmstelle,ersetzen)
+       ortsvergleich(hinweisbox,add,id,tausch,z,jetzt,teile,urteile,verknuepfen)
       }else{
        p.append(hinweis)
        if(!z.quelle)p.append(' '+angabe[1])
       }
-      ortsrang(hinweisbox,add,sammlung.liste,id,z,teile,urteile,quellen,ersetzen)
+      ortsrang(hinweisbox,add,sammlung.liste,id,z,teile,urteile,quellen,ersetzen,verknuepfen)
       ersatzwahl(hinweisbox,jetzt,ersetzen)
       hilfen(add(hinweisbox,'p'),thema)
       return hinweisbox
@@ -468,7 +469,7 @@ function bildnachweis(id,z,teile,urteile,quellen){
  return {index,thema,beleg,angabe,quelle,genannt}
 }
 
-function ortsvergleich(parent,add,id,alt,z,jetzt,teile,urteile,player,filmstelle,ersetzen){
+function ortsvergleich(parent,add,id,alt,z,jetzt,teile,urteile,verknuepfen){
  const {index,thema,beleg,angabe}=jetzt
  const [vorher,alttipp]=alt.befund.beleg
  const [art,tipp]=beleg
@@ -523,21 +524,36 @@ function ortsvergleich(parent,add,id,alt,z,jetzt,teile,urteile,player,filmstelle
  add(auswahl,'summary','Beide Zitate im Text und Film vergleichen')
  add(auswahl,'p','Öffnen Sie einen Absatz und markieren Sie darin einen neuen Beleg. Die Auswahl ersetzt das Zitat unter «Jetzt».')
  const spalten=add(auswahl,'div','','ortsspalten')
- const kino=add(auswahl,'div','','ortskino')
+ auswahl.ontoggle=()=>{
+  if(auswahl.open)auswahl.scrollIntoView({block:'nearest'})
+  else{
+   auswahl.querySelector('video')?.pause()
+   auswahl.querySelector('.ortskino')?.remove()
+  }
+ }
+ for(const [name,text,beleg,daten] of [['Bisher',alt.original,alt.z,alt.befund],['Jetzt',ortszitat(z.text,z.quelle.text),z,jetzt]]){
+  const karte=add(spalten,'article')
+  add(karte,'b',name)
+  verknuepfen(karte,name,text,beleg,daten,auswahl)
+ }
+}
+
+// Das Vergleichspaar und alle Einträge im Verlauf teilen sich einen Player.
+function ortskontext(add,player,filmstelle,ersetzen){
+ const kino=document.createElement('div')
+ kino.className='ortskino'
+ const signal=aktiverTipp.events.signal
+ signal.addEventListener('abort',stoppen,{once:true})
+ player.addEventListener('play',stoppen,{signal})
  function stoppen(){
   kino.querySelector('video')?.pause()
   kino.replaceChildren()
+  kino.remove()
  }
- auswahl.ontoggle=()=>{
-  if(auswahl.open){
-   aktiverTipp?.events.signal.addEventListener('abort',stoppen,{once:true})
-   auswahl.scrollIntoView({block:'nearest'})
-  }
-  else stoppen()
- }
- function abspielen(name,clip){
+ function abspielen(ziel,name,clip){
   stoppen()
   player.pause()
+  ziel.append(kino)
   const {titel,url,start,ende}=clip
   const zeile=add(kino,'div',name+' · '+titel)
   const video=add(kino,'video')
@@ -565,16 +581,14 @@ function ortsvergleich(parent,add,id,alt,z,jetzt,teile,urteile,player,filmstelle
   })
   kino.scrollIntoView({block:'nearest'})
  }
- for(const [name,text,beleg,daten] of [['Bisher',alt.original,alt.z,alt.befund],['Jetzt',ortszitat(z.text,z.quelle.text),z,jetzt]]){
-  const karte=add(spalten,'article')
-  add(karte,'b',name)
+ return function(karte,name,text,beleg,daten,auswahl=null){
   const quelle=daten.quelle||daten.genannt
   if(!quelle){
    add(karte,'p',text)
    add(karte,'p','Die Fundstelle ist nicht eindeutig. Prüfen Sie Wortlaut und Quelle.')
-   continue
+   return
   }
-  const taste=add(karte,'button',text,'ortswort')
+  const taste=add(auswahl?karte:add(karte,'blockquote'),'button',text,'ortswort')
   taste.setAttribute('aria-expanded','false')
   const kontext=add(karte,'div','','ortsabsatz')
   kontext.hidden=true
@@ -604,7 +618,7 @@ function ortsvergleich(parent,add,id,alt,z,jetzt,teile,urteile,player,filmstelle
   }
   function lesen(){
    const sel=getSelection()
-   if(!auswahl.open||kontext.hidden)return leeren()
+   if((auswahl&&!auswahl.open)||kontext.hidden)return leeren()
    if(!sel.rangeCount||sel.isCollapsed){
     if(document.activeElement!==ok)leeren()
     return
@@ -617,30 +631,38 @@ function ortsvergleich(parent,add,id,alt,z,jetzt,teile,urteile,player,filmstelle
    zitat.textContent=ortszitat(teil,quelle.angabe)
    vorschau.hidden=false
   }
-  document.addEventListener('selectionchange',lesen,{signal:aktiverTipp.events.signal})
+
   ok.onmousedown=e=>e.preventDefault()
   ok.onclick=()=>{
-   if(!markiert||!auswahl.open||kontext.hidden)return
+   if(!markiert||(auswahl&&!auswahl.open)||kontext.hidden)return
    const teil=markiert
    getSelection().removeAllRanges()
    ersetzen(teil,quelle.angabe)
   }
-  auswahl.addEventListener('toggle',leeren)
+  auswahl?.addEventListener('toggle',leeren)
   function zeigen(offen){
    leeren()
+   if(offen&&kontext.hidden)document.addEventListener('selectionchange',lesen,{signal})
+   if(!offen){
+    document.removeEventListener('selectionchange',lesen)
+    if(karte.contains(kino))stoppen()
+   }
    kontext.hidden=!offen
    taste.setAttribute('aria-expanded',String(offen))
    taste.title=offen?'Absatz ausblenden':'Im Originalabsatz lesen'
   }
   zeigen(false)
-  taste.onclick=()=>zeigen(kontext.hidden)
+  taste.onclick=()=>{
+   zeigen(kontext.hidden)
+   if(!auswahl)karte.scrollIntoView({block:'nearest'})
+  }
   const clip=filmstelle(quelle)
   const ziele=clip.ende?[clip,filmstelle(quelle,true)]:[clip]
   for(const ziel of ziele){
    const film=add(karte,'button','▶ '+ziel.titel,'ortsclip')
    film.onclick=()=>{
     zeigen(true)
-    abspielen(name,ziel)
+    abspielen(auswahl||karte,name,ziel)
    }
   }
  }
@@ -713,16 +735,17 @@ function ortsbezug(id,thema,wort){
  return test.test(wort)?grund:''
 }
 
-function ortsrang(parent,add,liste,id,z,teile,urteile,quellen,ersetzen){
+function ortsrang(parent,add,liste,id,z,teile,urteile,quellen,ersetzen,verknuepfen){
  if(!liste.size)return
  const eintraege=[...liste.values()].map(e=>{
   const kandidat={start:z.start,text:e.wort,quelle:{text:e.angabe}}
-  const {index,thema,beleg}=bildnachweis(id,kandidat,teile,urteile,quellen)
+  const daten=bildnachweis(id,kandidat,teile,urteile,quellen)
+  const {index,thema,beleg}=daten
   const satz=teile[index]?.satz
   const [art,hinweis]=beleg
   const grund=art==='richtig'?ortsgrund(id,thema,kandidat,satz):hinweis
   const bezug=art==='richtig'?ortsbezug(id,thema,e.wort):''
-  return {...e,art,grund,satz,bezug}
+  return {...e,art,grund,satz,bezug,daten,kandidat}
  })
  const rang={richtig:3,teil:2,offen:1,falsch:0}
  const wert=e=>rang[e.art]*2+Number(!!e.bezug)
@@ -738,13 +761,14 @@ function ortsrang(parent,add,liste,id,z,teile,urteile,quellen,ersetzen){
   :top.art==='teil'?'Bisher stützt kein Beleg die ganze Aussage.':'Kein Beleg lässt sich sicher empfehlen.'
  add(gruppe,'p',urteil,'ortsrang')
  const status={richtig:'Passend',teil:'Teilweise passend',offen:'Bezug unklar',falsch:'Nicht passend'}
- for(const e of eintraege){
+ const karten=add(gruppe,'div','','ortskarten')
+ for(const [i,e] of eintraege.entries()){
   const empfohlen=sicher&&wert(e)===wert(top)
   const aktiv=z.text===e.wort&&z.quelle?.text===e.angabe
-  const karte=add(gruppe,'div','','ortsbeleg'+(empfohlen?' empfohlen':''))
+  const karte=add(karten,'div','','ortsbeleg'+(empfohlen?' empfohlen':''))
   const label=empfohlen?(gleich===1?'Beste Wahl':'Gleich gut geeignet'):status[e.art]
-  add(karte,'b',label+(aktiv?' · In Ihrer Antwort':''))
-  add(karte,'blockquote',e.text)
+  add(karte,'b',(i+1)+' · '+label+(aktiv?' · In Ihrer Antwort':''))
+  verknuepfen(karte,'Beleg '+(i+1)+' · '+e.daten.quelle.name,e.text,e.kandidat,e.daten)
   add(karte,'p',[e.grund,e.bezug].filter(Boolean).join(' '))
   if(!aktiv){
    const button=add(karte,'button',empfohlen&&gleich===1?'Besten Beleg übernehmen':'Diesen Beleg übernehmen')
