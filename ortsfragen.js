@@ -116,12 +116,13 @@ function bildfrage(panel,id,player,start,dialog,orte){
    player.scrollIntoView({block:'nearest'})
   }
  }
- async function pruefen(){
+ async function pruefen(tausch=null){
   if(!dialog.open||revision===geprueft)return
   const nr=geprueft=revision
   const belege=bildbelege(area.value)
   const teile=bildaussagen(area.value,belege)
-  function ersatzwahl(parent,z,thema){
+  function ersatzwahl(parent,z,befund,urteile){
+   const {thema}=befund
    const auswahl=quellen.filter(q=>q.id===id)
    const start=z.start,ende=z.quelle?.end??z.end
    const details=add(parent,'details','','popupZitat')
@@ -165,6 +166,7 @@ function bildfrage(panel,id,player,start,dialog,orte){
     const wort=auszug()
     if(!/[\p{L}\d]/u.test(wort))return
     const neu=ortszitat(wort,quelle.textContent)
+    const alt={z,befund,urteile,teile,original:area.value.slice(start,ende)}
     schliesseTipp()
     area.setRangeText(neu,start,ende,'select')
     area.dispatchEvent(new Event('input',{bubbles:true}))
@@ -172,13 +174,14 @@ function bildfrage(panel,id,player,start,dialog,orte){
     area.scrollIntoView({block:'nearest'})
     clearTimeout(timer)
     box.open=true
-    pruefen()
+    pruefen(alt)
    }
   }
   function anzeigen(urteile){
    const befund={ohneFilm:true,zitate:[],stellen:[]}
    belege.forEach((z,i)=>{
-    const {index,thema,beleg,angabe}=bildnachweis(id,z,teile,urteile,quellen)
+    const jetzt=bildnachweis(id,z,teile,urteile,quellen)
+    const {index,thema,beleg,angabe}=jetzt
     const titel='Beleg '+(i+1)+(teile.length?' zu Aussage '+(index+1):'')
     add(body,'b',titel)
     function eintrag(name,stelle,[art,hinweis],liste){
@@ -191,9 +194,13 @@ function bildfrage(panel,id,player,start,dialog,orte){
       const hinweisbox=document.createElement('div')
       const p=add(hinweisbox,'p')
       add(p,'b',titel)
-      p.append(hinweis)
-      if(!z.quelle)p.append(' '+angabe[1])
-      ersatzwahl(hinweisbox,z,thema)
+      if(stelle===z&&tausch?.z.start===z.start){
+       ortsvergleich(hinweisbox,add,id,tausch,z,jetzt,teile,urteile)
+      }else{
+       p.append(hinweis)
+       if(!z.quelle)p.append(' '+angabe[1])
+      }
+      ersatzwahl(hinweisbox,z,jetzt,urteile)
       hilfen(add(hinweisbox,'p'),thema)
       return hinweisbox
      }})
@@ -202,13 +209,19 @@ function bildfrage(panel,id,player,start,dialog,orte){
     eintrag('Quelle',z.quelle,angabe,befund.stellen)
    })
    feld.draw(teile,urteile,befund)
+   if(tausch){
+    const mark=block.querySelector('.farbebene mark.zitat[data-start="'+tausch.z.start+'"]')
+    if(mark)zeigeTipp(area,mark,0,true)
+   }
   }
   if(!teile.length){body.textContent='Schreiben Sie Ihre Antwort in eigenen Worten. ';anzeigen([]);return}
   const status=t=>{if(nr===revision&&dialog.open)body.textContent=t}
   status(geladen?'Aussagen werden verglichen …':'Das Sprachmodell wird lokal geladen. Beim ersten Mal ca. 145 MB.')
   try{
-   const urteile=[]
-   for(let i=0;i<teile.length;i+=12){
+   // Beim reinen Belegwechsel bleiben die eigenen Sätze gleich.
+   const gleich=tausch?.urteile.length===teile.length&&teile.every((t,i)=>t.satz===tausch.teile[i].satz)
+   const urteile=gleich?tausch.urteile.map(({art,thema,hinweis,abgedeckt})=>({art,thema,hinweis,abgedeckt})):[]
+   for(let i=urteile.length;i<teile.length;i+=12){
     const gruppe=teile.slice(i,i+12)
     const [vs,[ziele,daten]]=await analysieren(gruppe.map(t=>t.satz.slice(0,420)),status,['orte.json?v=1','orte.bin?v=1'])
     if(nr!==revision||!dialog.open)return
@@ -440,4 +453,77 @@ function bildnachweis(id,z,teile,urteile,quellen){
  else if(genannt!==quelle)angabe=['falsch','Korrigieren Sie die Fundstelle zu '+quelle.angabe+'.']
  else angabe=['richtig','Ort und Abschnitt stimmen mit der Fundstelle überein.']
  return {index,thema,beleg,angabe}
+}
+
+function ortsvergleich(parent,add,id,alt,z,jetzt,teile,urteile){
+ const {index,thema,beleg,angabe}=jetzt
+ const [vorher,alttipp]=alt.befund.beleg
+ const [art,tipp]=beleg
+ const satz=teile[index]?.satz
+ const gleich=alt.z.text.trim()===z.text.trim()
+ const korrigiert=alt.befund.angabe[0]!=='richtig'&&angabe[0]==='richtig'
+ const unsicher=art==='offen'||vorher==='offen'
+ const rang={richtig:2,teil:1,falsch:0}
+ const diff=rang[art]-rang[vorher]
+ const rubrik=ortshinweise[id][thema][0]
+ const block=add(parent,'section','','ortsvergleich')
+ let titel='Beide Belege brauchen noch Arbeit'
+ if(gleich) titel=korrigiert?'Quellenangabe korrigiert':'Wortlaut unverändert'
+ else if(art==='richtig'&&vorher==='richtig')titel='Beide Zitate stützen die Aussage'
+ else if(unsicher) titel='Bezug zur Aussage prüfen'
+ else if(diff>0) titel=art==='richtig'?'Das neue Zitat passt besser':'Der neue Beleg ist ein erster Schritt'
+ else if(diff<0) titel='Das frühere Zitat passte besser'
+ add(block,'strong',titel)
+ if(satz)add(block,'p','Ihre Aussage „'+satz+'“')
+ if(!gleich){
+  let grund=alttipp.split(/(?<=\.)\s/)[0]
+  if(vorher==='teil'){
+   const luecken={
+    felsendom:['Der Zusammenhang zwischen der Person, dem Felsen und dem Aufstieg blieb unvollständig.','Der Ausschnitt zeigte nicht deutlich genug, wie die Kreuzfahrer das Gebäude nutzten.'],
+    tempelberg:['Die Verbindung zwischen dem früheren Heiligtum und seiner Geschichte fehlte.','Aus dem Ausschnitt gingen die beiden Bauwerke nicht zusammen hervor.'],
+    westmauer:['Der Ausschnitt zeigte nicht genau, was die Mauer stützt.','Der Ausschnitt erklärte den Bezug zwischen Gebetsort und früherem Tempel nur teilweise.']
+   }
+   if(alttipp.includes('Jahreszahl'))grund='Im Ausschnitt fehlte das Jahr aus Ihrer Aussage.'
+   else if(alttipp.includes('Trennen Sie'))grund='Der Auszug deckte nur einen der beiden Aspekte ab.'
+   else if(alttipp.startsWith('Das Gedenken')||alttipp.startsWith('Für Ihre Aussage')||alttipp.startsWith('Der Standort'))grund=alttipp.split('. ')[0]+'.'
+   else grund=luecken[id][alt.befund.thema]
+  }
+  if(vorher==='offen')grund='Der Bezug war nicht eindeutig.'
+  if(vorher==='falsch'&&alttipp.startsWith('Der Auszug stammt'))grund+=' Dort fehlt der Bezug zu Ihrer Aussage.'
+  add(block,'p','Bisher · '+grund)
+ }
+ const hinweis=add(block,'p')
+ add(hinweis,'b',gleich?'Belegwirkung':'Neuer Beleg')
+ if(art==='teil'&&vorher==='falsch')hinweis.append('Die Stelle stammt aus dem passenden Abschnitt «'+rubrik+'». ')
+ if(art==='richtig'){
+  const gruende={
+   felsendom:[
+    'Die Formulierung «stieg … in den Himmel auf» verbindet den Propheten mit dem Ereignis, das Sie beschreiben.',
+    '«Kreuzfahrer» nennt die handelnde Gruppe. «als Kirche» erklärt, wie sie den Felsendom nutzte.'
+   ],
+   tempelberg:[
+    z.text.includes('zerstörten')?'«Zweiten Tempel» benennt das Heiligtum. Das Verb «zerstörten» erklärt, weshalb es dort heute nicht mehr steht.':'Die Wendung «der hier stand» verortet den Zweiten Tempel auf dem beschriebenen Gelände.',
+    'Die Aufzählung nennt den Felsendom und die Al-Aqsa-Moschee getrennt. Dadurch lassen sich beide Bauwerke in Ihrer Aussage überprüfen.'
+   ],
+   westmauer:[
+    'Das Verb «stützt» erklärt die Funktion der Mauer. «Plattform» benennt genau, was sie trägt.',
+    z.text.includes('gedenken')&&(!z.text.includes('Nähe')||/gedenk|erinner/i.test(satz))?'Das Verb «gedenken» erklärt, weshalb Menschen an diesem Ort an den zerstörten Tempel erinnern.':'Die Verbindung von «Nähe» und «Gebetsort» erklärt, weshalb gerade dieser Ort für Betende wichtig ist.'
+   ]
+  }
+  hinweis.append(gruende[id][thema])
+ }else hinweis.append(tipp)
+ if(korrigiert)add(block,'p','Ort und Abschnitt sind jetzt korrekt angegeben. '+(gleich?'Die Belegwirkung bleibt gleich.':''))
+ else if(angabe[0]!=='richtig')add(block,'p',angabe[1])
+ if(art==='richtig'){
+  const fehlt=ortshinweise[id].findIndex((_,i)=>!urteile.some(u=>u.abgedeckt.includes(i)))
+  const weiter=add(block,'p')
+  add(weiter,'b',fehlt<0?'Zum Abschluss':'Noch offen')
+  weiter.append(fehlt<0?'Beide Teile der Frage sind beantwortet. Prüfen Sie, ob jedes Wort im Zitat für Ihre Aussage nötig ist.':ortshinweise[id][fehlt][1])
+ }
+ const auswahl=add(block,'details','','ortsbelege')
+ add(auswahl,'summary','Beide Zitate mit Quellen lesen')
+ for(const [name,text] of [['Bisher',alt.original],['Jetzt',ortszitat(z.text,z.quelle.text)]]){
+  add(auswahl,'b',name)
+  add(auswahl,'p',text)
+ }
 }
