@@ -606,6 +606,65 @@ function lesebelegeMerken(satz,belege,sammlung=new Map(),ziel){
  liste.fluechtig=!key||!leseVerlaufLokal
  return liste
 }
+// Formulierungen im unveränderten Zitat suchen. Die Farbe richtet sich
+// nach dem geprüften Bezug zur Aussage, nicht nach einzelnen Treffern.
+const lesesignale={
+ mendelssohn:{
+  gesetz:/Menschen verpflichten|Gesetze einzuhalten/gu,
+  gewissen:/Weder Staat noch Religionsgemeinschaft|verordnen|innerlich für wahr hält|innerlich/gu,
+  trennung:/Handlungen und Überzeugungen/gu,
+  biografie:/lebenslang befreundet|gleichaltrigen Lessing|Seidenunternehmen|Phädon|unsterblich|jüdischen Aufklärung|Übersetzung der Tora|Haskala|zum Christentum überzutreten|jüdischen Glauben treu/gu
+ },
+ ringleser:{
+  beweis:/nicht\s+Erweislich|unerweislich/giu,
+  rat:/Rat,\s+statt meines Spruches|Mein Rat ist/gu,
+  freiheit:/glaube jeder|seinen Ring\s+Den echten/giu,
+  liebe:/alle drei geliebt|gleich\s+Geliebt|zwei nicht drücken|einen zu begünstigen/giu,
+  taten:/Sanftmut|(?:herzlicher )?Verträglichkeit|Wohltun|(?:Von )?Vorurteilen freien Liebe|um die Wette|Kraft des Steins|an Tag\s+Zu legen/giu,
+  aufschub:/tausend tausend Jahre|weisrer Mann/gu
+ }
+}
+function markiereBeleg(q,z){
+ const funde=[]
+ const muster=lesesignale[z.leseart]
+ if(!muster||z.q.art!=='richtig'||!z.belegziel)return
+ const ziel=z.belegziel
+ for(const [motiv,re] of Object.entries(muster)){
+  const passend=motiv===ziel||ziel==='trennung'&&['gesetz','gewissen'].includes(motiv)
+  const direkt=passend&&z.motive.has(motiv)
+  if(!passend&&z.motive.has(ziel))continue
+  if(!passend&&z.motive.size&&!z.motive.has(motiv))continue
+  for(const m of z.wort.matchAll(re)){
+   const art=z.art==='richtig'&&!direkt?'offen':z.art
+   funde.push({start:m.index,wort:m[0],art})
+  }
+ }
+ if(!funde.length&&z.verneinungFehlt){
+  const m=z.wort.match(/^\S+(?:\s+\S+){0,3}/u)
+  if(m)funde.push({start:0,wort:m[0],art:'falsch'})
+ }
+ if(!funde.length)return
+ const fragment=document.createDocumentFragment()
+ let pos=0
+ for(const {start,wort,art} of funde.sort((a,b)=>a.start-b.start)){
+  if(start<pos)continue
+  fragment.append(z.wort.slice(pos,start))
+  const mark=element(fragment,'mark',wort,art)
+  mark.title=z.art==='richtig'?leseArgument(z):z.info
+  pos=start+wort.length
+ }
+ fragment.append(z.wort.slice(pos))
+ q.replaceChildren(fragment)
+}
+function zeigeFarbhinweise(box,karten){
+ const farben={richtig:'Stützt die Aussage',teil:'Teilbeleg',falsch:'Stützt die Aussage nicht',offen:'Bezug unklar'}
+ const legende=element(box,'div','','wortLegende')
+ for(const [art,hinweis] of Object.entries(farben)){
+  if(karten.querySelector('q mark.'+art))element(legende,'span',hinweis,art)
+ }
+ if(!legende.childElementCount)legende.remove()
+}
+
 // Nur die ausgewählten Alternativen vergleichen. Die anderen Einträge
 // im Verlauf liefern weder fehlende Argumente noch zusätzliche Belege.
 function paarUrteil(a,b,nummer,teil,u,geeignet){
@@ -702,8 +761,8 @@ function zeigeLesebelege(box,liste,aktuell,teil,u,einsetzen){
   wahl.setAttribute('aria-label','Beleg '+nummer(z)+' vergleichen')
   label.append('Vergleichen')
   wahl.onchange=aktualisieren
-  eintraege.push({z,k,wahl,kopf,original:kopf.textContent,empfohlen})
-  element(k,'q',z.wort)
+  const zitat=element(k,'q',z.wort)
+  eintraege.push({z,k,wahl,kopf,original:kopf.textContent,empfohlen,zitat})
   if(z.q.art!=='richtig')element(k,'div',z.q.wert,'hinweis')
   const fund=kontextEinblenden(k,z,'Beleg '+nummer(z))
   if(fund)felder.push(fund)
@@ -730,6 +789,8 @@ function zeigeLesebelege(box,liste,aktuell,teil,u,einsetzen){
   vergleich.replaceChildren()
   for(const e of eintraege){
    e.k.hidden=paar&&!e.wahl.checked
+   if(e.zitat.childElementCount)e.zitat.textContent=e.z.wort
+   if(paar&&e.wahl.checked)markiereBeleg(e.zitat,e.z)
    e.k.classList.toggle('ausgewaehlt',e.wahl.checked)
    e.k.classList.toggle('empfohlen',paar?urteil.sieger===e.z&&e.z.art==='richtig':e.empfohlen)
    e.k.classList.toggle('teilvorteil',paar&&urteil.sieger===e.z&&e.z.art==='teil')
@@ -741,11 +802,16 @@ function zeigeLesebelege(box,liste,aktuell,teil,u,einsetzen){
   element(vergleich,'b',urteil.titel)
   if(teil)element(vergleich,'p','Ihre Aussage · '+teil.satz,'paarSatz')
   element(vergleich,'p',urteil.grund)
+  zeigeFarbhinweise(vergleich,karten)
   element(vergleich,'button','Alle Belege anzeigen').onclick=()=>{
    for(const e of auswahl)e.wahl.checked=false
    aktualisieren()
    auswahl[0].wahl.focus({preventScroll:true})
    hinweis.scrollIntoView({block:'start'})
+  }
+  for(const {zitat} of auswahl){
+   const mark=zitat.querySelector('mark')
+   if(mark)zitat.scrollTop+=mark.getBoundingClientRect().top-zitat.getBoundingClientRect().top-zitat.clientHeight*.25
   }
   vergleich.focus({preventScroll:true})
   vergleich.scrollIntoView({block:'start'})

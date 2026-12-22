@@ -179,7 +179,13 @@ article label{display:block;font:23px/1.35 Georgia;margin:8px 0 14px}
 #lesevergleich .direktvergleich{grid-template-columns:repeat(2,minmax(0,1fr))}
 #lesevergleich .direktvergleich .ausgewaehlt{box-shadow:none}
 #lesevergleich .direktvergleich .teilvorteil{border:2px solid #986817;background:#fff6dc}
-#lesevergleich .direktvergleich q{max-height:32dvh}
+#lesevergleich .leseHistorie .direktvergleich q{max-height:32dvh;padding:2px}
+#lesevergleich .wortLegende{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
+#lesevergleich .wortLegende span,#lesevergleich .direktvergleich q mark{background:var(--farbe);color:var(--ton);border-bottom:2px solid currentColor;border-radius:3px}
+#lesevergleich .wortLegende span{padding:3px 6px;font:600 13px/1.4 system-ui}
+#lesevergleich .direktvergleich q mark{box-decoration-break:clone;-webkit-box-decoration-break:clone}
+#lesevergleich .direktvergleich q mark.teil,#lesevergleich .wortLegende .teil{border-bottom-style:dashed}
+#lesevergleich .direktvergleich q mark.falsch,#lesevergleich .wortLegende .falsch{border-bottom-style:dotted}
 @media(max-width:540px){
  #lesevergleich{padding:10px;width:97vw}
  #lesevergleich .direktvergleich{gap:5px}
@@ -275,7 +281,7 @@ article label{display:block;font:23px/1.35 Georgia;margin:8px 0 14px}
 <script src="werk.js?v=akt2"></script>
 <script src="verse.js?v=verszahl1"></script>
 <script src="lesetext.js"></script>
-<script src="vergleichszitat.js?v=9"></script>
+<script src="vergleichszitat.js?v=10"></script>
 <script src="hoerbelege.js?v=10"></script>
 <script src="hoervergleich.js?v=5"></script>
 <script src="hoeren.js?v=11"></script>
