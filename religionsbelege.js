@@ -146,12 +146,80 @@ function zeigeReligionsbelege(body,area,id,befund,teile,urteile,wahl,wechsel,ver
   }
   zeige(block,false)
   zeige(block,true)
-  z.inhalt=()=>{
+  function popup(nurQuelle){
    const div=document.createElement('div')
-   zeige(div,false)
+   if(!nurQuelle)zeige(div,false)
    zeige(div,true)
+   const aktionen=element(div,'div','','popupZitat')
+   element(aktionen,'b','Zitat ersetzen')
+   for(const quelle of religionsQuellen){
+    element(aktionen,'button',quelle.ring?'Aus der Ringparabel wählen':'Aus der Infobox wählen').onclick=()=>{
+     religionsErsatz(area,z,quelle,teile[i]?.satz,u?.thema,id,wahl)
+    }
+   }
    return div
   }
-  if(z.q)z.q.inhalt=()=>zeige(document.createDocumentFragment(),true)
+  z.inhalt=()=>popup(false)
+  if(z.q)z.q.inhalt=()=>popup(true)
  }
+}
+
+// Die Auswahl bleibt bis zur Bestätigung unabhängig vom Antwortfeld.
+function religionsErsatz(area,z,quelle,satz,thema,id,wahl){
+ schliesseTipp()
+ const vorher=area.value,end=z.q?.end??z.end
+ const dialog=element(document.body,'dialog','','religionsersatz')
+ dialog.setAttribute('aria-labelledby','ersatztitel')
+ const kopf=element(dialog,'div','')
+ element(kopf,'b','Zitat ersetzen · '+(quelle.ring?'Ringparabel':'Infobox'),'').id='ersatztitel'
+ if(satz)element(kopf,'p',satz,'ersatzsatz')
+ element(kopf,'small','Markieren Sie die neue Textstelle. Die Quellenangabe wird mit ersetzt.')
+ const leser=element(dialog,'div','','ersatztext')
+ leser.tabIndex=0
+ const zeilen=quelle.blocks.map(({nr,el:original})=>{
+  const el=element(leser,'div',original.textContent,quelle.ring?'ersatzvers':original.tagName==='H4'?'ersatztitel':'')
+  if(quelle.ring)el.dataset.vers=nr
+  return {el,nr}
+ })
+ const unten=element(dialog,'div','','religionswahl')
+ const vorschau=element(unten,'div','Bisher · «'+(z.wort.length>65?z.wort.slice(0,62)+'…':z.wort)+'»','belegvorschau')
+ vorschau.setAttribute('aria-live','polite')
+ const tasten=element(unten,'div','','belegziele')
+ const ok=element(tasten,'button','Zitat ersetzen','ziel')
+ ok.disabled=true
+ element(tasten,'button','Abbrechen').onclick=()=>dialog.close()
+ let auswahl
+ function markieren(){
+  const sel=getSelection()
+  if(!sel.rangeCount||sel.isCollapsed)return
+  const r=sel.getRangeAt(0)
+  auswahl=leser.contains(r.commonAncestorContainer)&&leseAuswahl(r,zeilen,quelle.ring?'ringleser':'infobox')
+  ok.disabled=!auswahl
+  vorschau.textContent=auswahl?auswahl.vorschau:'Markieren Sie eine Passage innerhalb des Lesetextes.'
+ }
+ document.addEventListener('selectionchange',markieren)
+ ok.onmousedown=e=>e.preventDefault()
+ ok.onclick=()=>{
+  if(!auswahl)return
+  if(area.value!==vorher){
+   ok.disabled=true
+   vorschau.textContent='Die Antwort wurde inzwischen geändert. Öffnen Sie den Hinweis erneut.'
+   return
+  }
+  const zuordnung=[...wahl],delta=auswahl.zitat.length-(end-z.start)
+  area.setRangeText(auswahl.zitat,z.start,end,'select')
+  area.dispatchEvent(new Event('input',{bubbles:true}))
+  // Bei der erneuten Prüfung gelten die manuell zugewiesenen Aussagen weiter.
+  for(const [start,i] of zuordnung)wahl.set(start>=end?start+delta:start,i)
+  dialog.close()
+ }
+ dialog.onclose=()=>{
+  document.removeEventListener('selectionchange',markieren)
+  dialog.remove()
+  area.focus({preventScroll:true})
+  area.scrollIntoView({block:'center'})
+ }
+ dialog.showModal()
+ const ziel=quelle.ring?(id==='richter'&&thema===0?1962:2043):id==='jesus'?geschichtsKriterien.jesus[thema]?.[0]:null
+ zeilen.find(t=>t.nr===ziel)?.el.scrollIntoView({block:'center'})
 }

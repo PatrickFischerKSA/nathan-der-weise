@@ -96,3 +96,13 @@ body>.religionswahl{position:fixed;bottom:10px;left:50%;transform:translateX(-50
 .belegpruefung label,.belegpruefung select{display:block;margin-top:.5rem}
 .belegpruefung select{width:100%;max-width:100%;padding:.5rem;font:inherit;color:inherit}
 .belegpruefung p b{display:block}
+.religionsersatz[open]{display:grid;grid-template-rows:auto minmax(0,1fr) auto;max-height:92dvh;padding:0;overflow:hidden}
+.religionsersatz>div:first-child{padding:12px 16px;background:#edf3ee}
+.ersatzsatz{margin:4px 0;max-height:12dvh;overflow:auto;overflow-wrap:anywhere;font:17px/1.4 Georgia,serif}
+.ersatztext{overflow:auto;overscroll-behavior:contain;padding:12px 16px;font:18px/1.55 Georgia,serif;user-select:text;-webkit-user-select:text}
+.ersatztext ::selection{background:#9ad9c8;color:#132e27}
+.ersatztitel{font-weight:bold;color:#893c20;margin-top:14px}
+.ersatzvers{padding-left:3em;position:relative}
+.ersatzvers::before{content:attr(data-vers);position:absolute;left:0;top:4px;font:13px system-ui;color:#45675b;user-select:none}
+.religionsersatz .belegvorschau{max-height:12dvh;overflow:auto}
+.religionsersatz button:disabled{opacity:.55;cursor:default}
