@@ -96,7 +96,12 @@ function bildfrage(panel,id,player,start,dialog,orte,filmstelle){
  const sammlung=ortssammlung(key,quellen)
  const feld=markierfeld(area)
  const speicher=add(block,'div',area.value?'Lokal gespeichert':'Ihre Antwort bleibt in diesem Browser.','hint')
- const zurueck=add(block,'button','↶ Letzte Zitatübernahme rückgängig machen','ortsruecknahme')
+ const zurueck=add(block,'button','','ortsruecknahme')
+ const wiederholen='↷ Zitatübernahme wiederherstellen'
+ function wechseltaste(){
+  zurueck.hidden=!wechsel
+  zurueck.textContent=wechsel?.ruecknahme?wiederholen:'↶ Letzte Zitatübernahme rückgängig machen'
+ }
  const rueckmeldung=add(block,'div','','hint')
  rueckmeldung.setAttribute('role','status')
  const undoKey=key+'-letzter-wechsel'
@@ -109,7 +114,7 @@ function bildfrage(panel,id,player,start,dialog,orte,filmstelle){
   const gespeichert=JSON.parse(localStorage.getItem(undoKey))
   if(gueltig(gespeichert))wechsel=gespeichert
  }catch{}
- zurueck.hidden=!wechsel
+ wechseltaste()
  area.addEventListener('beforeinput',()=>{eingabeStart=area.selectionStart})
  function nachfuehren(){
   // Nur Änderungen ausserhalb des Belegs dürfen seine Position verschieben.
@@ -123,28 +128,35 @@ function bildfrage(panel,id,player,start,dialog,orte,filmstelle){
   if(!gueltig(wechsel))wechsel=null
   eingabeStart=null
   vorher=area.value
-  zurueck.hidden=!wechsel
+  wechseltaste()
   rueckmeldung.textContent=''
   try{
    if(wechsel)localStorage.setItem(undoKey,JSON.stringify(wechsel))
    else localStorage.removeItem(undoKey)
   }catch{
-   if(wechsel)rueckmeldung.textContent='Rückgängig ist nur in diesem Fenster verfügbar.'
+   if(wechsel)rueckmeldung.textContent='Der Zitatwechsel ist nur in diesem Fenster verfügbar.'
   }
  }
- zurueck.onclick=()=>{
-  if(!dialog.open||!gueltig(wechsel))return
-  const {start,neu,original}=wechsel
-  wechsel=null
+ // Beide Richtungen bewahren den exakten Wortlaut einschliesslich Quelle.
+ // „neu“ ist der aktuell eingesetzte Beleg, „original“ die Alternative.
+ function belegEinsetzen(start,original,neu,ruecknahme,vergleich=null){
+  if(!dialog.open||!area.value.startsWith(original,start)||neu===original)return
   schliesseTipp()
-  area.setRangeText(original,start,start+neu.length,'select')
+  area.setRangeText(neu,start,start+original.length,'select')
+  wechsel={start,neu,original,ruecknahme}
+  vorher=area.value
   area.dispatchEvent(new Event('input',{bubbles:true}))
   area.focus({preventScroll:true})
   area.scrollIntoView({block:'nearest'})
-  rueckmeldung.textContent='Ursprünglicher Beleg wiederhergestellt.'
+  if(!vergleich)rueckmeldung.textContent=ruecknahme?'Ursprünglicher Beleg wiederhergestellt.':'Zitatübernahme wiederhergestellt.'
   clearTimeout(timer)
   box.open=true
-  pruefen()
+  pruefen(vergleich)
+ }
+ zurueck.onclick=()=>{
+  if(!gueltig(wechsel))return
+  const {start,neu,original,ruecknahme}=wechsel
+  belegEinsetzen(start,neu,original,!ruecknahme)
  }
  const box=add(block,'details','','feedback')
  add(box,'summary','Sofortfeedback')
@@ -228,18 +240,12 @@ function bildfrage(panel,id,player,start,dialog,orte,filmstelle){
      if(/[\p{L}\d]/u.test(wort))einsetzen(ortszitat(wort,angabe))
     }
     function einsetzen(neu,ruecknahme=false){
-     if(nr!==revision||!dialog.open||area.value.slice(start,ende)!==original||neu===original)return
+     if(nr!==revision)return
      const alt={z,befund:jetzt,urteile,teile,original,ruecknahme}
-     schliesseTipp()
-     area.setRangeText(neu,start,ende,'select')
-     wechsel=ruecknahme?null:{start,neu,original}
-     vorher=area.value
-     area.dispatchEvent(new Event('input',{bubbles:true}))
-     area.focus({preventScroll:true})
-     area.scrollIntoView({block:'nearest'})
-     clearTimeout(timer)
-     box.open=true
-     pruefen(alt)
+     belegEinsetzen(start,original,neu,ruecknahme,alt)
+    }
+    function umschalten(){
+     if(wechsel?.start===start&&wechsel.neu===original)einsetzen(wechsel.original,!wechsel.ruecknahme)
     }
     const {index,thema,beleg,angabe}=jetzt
     const titel='Beleg '+(i+1)+(teile.length?' zu Aussage '+(index+1):'')
@@ -258,11 +264,15 @@ function bildfrage(panel,id,player,start,dialog,orte,filmstelle){
       const gewechselt=stelle===z&&tausch?.z.start===z.start
       if(gewechselt&&!tausch.ruecknahme){
        // Auch Schreibweise, Anführungszeichen und Quellenfehler exakt zurücksetzen.
-       ortsvergleich(hinweisbox,add,id,tausch,z,jetzt,teile,urteile,verknuepfen,()=>einsetzen(tausch.original,true))
+       ortsvergleich(hinweisbox,add,id,tausch,z,jetzt,teile,urteile,verknuepfen,umschalten)
       }else{
        if(gewechselt){
         const meldung=add(p,'b',z.quelle?'Ursprüngliches Zitat mit Quelle wiederhergestellt.':'Ursprüngliches Zitat wiederhergestellt.')
         meldung.setAttribute('role','status')
+       }
+       if(wechsel?.start===start&&wechsel.neu===original){
+        const text=wechsel.ruecknahme?wiederholen:'↶ Übernahme rückgängig machen'
+        add(hinweisbox,'button',text,'ortszurueck').onclick=umschalten
        }
        p.append(hinweis)
        if(!z.quelle)p.append(' '+angabe[1])
