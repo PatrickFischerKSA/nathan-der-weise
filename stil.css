@@ -441,3 +441,11 @@ dialog.fortschritt{width:min(92vw,490px);max-height:85dvh;overflow:auto;overscro
  .ortspaar .ortsbeleg .ortswort{font-size:15px}
  .ortspaar .ortshaken{font-size:13px;gap:4px}
 }
+.ortslegende{display:flex;flex-wrap:wrap;gap:5px;margin:8px 0 2px;font:600 13px/1.4 system-ui}
+.ortslegende span{padding:3px 7px;border-radius:4px}
+.ortswort .ortston{font-weight:700;border-radius:3px;box-decoration-break:clone;-webkit-box-decoration-break:clone}
+.ortston.direkt{background:#bceace;color:#103e2e;border-bottom:2px solid #197449}
+.ortston.gemeinsam{background:#cde7fa;color:#133954;border-bottom:2px solid #3873a1}
+.ortston.teil{background:#ffe2a1;color:#543709;border-bottom:2px dashed #975800}
+.ortston.fehlt{background:#fad8d5;color:#71261d;border-bottom:2px dotted #ad3f34}
+.ortston.offen{background:#e5e1f4;color:#392d63;border-bottom:2px dotted #695694}

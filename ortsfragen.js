@@ -735,6 +735,81 @@ function ortsbezug(id,thema,wort){
  return test.test(wort)?grund:''
 }
 
+// Die Formulierungen gehören zum tatsächlichen Quellabschnitt. Ob sie
+// die aktuelle Aussage tragen, entscheidet derselbe Befund wie im Vergleich.
+const ortsformulierungen={
+ felsendom:{
+  'Geschichte des Ortes':/goldenen Kuppel|freiliegender Fels|Kalif Abd al-Malik|islamisches Heiligtum|691\/692/g,
+  Judentum:/Tempelberg|jüdische Tempel|religiöse Bedeutung|vor den Kuppelbau/g,
+  Christentum:/Eroberung Jerusalems|1099|nutzten|Kreuzfahrer|Felsendom|als Kirche|Kirche|Templum Domini|Tempel des Herrn/g,
+  Islam:/islamischer Überlieferung|stieg|Prophet Muhammad|Muhammad|Prophet|von diesem Felsen aus|Felsen|in den Himmel auf|Himmel/g
+ },
+ tempelberg:{
+  'Geschichte des Ortes':/70 n\. Chr\.|zerstörten|römische Truppen|Zweiten Tempel|der hier stand/g,
+  Judentum:/Zentrum des jüdischen Gottesdienstes|Gebet an der Westmauer|verlorene Heiligtum/g,
+  Christentum:/Lukasevangelium|Jesus|Tempelgelände|lehrte|Händler vertrieb|Ort des Gebets/g,
+  Islam:/zwei verschiedene Bauwerke|Felsendom|Al-Aqsa-Moschee/g
+ },
+ westmauer:{
+  'Geschichte des Ortes':/Westmauer|stützt|Plattform|Tempelbergs/g,
+  Judentum:/Nähe zum einstigen Tempel|Nähe|Mauer|wichtigen Gebetsort|Gebetsort|zerstörten Tempels|gedenken/g,
+  Christentum:/Tempelbezirk|oberhalb der Mauer|lehrte Jesus|Lukasevangelium|jüdische Welt/g,
+  Islam:/Al-Buraq-Mauer|islamischer Überlieferung|Muhammad|Himmelsreise|Reittier Buraq/g
+ }
+}
+
+function ortsfarben(paar,info,add){
+ const bedeutung={
+  direkt:'Stützt die Aussage',
+  gemeinsam:'In beiden belegt',
+  teil:'Teilbeleg',
+  fehlt:'Belegt diese Aussage nicht',
+  offen:'Bezug prüfen'
+ }
+ const arten=new Set()
+ for(const f of paar){
+  const e=f.e,andere=paar.find(p=>p!==f).e
+  const {id,name}=e.daten.quelle
+  const taste=f.karte.querySelector('.ortswort')
+  let muster=ortsformulierungen[id][name]
+  // Innerhalb desselben Absatzes kann die Aussage nur eine der
+  // beiden Begründungen für den Gebetsort betreffen.
+  if(id==='westmauer'&&name==='Judentum'&&e.art==='richtig'){
+   const naehe=/nähe|nahe|unweit/i.test(e.satz)
+   const gedenken=/gedenk|erinner/i.test(e.satz)
+   if(naehe&&!gedenken)muster=/Nähe zum einstigen Tempel|Nähe|Mauer|wichtigen Gebetsort|Gebetsort/g
+   if(gedenken&&!naehe)muster=/zerstörten Tempels|gedenken/g
+  }
+  if(id==='felsendom'&&name==='Christentum'&&e.art==='richtig'&&!/templum|namen|nannten/i.test(e.satz)){
+   muster=/Eroberung Jerusalems|1099|nutzten|Kreuzfahrer|Felsendom|als Kirche/g
+  }
+  let treffer=[...e.wort.matchAll(muster)]
+  // Bei kurzen Ausschnitten ohne Schlüsselstelle nur das sichtbare
+  // Thema hervorheben, niemals Wörter aus dem Rest des Absatzes ergänzen.
+  if(!treffer.length)treffer=[...e.wort.matchAll(/Haram asch-Scharif|edle Heiligtum|grosse Plattform|Tempelberg|Altstadt|Steinquader|Einfassung|Tempelbezirks|Tempelgebäude|Tempel|Überlieferung|Bauwerke|Westmauer|Gebet|Fels|1099|70/gu)]
+  if(!treffer.length)treffer=[...e.wort.matchAll(/.+/gu)]
+  taste.replaceChildren()
+  // Das erste Zeichen ist das öffnende Anführungszeichen. Die Quelle
+  // liegt hinter dem Wortlaut und bleibt bei allen Markierungen unverändert.
+  let pos=0
+  for(const m of treffer){
+   const start=1+m.index
+   let art={richtig:'direkt',teil:'teil',falsch:'fehlt',offen:'offen'}[e.art]
+   if(e.art==='richtig'&&andere.art==='richtig'&&andere.wort.includes(m[0]))art='gemeinsam'
+   taste.append(e.text.slice(pos,start))
+   const mark=add(taste,'mark',m[0],'ortston '+art)
+   mark.title=bedeutung[art]
+   arten.add(art)
+   pos=start+m[0].length
+  }
+  taste.append(e.text.slice(pos))
+ }
+ const legende=add(info,'div','','ortslegende')
+ for(const [art,text] of Object.entries(bedeutung)){
+  if(arten.has(art))add(legende,'span',text,'ortston '+art)
+ }
+}
+
 function ortsrang(parent,add,liste,id,z,teile,urteile,quellen,ersetzen,verknuepfen){
  if(!liste.size)return
  const eintraege=[...liste.values()].map(e=>{
@@ -779,6 +854,8 @@ function ortsrang(parent,add,liste,id,z,teile,urteile,quellen,ersetzen,verknuepf
    f.karte.classList.toggle('paarwahl',f.haken.checked)
    f.karte.classList.remove('paarsieger')
    f.kopf.textContent=f.titel
+   const markiert=f.karte.querySelector('.ortswort mark')
+   if(markiert)markiert.parentElement.textContent=f.e.text
   }
   info.replaceChildren()
   if(!fertig){
@@ -814,6 +891,7 @@ function ortsrang(parent,add,liste,id,z,teile,urteile,quellen,ersetzen,verknuepf
   }
   add(info,'b',titel)
   add(info,'p',grund)
+  ortsfarben(paar,info,add)
   for(const f of paar){
    f.kopf.textContent='Beleg '+f.nr+' · '+status[f.e.art]+(f.aktiv?' · In Ihrer Antwort':'')
   }
