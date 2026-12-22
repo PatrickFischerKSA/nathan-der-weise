@@ -107,7 +107,16 @@ function bildfrage(panel,id,player,start,dialog,orte,filmstelle){
    vorschauEvents?.abort()
    if(wechsel){
     vorschauEvents=new AbortController()
-    verknuepfen=ortskontext(add,player,filmstelle,null,vorschauEvents.signal)
+    const zielwechsel=wechsel
+    function ausVorschau(wort,angabe){
+     if(wechsel!==zielwechsel||!gueltig(wechsel))return
+     const {start,neu}=wechsel
+     const z=bildbelege(area.value).find(b=>b.start===start)
+     if(!z)return
+     const alt={z,original:neu,teile:bildaussagen(area.value),urteile:[]}
+     belegEinsetzen(start,neu,ortszitat(wort,angabe),false,alt)
+    }
+    verknuepfen=ortskontext(add,player,filmstelle,ausVorschau,vorschauEvents.signal)
    }
   }
   button.hidden=feld.hidden=!wechsel
@@ -128,12 +137,10 @@ function bildfrage(panel,id,player,start,dialog,orte,filmstelle){
   const [beleg]=bildbelege(original)
   const daten=beleg&&ortsquelle(beleg,quellen)
   const ziel=daten?.quelle||daten?.genannt
-  if(ziel){
-   verknuepfen(feld,ortsfragen[ziel.id].title+' · '+ziel.name,original,beleg,daten,null,true)
-  }else{
-   add(feld,'blockquote',original)
-  }
-  if(!ziel)add(feld,'small','Keine eindeutige Fundstelle. Prüfen Sie Wortlaut und Quelle in der Ortsinfo.')
+  const ort=ziel?.id||id
+  verknuepfen(feld,ortsfragen[ort].title,original,beleg,daten||{},null,
+   {abschnitte:quellen.filter(q=>q.id===ort),aktuell:wechsel.neu})
+  if(!ziel)add(feld,'small','Keine eindeutige Fundstelle. Wählen Sie einen neuen Beleg aus der Ortsinfo.')
   else if(!beleg.quelle)add(feld,'small','Für dieses Zitat fehlt die Quellenangabe. Der Link führt zur gefundenen Textstelle.')
   else if(!daten.quelle)add(feld,'small','Der Wortlaut ist nicht nachweisbar. Die Links zeigen den angegebenen Abschnitt und die zugehörige Filmstelle.')
   else if(daten.quelle!==daten.genannt)add(feld,'small','Die Quellenangabe weicht ab. Die Links führen zur tatsächlichen Fundstelle. Der Wechsel übernimmt die angezeigte Quelle unverändert.')
@@ -273,6 +280,7 @@ function bildfrage(panel,id,player,start,dialog,orte,filmstelle){
    uebernehmen.onclick=()=>ersetzen(auszug(),quelle.textContent)
   }
   function anzeigen(urteile){
+   if(tausch&&!tausch.befund)tausch.befund=bildnachweis(id,tausch.z,tausch.teile,urteile,quellen)
    const befund={ohneFilm:true,zitate:[],stellen:[]}
    belege.forEach((z,i)=>{
     const jetzt=bildnachweis(id,z,teile,urteile,quellen)
@@ -693,76 +701,104 @@ function ortskontext(add,player,filmstelle,ersetzen,signal=aktiverTipp.events.si
   })
   kino.scrollIntoView({block:'nearest'})
  }
- return function(karte,name,text,beleg,daten,auswahl=null,nurLesen=false){
-  const quelle=daten.quelle||daten.genannt
+ return function(karte,name,text,beleg,daten,auswahl=null,preview=null){
+  const fundstelle=daten.quelle||daten.genannt||preview?.abschnitte[0]
+  let quelle=fundstelle
   if(!quelle){
    add(karte,'p',text)
    add(karte,'p','Die Fundstelle ist nicht eindeutig. Prüfen Sie Wortlaut und Quelle.')
    return
   }
-  const taste=add(auswahl?karte:add(karte,'blockquote'),'button',text,'ortswort')
+  const suche=preview&&!daten.quelle&&!daten.genannt
+  if(suche)add(karte,'blockquote',text)
+  const taste=suche?add(karte,'button','Neuen Beleg in der Ortsinfo suchen','ortssuche')
+   :add(auswahl?karte:add(karte,'blockquote'),'button',text,'ortswort')
   taste.setAttribute('aria-expanded','false')
   const kontext=add(karte,'div','','ortsabsatz')
   kontext.hidden=true
-  add(kontext,'b',ortsfragen[quelle.id].title+' · '+quelle.name)
+  const titel=add(kontext,'b')
+  let wahl
+  if(preview){
+   add(kontext,'p','Markieren Sie hier oder in einem anderen Abschnitt einen neuen Beleg. Er ersetzt das Zitat in Ihrer Antwort.')
+   wahl=add(kontext,'select')
+   wahl.setAttribute('aria-label','Abschnitt der Ortsinfo auswählen')
+   for(const q of preview.abschnitte){
+    add(wahl,'option',q.name+(q===daten.quelle?' · Fundstelle':'')).selected=q===fundstelle
+   }
+   wahl.onchange=()=>{
+    leeren()
+    if(karte.contains(kino))stoppen()
+    quelle=preview.abschnitte[wahl.selectedIndex]
+    anzeigen()
+   }
+  }
   const absatz=add(kontext,'p')
-  const wort=beleg.text.trim().replace(/\s+/g,' ')
-  const pos=quelle.text.indexOf(wort)
-  if(daten.quelle&&pos>=0){
-   absatz.append(quelle.text.slice(0,pos))
-   add(absatz,'mark',wort)
-   absatz.append(quelle.text.slice(pos+wort.length))
-  }else{
-   absatz.textContent=quelle.text
-   add(kontext,'p','Angegebener Abschnitt. Der Wortlaut ist hier nicht nachweisbar.')
+  const wort=(beleg?.text||'').trim().replace(/\s+/g,' ')
+  function anzeigen(){
+   titel.textContent=ortsfragen[quelle.id].title+' · '+quelle.name
+   const pos=quelle.text.indexOf(wort)
+   if(quelle===daten.quelle&&pos>=0){
+    absatz.textContent=quelle.text.slice(0,pos)
+    add(absatz,'mark',wort)
+    absatz.append(quelle.text.slice(pos+wort.length))
+   }else absatz.textContent=quelle.text
+   filme()
   }
   absatz.className='ortsoriginal'
   // Beim Ziehen darf der Fokus nicht auf den äusseren Filmdialog wechseln.
   absatz.tabIndex=0
-  let leeren=()=>{},lesen=null
-  if(!nurLesen){
-   const vorschau=add(kontext,'div','','ortsauswahl')
-   const zitat=add(vorschau,'p')
-   zitat.setAttribute('aria-live','polite')
-   const ok=add(vorschau,'button','Auswahl mit Quelle übernehmen')
-   let markiert=''
-   leeren=()=>{
-    markiert=''
-    vorschau.hidden=true
-   }
-   lesen=()=>{
-    const sel=getSelection()
-    if((auswahl&&!auswahl.open)||kontext.hidden)return leeren()
-    if(!sel.rangeCount||sel.isCollapsed){
-     if(document.activeElement!==ok)leeren()
-     return
-    }
-    const r=sel.getRangeAt(0)
-    if(!absatz.contains(r.startContainer)||!absatz.contains(r.endContainer))return leeren()
-    const teil=r.toString().trim()
-    if(!/[\p{L}\d]/u.test(teil)||!quelle.text.includes(teil))return leeren()
-    markiert=teil
-    zitat.textContent=ortszitat(teil,quelle.angabe)
-    vorschau.hidden=false
-   }
-
-   ok.onmousedown=e=>e.preventDefault()
-   ok.onclick=()=>{
-    if(!markiert||(auswahl&&!auswahl.open)||kontext.hidden)return
-    const teil=markiert
-    getSelection().removeAllRanges()
-    ersetzen(teil,quelle.angabe)
-   }
-   auswahl?.addEventListener('toggle',leeren)
+  const vorschau=add(kontext,'div','','ortsauswahl')
+  const zitat=add(vorschau,'p')
+  zitat.setAttribute('aria-live','polite')
+  const ok=add(vorschau,'button','Auswahl mit Quelle übernehmen')
+  let markiert=''
+  function leeren(){
+   markiert=''
+   vorschau.hidden=true
   }
+  function lesen(){
+   const sel=getSelection()
+   if((auswahl&&!auswahl.open)||kontext.hidden)return leeren()
+   if(!sel.rangeCount||sel.isCollapsed){
+    if(document.activeElement!==ok)leeren()
+    return
+   }
+   const r=sel.getRangeAt(0)
+   if(!absatz.contains(r.startContainer)||!absatz.contains(r.endContainer))return leeren()
+   const teil=r.toString().trim()
+   if(!/[\p{L}\d]/u.test(teil)||!quelle.text.includes(teil))return leeren()
+   markiert=teil
+   zitat.textContent=ortszitat(teil,quelle.angabe)
+   ok.disabled=preview?.aktuell===zitat.textContent
+   ok.textContent=ok.disabled?'Bereits in der Antwort':'Auswahl mit Quelle übernehmen'
+   vorschau.hidden=false
+  }
+
+  ok.onmousedown=e=>e.preventDefault()
+  ok.onclick=()=>{
+   if(!markiert||(auswahl&&!auswahl.open)||kontext.hidden)return
+   const teil=markiert
+   getSelection().removeAllRanges()
+   ersetzen(teil,quelle.angabe)
+  }
+  auswahl?.addEventListener('toggle',leeren)
   function zeigen(offen){
    leeren()
-   if(lesen&&offen&&kontext.hidden)document.addEventListener('selectionchange',lesen,{signal})
+   if(offen&&kontext.hidden)document.addEventListener('selectionchange',lesen,{signal})
    if(!offen){
-    if(lesen)document.removeEventListener('selectionchange',lesen)
+    document.removeEventListener('selectionchange',lesen)
     if(karte.contains(kino))stoppen()
+    if(wahl&&quelle!==fundstelle){
+     quelle=fundstelle
+     wahl.selectedIndex=preview.abschnitte.indexOf(quelle)
+     anzeigen()
+    }
    }
    kontext.hidden=!offen
+   if(suche){
+    taste.textContent=offen?'Ortsinfo schliessen':'Neuen Beleg in der Ortsinfo suchen'
+    filme()
+   }
    taste.setAttribute('aria-expanded',String(offen))
    taste.title=offen?'Absatz ausblenden':'Im Originalabsatz lesen'
   }
@@ -771,15 +807,20 @@ function ortskontext(add,player,filmstelle,ersetzen,signal=aktiverTipp.events.si
    zeigen(kontext.hidden)
    if(!auswahl)karte.scrollIntoView({block:'nearest'})
   }
-  const clip=filmstelle(quelle)
-  const ziele=clip.ende?[clip,filmstelle(quelle,true)]:[clip]
-  for(const ziel of ziele){
-   const film=add(karte,'button','▶ '+ziel.titel,'ortsclip')
-   film.onclick=()=>{
-    zeigen(true)
-    abspielen(auswahl||karte,name,ziel)
+  function filme(){
+   karte.querySelectorAll(':scope > .ortsclip').forEach(el=>el.remove())
+   if(suche&&kontext.hidden)return
+   const clip=filmstelle(quelle)
+   const ziele=clip.ende?[clip,filmstelle(quelle,true)]:[clip]
+   for(const ziel of ziele){
+    const film=add(karte,'button','▶ '+ziel.titel,'ortsclip')
+    film.onclick=()=>{
+     zeigen(true)
+     abspielen(auswahl||karte,preview?titel.textContent:name,ziel)
+    }
    }
   }
+  anzeigen()
  }
 }
 

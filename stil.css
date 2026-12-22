@@ -384,7 +384,7 @@ dialog.fortschritt{width:min(92vw,490px);max-height:85dvh;overflow:auto;overscro
 }
 
 /* Die beiden Fundstellen bleiben unabhängig voneinander aufklappbar. */
-.stadtfilm #direkttipp:has(.ortsbelege[open],.ortspaar,.ortsverlauf .ortswort[aria-expanded=true],.ortswechselvorschau .ortswort[aria-expanded=true]){
+.stadtfilm #direkttipp:has(.ortsbelege[open],.ortspaar,.ortsverlauf .ortswort[aria-expanded=true],.ortswechselvorschau button[aria-expanded=true]){
  width:min(820px,94vw)!important;max-height:90dvh!important;
  top:5dvh!important;left:50%!important;transform:translateX(-50%);
 }
@@ -402,7 +402,7 @@ dialog.fortschritt{width:min(92vw,490px);max-height:85dvh;overflow:auto;overscro
 .stadtfilm .ortskino video{max-height:36dvh;margin:6px 0;display:block}
 @media(max-width:620px){.ortsspalten{grid-template-columns:minmax(0,1fr)}}
 :is(.ortsspalten,.ortsbeleg,.ortswechselvorschau) .ortsclip+.ortsclip{background:white;color:var(--ink)}
-.stadtfilm #direkttipp:has(.ortsbelege[open],.ortspaar,.ortsverlauf .ortswort[aria-expanded=true],.ortswechselvorschau .ortswort[aria-expanded=true])>div:first-child{position:sticky;top:0;z-index:1}
+.stadtfilm #direkttipp:has(.ortsbelege[open],.ortspaar,.ortsverlauf .ortswort[aria-expanded=true],.ortswechselvorschau button[aria-expanded=true])>div:first-child{position:sticky;top:0;z-index:1}
 .ortsoriginal,.ortsoriginal mark{-webkit-user-select:text;user-select:text;cursor:text}
 .ortsoriginal::selection,.ortsoriginal mark::selection{background:#9ad9c8;color:#132e27}
 .ortsauswahl{background:white;border-left:3px solid #216856;padding:8px;margin-top:8px}
@@ -463,3 +463,7 @@ dialog.fortschritt{width:min(92vw,490px);max-height:85dvh;overflow:auto;overscro
 .ortswechselvorschau .ortswort{white-space:pre-wrap;overflow-wrap:anywhere}
 .ortswechselvorschau .ortsabsatz{padding:10px;border-radius:6px;background:#fffefa}
 .ortswechselvorschau .ortsoriginal{margin-top:5px}
+.ortswechselvorschau select{width:100%;min-width:0;margin-top:6px;padding:6px;font-size:14px;text-overflow:ellipsis}
+.ortswechselvorschau .ortsoriginal{padding:8px 0;line-height:1.55}
+.ortswechselvorschau .ortsauswahl button{display:block;width:100%;padding:9px;font-size:14px;white-space:normal}
+.ortsauswahl button:disabled{opacity:.65;cursor:default}
