@@ -51,7 +51,7 @@ small,h2,article>p{break-after:avoid}
 <main>
 <small>Lehrpersonen · Lessing</small>
 <h1>Musterantworten</h1>
-<p>3 Hörfragen · 79 Fragen und 6 Rollen zur Ringparabel · Akt I bis V · 3 Geschichtsaufgaben · 34 Fragen zu Nathan Messias</p>
+<p>3 Hörfragen und 1 Vergleichsfrage · 79 Fragen und 6 Rollen zur Ringparabel · Akt I bis V · 3 Geschichtsaufgaben · 34 Fragen zu Nathan Messias</p>
 <form id="login">
 <label for="password">Passwort für Lehrpersonen</label>
 <input id="password" type="password" required autocomplete="current-password">
@@ -83,6 +83,7 @@ function add(parent,tag,text){
 function scene(k){return roman[k[0]]+','+k.slice(2)}
 function label(id){
  const [sheet,num]=id.split('.')
+ if(id==='H.4')return 'Einführung · Vergleichsfrage'
  if(sheet==='H')return 'Einführung · Hörfrage '+num
  if(sheet==='M')return 'Nathan Messias · Frage '+num
  if(sheet==='G')return 'Geschichte · Aufgabe '+num
@@ -108,11 +109,15 @@ function render(){
   if(x.id.startsWith('Ring'))add(a,'em','Erfundene Rollenrede zur Diskussion')
   add(a,'p',x.a)
   if(x.k==='H'){
-   const link=add(a,'a','Zur Hörfrage ↗')
+   const link=add(a,'a',x.id==='H.4'?'Zur Vergleichsfrage ↗':'Zur Hörfrage ↗')
    link.href='einfuehrung.html#'+x.id
    link.target='_blank'
    link.rel='noopener'
-   continue
+   if(x.id!=='H.4')continue
+   const quelle=add(a,'a','Mendelssohn · Jerusalem (1783) im Porträt ↗')
+   quelle.href='einfuehrung.html#mendelssohn'
+   quelle.target='_blank'
+   quelle.rel='noopener'
   }
   if(x.k==='M'){
    const link=add(a,'a','Zum Abschnitt · S. '+x.seiten.replace('-','–')+' ↗')
@@ -179,7 +184,7 @@ $('login').onsubmit=async event=>{
  $('error').hidden=true
  let message='Die Lösungsdatei konnte nicht geladen werden. Öffnen Sie diese Seite über GitHub Pages und prüfen Sie die Verbindung.'
  try{
-  const res=await fetch('loesungen.dat?v=5')
+  const res=await fetch('loesungen.dat?v=6')
   if(!res.ok)throw Error()
   const bytes=new Uint8Array(await res.arrayBuffer())
   const key=await crypto.subtle.importKey('raw',new TextEncoder().encode($('password').value.trim()),'PBKDF2',false,['deriveKey'])

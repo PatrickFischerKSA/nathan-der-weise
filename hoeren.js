@@ -41,7 +41,17 @@ $('weiter').onclick=()=>{fortsetzen();ton.play().catch(()=>{})}
 $('zurueck').onclick=()=>{ton.pause();zurueck?.()}
 function hoerstelle(el,f,i,rueckweg){
  const [von,bis,name]=f.teile[i]
- const titel=name+' · '+zeit(von)+'–'+zeit(bis)
+ if(f.id==='H.4'&&i===1){
+  element(el,'button','Mendelssohn · Handeln und Glauben','wieder').onclick=()=>{
+   schliesseTipp()
+   ton.pause()
+   const dialog=$('mendelssohn')
+   dialog.showModal()
+   $('glaubensfreiheit').scrollIntoView({block:'center'})
+  }
+  return
+ }
+ const titel=name+' · '+zeit(Math.floor(von))+'–'+zeit(Math.floor(bis))
  element(el,'button','▶ '+titel,'wieder').onclick=()=>abspielen(von,bis,titel,rueckweg)
 }
 function auswerten(f,satz,v,ref,daten){
@@ -73,7 +83,7 @@ function feedback(area,f,box){
  element(panel,'summary','Sofortfeedback')
  const body=element(panel,'div','')
  body.setAttribute('aria-live','polite')
- element(panel,'p','Der automatische Vergleich ist eine Lernhilfe. Prüfen Sie die Hinweise am Hörtext.','hint')
+ element(panel,'p',f.id==='H.4'?'Der automatische Vergleich ist eine Lernhilfe. Prüfen Sie die Hinweise am Porträt und an der Ringparabel.':'Der automatische Vergleich ist eine Lernhilfe. Prüfen Sie die Hinweise am Hörtext.','hint')
  const wahl=new Map()
  let timer,revision=0,lauf=-1
  async function pruefen(vergleich=null){
@@ -107,7 +117,7 @@ function feedback(area,f,box){
    const urteile=[],aussageVektoren=[]
    for(let k=0;k<teile.length;k+=10){
     const gruppe=teile.slice(k,k+10)
-    const [vektoren,[index,daten]]=await analysieren(gruppe.map(t=>t.satz.slice(0,420)),status,['hoeren.json','hoeren.bin'])
+    const [vektoren,[index,daten]]=await analysieren(gruppe.map(t=>t.satz.slice(0,420)),status,['hoeren.json?v=2','hoeren.bin?v=2'])
     if(n!==revision)return
     aussageVektoren.push(...vektoren)
     gruppe.forEach((t,j)=>urteile.push(auswerten(f,t.satz,vektoren[j],index[f.id],daten)))
@@ -116,7 +126,7 @@ function feedback(area,f,box){
    const zitate=[...new Set([...befund.zitate,...verlauf])].filter(z=>z.fund)
    for(let k=0;k<zitate.length;k+=10){
     const gruppe=zitate.slice(k,k+10)
-    const [vektoren]=await analysieren(gruppe.map(z=>z.wort.slice(0,420)),status,['hoeren.json','hoeren.bin'])
+    const [vektoren]=await analysieren(gruppe.map(z=>z.wort.slice(0,420)),status,['hoeren.json?v=2','hoeren.bin?v=2'])
     if(n!==revision)return
     gruppe.forEach((z,j)=>{
      hoerBezug(f,z,teile[z.i],urteile[z.i],aussageVektoren[z.i],vektoren[j])
@@ -124,7 +134,7 @@ function feedback(area,f,box){
    }
    body.replaceChildren()
    const erkannt=new Set(urteile.filter(u=>u.art==='richtig').map(u=>u.i))
-   element(body,'b',erkannt.size===2?'Beide Gedanken erkannt':'Noch zu prüfen')
+   element(body,'b',erkannt.size===f.teile.length?(f.id==='H.4'?'Alle drei Vergleichspunkte erkannt':'Beide Gedanken erkannt'):'Noch zu prüfen')
    f.teile.forEach((t,i)=>{
     if(!erkannt.has(i))hoerstelle(element(body,'p',t[3]+' '),f,i,()=>area.focus())
    })
@@ -171,14 +181,20 @@ function feedback(area,f,box){
 let speicherbar=true
 function stand(){
  const n=hoerfragen.filter(f=>$('antwort-'+f.id).value.trim()).length
- $('stand').textContent=n+' von 3 · '+(speicherbar?'Lokal gespeichert':'Nur in diesem Tab')
+ $('stand').textContent=n+' von '+hoerfragen.length+' · '+(speicherbar?'Lokal gespeichert':'Nur in diesem Tab')
 }
 for(const f of hoerfragen){
  const box=element($('questions'),'article','')
  box.id=f.id
- element(box,'small','Hörfrage '+f.id.slice(2)+' · '+f.title)
+ element(box,'small',(f.id==='H.4'?'Vergleichsfrage':'Hörfrage '+f.id.slice(2))+' · '+f.title)
  const label=element(box,'label',f.q)
  const leiste=element(box,'div','','zeiten')
+ if(f.id==='H.4'){
+  const link=element(leiste,'a','Ringparabel · III, 7 · V. 2033–2047 ↗')
+  link.href='index.html?verse=2033-2047#3.7'
+  link.target='_blank'
+  link.rel='noopener'
+ }
  const area=element(box,'textarea','')
  area.id=label.htmlFor='antwort-'+f.id
  area.value=hoerAntwort(f.id)

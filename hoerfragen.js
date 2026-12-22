@@ -55,6 +55,31 @@ const hoerfragen=[
     "Woran können andere die Kraft des Rings im Alltag erkennen? Nennen Sie ein Beispiel."
    ]
   ]
+ },
+ {
+  "id": "H.4",
+  "title": "Moses Mendelssohn und die Ringparabel",
+  "q": "Der Richter kann keinen der Ringe als echt ausweisen. Warum gibt er den Söhnen trotzdem einen Rat für ihr Handeln? Vergleichen Sie das mit Mendelssohns Unterscheidung zwischen Handeln und Glauben.",
+  "teile": [
+   [
+    1018.82,
+    1038.02,
+    "Rat des Richters",
+    "Was sollen die Söhne im Umgang mit anderen zeigen, obwohl der Richter die Echtheit der Ringe nicht feststellen kann?"
+   ],
+   [
+    1406.86,
+    1451.24,
+    "Mendelssohns Unterscheidung",
+    "Vergleichen Sie eine gesetzliche Pflicht mit einer religiösen Überzeugung. Wo liegt für Mendelssohn die Grenze des Zwangs?"
+   ],
+   [
+    1061.56,
+    1116.12,
+    "Verbindung beider Gedanken",
+    "Was bleibt jedem Sohn persönlich überlassen? Vergleichen Sie den Rat des Richters mit einem staatlichen Befehl."
+   ]
+  ]
  }
 ]
 function hoerAntwort(id){try{return localStorage.getItem("lessing-hoeren-"+id)||""}catch{return ""}}

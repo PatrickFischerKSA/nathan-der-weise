@@ -151,13 +151,13 @@ Im Hinweis zu einem markierten Zitat oder seiner Quelle startet „Zitat aus der
 
 ### Einführung · Lessing hören
 
-Die Startseite verlinkt auf `einfuehrung.html`. Die MP3 „Man verbot ihm das Streiten – seine Antwort Nathan der Weise“ bleibt bei Dropbox. Der öffentliche Freigabelink ist im Player hinterlegt. Drei Fragen führen vom Fragmentenstreit über die Zensur zur Ringparabel. Pro Frage sind zwei Hörstellen mit Start und Ende in `hoerfragen.js` verzeichnet. Der Player bietet auch den ganzen Beitrag an.
+Die Startseite verlinkt auf `einfuehrung.html`. Die MP3 „Man verbot ihm das Streiten – seine Antwort Nathan der Weise“ bleibt bei Dropbox. Der öffentliche Freigabelink ist im Player hinterlegt. Drei Fragen führen vom Fragmentenstreit über die Zensur zur Ringparabel. Pro Hörfrage sind zwei Hörstellen mit Start und Ende in `hoerfragen.js` verzeichnet. Der Player bietet auch den ganzen Beitrag an. Die Vergleichsfrage H.4 verknüpft das Mendelssohn-Porträt mit III, 7 (V. 2033–2047). Das Feedback prüft den Rat, die Unterscheidung zwischen Handeln und Glauben und den Vergleich.
 
 Die Antworten werden im Browser gespeichert und im Heft der Lessing-Lektüre angezeigt. Der automatische Vergleich nutzt die lokalen Vektoren in `sprache/hoeren.bin` und `sprache/hoeren.json`. Die Musterantworten mit Hörzeiten sind über `lehrpersonen.html#hoeren` erreichbar.
 
 Das Transkript in `hoertext.js` enthält je Abschnitt die Startzeit in Sekunden, den Wortlaut und bei Kapitelanfängen die Überschrift. Es wurde automatisch transkribiert und redaktionell überarbeitet. `mitlesen.js` synchronisiert die Markierung mit der aktuellen Abspielposition. Die Textschaltflächen und die Kapitelauswahl starten die Wiedergabe an der jeweiligen Stelle. Manuelles Scrollen pausiert das Mitscrollen. Per Pfeiltaste lässt sich die Textstelle auswählen und mit der Eingabetaste abspielen.
 
-Beim Markieren im Transkript pausiert das Mitscrollen. Die Vorschau bietet alle drei Hörantworten als Ziel an. Der markierte Wortlaut wird an der letzten Cursorposition mit einem Zeitbereich für die betroffenen Transkriptabschnitte eingefügt. Überschriften und Zeitmarken werden beim Kopieren ausgelassen. Das Sofortfeedback wertet übernommene Zitate nicht als eigene Aussagen.
+Beim Markieren im Transkript pausiert das Mitscrollen. Die Vorschau bietet alle vier Antworten als Ziel an. Der markierte Wortlaut wird an der letzten Cursorposition mit einem Zeitbereich für die betroffenen Transkriptabschnitte eingefügt. Überschriften und Zeitmarken werden beim Kopieren ausgelassen. Das Sofortfeedback wertet übernommene Zitate nicht als eigene Aussagen.
 
 Die Belegprüfung in `hoerbelege.js` sucht die zusammenhängende Wortfolge unabhängig von Grossschreibung und Satzzeichen. Sie prüft den angegebenen Zeitbereich gegen die Abschnittsgrenzen der Zitatfunktion. Bei mehreren Aussagen kann die Zuordnung im Feedback geändert werden. Der inhaltliche Vergleich nutzt das lokale Sprachmodell sowie Hinweise zu Kontext, Jahreszahlen und Verneinungen. Er ist eine Einschätzung. Bei fehlender Eindeutigkeit helfen längere Ausschnitte und der Vergleich mit dem Originalton.
 

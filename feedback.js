@@ -197,7 +197,7 @@ function analysieren(texts,status,dateien=['ziele.json','sinn.bin']){
   vergleichsdaten=Promise.all(dateien.map(async name=>{
    const res=await fetch('sprache/'+name)
    if(!res.ok)throw Error()
-   return name.endsWith('json')?res.json():new Int8Array(await res.arrayBuffer())
+   return name.split('?')[0].endsWith('json')?res.json():new Int8Array(await res.arrayBuffer())
   }))
  }
  const id=++auftrag

@@ -88,7 +88,7 @@ function hoerBezug(f,z,teil,u,v,w){
  z.naehe=s
  const punkt=f.teile[u.i],hinweis=punkt[3]
  const thema=f.teile.findIndex(([a,b])=>z.fund.start<b&&z.fund.end>a)
- const fremd=hoerfragen.some(g=>g!==f&&g.teile.some(([a,b])=>z.fund.start<b&&z.fund.end>a))
+ const fremd=thema<0&&hoerfragen.some(g=>g!==f&&g.teile.some(([a,b])=>z.fund.start<b&&z.fund.end>a))
  const verneint=satz=>/\b(nicht|nie|kein\w*|niemals|ohne)\b/i.test(satz)
  const zahl=satz=>satz.match(/\b1[7-9]\d\d\b/g)||[]
  z.art='teil'

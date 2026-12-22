@@ -13,6 +13,11 @@ function belegMerkmal(id,wort){
    [/statt einer weiteren Kampfschrift|Theaterstück.{0,30}nicht verboten/i,'den Unterschied zwischen Streitschrift und Schauspiel','Erklären Sie, wie der Wechsel der Form die Debatte fortsetzt.'],
    [/alte[nr]? Kanzel/i,'das Bild der Kanzel','Erläutern Sie, wie Lessing sein Publikum von der Bühne aus erreicht.']
   ],
+  'H.4':[
+   [/Sanftmut|Verträglichkeit|Wohltun|Wettstreit/i,'das Verhalten der Söhne','Erklären Sie, weshalb der Richter gerade dieses Verhalten empfiehlt.'],
+   [/Mendelssohn/i,'den Bezug zu Mendelssohn','Prüfen Sie im Porträt, was Mendelssohn über die Grenzen des Zwangs sagt.'],
+   [/Richter|unerweislich|nicht zu erweisen/i,'die Entscheidung des Richters','Unterscheiden Sie einen Rat von einem verbindlichen Urteil.']
+  ],
   'H.3':[
    [/keiner kann beweisen|nicht zu erweisen|unerweislich/i,'die Grenze dessen, was sich beweisen lässt','Übertragen Sie das Problem des Echtheitsbeweises auf die Religionen.'],
    [/Ringe sind die drei Religionen/i,'die Zuordnung der Ringe zu den Religionen','Erklären Sie, welche Folge diese Zuordnung für den Wahrheitsanspruch hat.'],

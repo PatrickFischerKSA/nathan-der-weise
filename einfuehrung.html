@@ -137,9 +137,10 @@ article label{display:block;font:23px/1.35 Georgia;margin:8px 0 14px}
 <h3>Was bedeutet Haskala?</h3>
 <p>Mit vierzehn Jahren kam Mendelssohn aus Dessau nach Berlin. Neben seiner Arbeit in einem Seidenunternehmen befasste er sich mit Philosophie. 1767 erschien sein Buch <cite>Phädon</cite>. Darin diskutiert er in drei Gesprächen, ob die Seele unsterblich ist.</p>
 <p>Mendelssohn war eine zentrale Stimme der <em>Haskala</em>, der jüdischen Aufklärung. Wie sich religiöse Tradition und neue Bildung verbinden liessen, zeigt seine Übersetzung der Tora. Sie machte die fünf Bücher Mose auf Deutsch zugänglich und half jüdischen Leserinnen und Lesern zugleich, Hochdeutsch zu lernen.</p>
-<h3>Lässt sich Glaube erzwingen?</h3>
+<h3 id="glaubensfreiheit">Lässt sich Glaube erzwingen?</h3>
 <p>Der Schweizer Theologe Johann Caspar Lavater drängte Mendelssohn öffentlich, zum Christentum überzutreten. Mendelssohn blieb seinem jüdischen Glauben treu. In <cite>Jerusalem oder über religiöse Macht und Judentum</cite> (1783) unterscheidet er zwischen Handlungen und Überzeugungen. Der Staat kann Menschen verpflichten, Gesetze einzuhalten. Weder Staat noch Religionsgemeinschaft können aber verordnen, was jemand innerlich für wahr hält.</p>
 <p class="denkfrage"><b>Beim Lesen der Ringparabel</b> Der Richter kann keinen der Ringe als echt ausweisen. Warum gibt er den Söhnen trotzdem einen Rat für ihr Handeln? Vergleichen Sie das mit Mendelssohns Unterscheidung zwischen Handeln und Glauben.</p>
+<button id="zurVergleichsfrage">Vergleichsfrage beantworten</button>
 <a href="index.html#3.7">Zur Ringparabel · III, 7 →</a>
 <p class="quellen">Zum Weiterlesen · <a href="https://www.jmberlin.de/feature-moses-mendelssohn" target="_blank" rel="noopener">Jüdisches Museum Berlin</a> · <a href="https://plato.stanford.edu/entries/mendelssohn/" target="_blank" rel="noopener">Stanford Encyclopedia of Philosophy</a></p>
 </dialog>
@@ -153,7 +154,7 @@ article label{display:block;font:23px/1.35 Georgia;margin:8px 0 14px}
 <button data-von="429.36" data-bis="489.42">▶ Der Fragmentenstreit · 07:09</button>
 </dialog>
 
-<p>Lesen Sie vor dem Hören die drei Fragen. Halten Sie zu jeder Frage zwei Gedanken in eigenen Worten fest. Über die Zeitmarken können Sie einzelne Stellen erneut hören.</p>
+<p>Lesen Sie vor dem Hören die drei Hörfragen und halten Sie jeweils zwei Gedanken in eigenen Worten fest. Vergleichen Sie anschliessend die Ringparabel mit Mendelssohns Gedanken zur Glaubensfreiheit.</p>
 <div class="hoerplatz"><div id="mitlesen">
 <section id="hoeren" aria-label="Hörbeitrag">
 <div class="row"><b id="titel">Gesamter Beitrag · 30:31</b><button id="ganz">Von Anfang an</button></div>
@@ -179,14 +180,20 @@ article label{display:block;font:23px/1.35 Georgia;margin:8px 0 14px}
 <div id="questions"></div></div></div>
 <footer>Ihre Antworten finden Sie unter „Mein Heft“ in der Lektüre. · <a href="index.html#1.1">Weiter zu Akt I →</a></footer>
 </main>
-<script src="hoerfragen.js?v=1"></script>
-<script src="feedback.js?v=hoertausch1"></script>
+<script src="hoerfragen.js?v=2"></script>
+<script src="feedback.js?v=hoertausch2"></script>
 <script src="hoertext.js?v=1"></script>
-<script src="hoerbelege.js?v=5"></script>
-<script src="hoervergleich.js?v=4"></script>
-<script src="hoeren.js?v=6"></script>
+<script src="hoerbelege.js?v=6"></script>
+<script src="hoervergleich.js?v=5"></script>
+<script src="hoeren.js?v=7"></script>
 <script src="mitlesen.js?v=7"></script>
 <script>
+$('zurVergleichsfrage').onclick=()=>{
+ $('mendelssohn').close()
+ location.hash='H.4'
+ $('antwort-H.4').focus({preventScroll:true})
+ $('H.4').scrollIntoView({block:'start'})
+}
 for(const btn of document.querySelectorAll('[data-person]')){
  const dialog=$(btn.dataset.person)
  function zeigen(){
