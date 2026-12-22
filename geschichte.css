@@ -162,3 +162,6 @@ body>.religionswahl{position:fixed;bottom:10px;left:50%;transform:translateX(-50
 .wort-offen{background:#dddfea;border-color:#555c76}
 .belegnummer{display:block;font:600 14px system-ui;margin-bottom:5px}
 .kontextansicht:has(.paarurteil) .kontextleser mark{background:#f1ead2}
+.religionsvergleich .paaruebernahme{display:block;margin:10px 0 0;background:#173e3a;color:#fff;padding:9px 13px}
+.religionsvergleich .paaruebernahme:hover,.religionsvergleich .paaruebernahme:focus-visible{background:#286455}
+.paaraktuell{display:block;text-transform:none;letter-spacing:normal;margin-top:8px;font-weight:600;color:#175648}

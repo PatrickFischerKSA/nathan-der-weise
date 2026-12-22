@@ -259,7 +259,7 @@ function religionsErsatz(area,z,quelle,satz,u,id,wahl,urteile){
   vorschau.textContent='Markieren Sie eine Passage. Sie ersetzt das aktuelle Zitat samt Quelle.'
   ok.textContent='Auswahl übernehmen'
   schliessen.textContent='Zurück zur Antwort'
-  return {unten,registrieren}
+  return {unten,registrieren,uebernehmen,aktuell:vorher.slice(start,end)}
  }
  dialog.onclose=()=>{
   document.removeEventListener('selectionchange',markieren)
@@ -384,6 +384,9 @@ function religionsVergleich(dialog,id,satz,u,urteile,alt,neu,vorher,nachher,ausw
    link.onclick=()=>religionsKontext(inhalt,alt,neu,z,link,auswahlleiste,null,null,{id,satz,u})
   }else element(card,'small','Kein wörtlicher Treffer in den beiden Texten.')
   element(card,'p',religionsBegruendung(id,satz,z,art,grund))
+  if(!nurVerlauf&&uebernehmen&&z===alt&&rang[a]>rang[b]){
+   belegUebernahme(card,z,'Bisherigen Beleg',nachher,uebernehmen)
+  }
  }
  if(!nurVerlauf)element(inhalt,'p',quelle,'quellenvergleich')
  else paare.style.gridTemplateColumns='1fr'
@@ -464,7 +467,7 @@ function religionsKontext(inhalt,alt,neu,aktiv,link,auswahlleiste,einzel,verlauf
    const [art,hinweis]=religionsBelegUrteil(id,beleg,satz,u)
    const grund=religionsBegruendung(id,satz,beleg,art,hinweis)
    werte[platz]={art,grund,z:beleg,merkmale:belegMerkmale(id,satz,beleg,art)}
-   begruendePaar(wertung,werte)
+   begruendePaar(wertung,werte,auswahl)
    if(!initial)ansicht.scrollTop=0
   }
   if(!verlauf||!neu)element(karte,'b',label)
@@ -558,8 +561,7 @@ function zeigeBelegverlauf(inhalt,id,satz,u,aktuell,uebernehmen,auswahlleiste){
   const z=religionsBelege(text).zitate[0]
   if(!z)continue
   const [art,hinweis]=religionsBelegUrteil(id,z,satz,u)
-  const sicher=z.fund&&!z.mehrdeutig
-  const zitat=sicher?'«'+z.wort+'» '+z.fund.quelle:null
+  const zitat=belegMitQuelle(z)
   const grund=religionsBegruendung(id,satz,z,art,hinweis)
   liste.push({z,text,zitat,wort:z.wort,art,grund,quelle:z.q?.art==='richtig'?'':z.quellenhinweis})
  }
@@ -659,18 +661,33 @@ function markiereBeleg(el,text,merkmale,art,offset=0){
  }
  el.append(text.slice(pos))
 }
-function begruendePaar(box,werte){
+// Immer die geprüfte Fundstelle verwenden, auch bei einer alten falschen Angabe.
+function belegMitQuelle(z){
+ return z.fund&&!z.mehrdeutig?'«'+z.wort+'» '+z.fund.quelle:null
+}
+function belegUebernahme(parent,z,name,aktuell,uebernehmen){
+ const text=belegMitQuelle(z)
+ if(!text)return
+ if(text===aktuell){
+  element(parent,'small',name+' ist bereits in Ihrer Antwort.','paaraktuell')
+  return
+ }
+ const taste=element(parent,'button',name+' mit Quelle übernehmen','paaruebernahme')
+ taste.onclick=()=>uebernehmen(text)
+}
+function begruendePaar(box,werte,auswahl){
  if(!werte[0]||!werte[1])return
  const [a,b]=werte
  const rang={richtig:2,teil:1,falsch:0}
- let titel
+ let titel,empfohlen=0
  if(a.art==='offen'||b.art==='offen')titel='Kein sicherer Vergleich möglich'
  else if(a.z.wort===b.z.wort&&a.z.fund?.quelle===b.z.fund?.quelle) titel='Beide Belege zeigen dieselbe Stelle'
  else if(a.art!==b.art){
-  const besser=rang[a.art]>rang[b.art]?1:2
-  titel='Beleg '+besser+' stützt die Aussage besser'+(werte[besser-1].art==='teil'?', aber nur teilweise':'')
+  empfohlen=rang[a.art]>rang[b.art]?1:2
+  titel='Beleg '+empfohlen+' stützt die Aussage besser'+(werte[empfohlen-1].art==='teil'?', aber nur teilweise':'')
  }else if(a.art==='richtig'){
   const kurz=a.z.wort.includes(b.z.wort)?2:b.z.wort.includes(a.z.wort)?1:0
+  empfohlen=kurz
   titel=kurz?'Beleg '+kurz+' reicht aus. Die längere Passage belegt hier denselben Punkt.':'Beide Belege stützen die Aussage'
  }else titel=a.art==='teil'?'Beide Belege zeigen nur einen Teil der Aussage':'Keiner der Belege stützt die Aussage überzeugend'
  box.replaceChildren()
@@ -681,5 +698,14 @@ function begruendePaar(box,werte){
   const wort=e.merkmale[0]?.wort
   if(wort&&!e.grund.toLowerCase().includes(wort.toLowerCase()))p.append(' «'+wort+'» ·')
   p.append(' '+e.grund)
+ }
+ if(!auswahl?.uebernehmen)return
+ const angeboten=new Set()
+ for(const [i,e] of werte.entries()){
+  if(empfohlen?i+1!==empfohlen:e.art!=='richtig')continue
+  const text=belegMitQuelle(e.z)
+  if(!text||angeboten.has(text))continue
+  angeboten.add(text)
+  belegUebernahme(box,e.z,'Beleg '+(i+1),auswahl.aktuell,auswahl.uebernehmen)
  }
 }
