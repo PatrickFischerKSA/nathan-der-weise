@@ -28,7 +28,7 @@ function element(el,art,text,klasse=''){
 }
 function fortschritt(){
  const n=[...document.querySelectorAll('textarea')].filter(t=>t.value.trim()).length
- document.getElementById('stand').textContent=n+' von 3 Aufgaben bearbeitet'
+ document.getElementById('stand').textContent=n+' von '+geschichtsfragen.length+' Antworten bearbeitet'
 }
 const tempel=[0,43,71,'Tempel und Westmauer']
 const islam=[0,965,985,'Felsendom und Himmelsreise']
@@ -38,12 +38,14 @@ const muenchen=[4,1576,1600,'München · Überfall im Olympischen Dorf']
 const oktober=[5,170,219,'7. Oktober · Festival und Wohnorte']
 const rat=[6,6760.29,6773.43,'Lessing · Rat des Richters, III,7']
 const ausschnitte={
+ richter:[[rat],[rat]],
  stadt:[[tempel],[islam],[kirche],[vertrag],[vertrag]],
  staaten:[[[3,274,314,'Teilungsplan und Jerusalem']],[[2,55,83,'Die Teilung Jerusalems']],[[3,655,702,'Sechstagekrieg und Ostjerusalem']],[[3,567,600,'Heilige Orte und Machtansprüche']],[[3,1318,1360,'Staatlichkeit und Anerkennung']]],
  gewalt:[[muenchen],[oktober],[muenchen,oktober],[rat],[rat,muenchen,oktober]]
 }
 function zeit(t){return new Date(t*1000).toISOString().slice(t>=3600?11:14,19)}
 function filmHinweis(p,id,themen,zurueck){
+ if(!ausschnitte[id])return
  const ziele=[...new Set(themen.flatMap(t=>ausschnitte[id][t]))]
  if(ziele.some(z=>z[0]===4||z[0]===5))element(p,'span',' · Hinweis auf belastende Bilder')
  for(const [i,start,ende,titel] of ziele){
@@ -106,8 +108,7 @@ function filmStart(container,taste,titel,i,clip){
   aktiv=null
  }
 }
-geschichtsfragen.forEach(({id,frage,titel,check},i)=>{
- const abschnitt=document.getElementById(id)
+function filmeAnzeigen(abschnitt,i){
  const auswahl=abschnitt.querySelector('.filme')
  const medien=element(auswahl,'div','','filmliste')
  element(medien,'small','Filme zum Thema')
@@ -123,16 +124,20 @@ geschichtsfragen.forEach(({id,frage,titel,check},i)=>{
  }
  medien.append(player)
  element(medien,'p','Erst beim Start wird eine Verbindung zu Dropbox oder YouTube hergestellt.','hint')
- const aufgabe=abschnitt.querySelector('.auftrag')
+}
+geschichtsfragen.forEach(({id,frage,titel,check,info},i)=>{
+ const abschnitt=document.getElementById(id)
+ if(!info)filmeAnzeigen(abschnitt,i)
+ const aufgabe=info?abschnitt:abschnitt.querySelector(':scope > .auftrag')
  const label=element(aufgabe,'label','')
- element(label,'b','Aufgabe '+(i+1)+' · '+titel)
+ element(label,'b',(info?'Frage '+info:'Aufgabe '+(i+1))+' · '+titel)
  label.append(frage)
  label.htmlFor='antwort-'+id
  const feld=element(aufgabe,'textarea','')
  feld.id=label.htmlFor
  feld.rows=4
  feld.value=geschichtsAntwort(id)
- feld.placeholder='Ihre Antwort in drei bis fünf Sätzen …'
+ feld.placeholder=info?'Ihre Antwort in zwei bis drei Sätzen …':'Ihre Antwort in drei bis fünf Sätzen …'
  const leiste=element(aufgabe,'div','','kontrolle')
  const details=element(leiste,'details','')
  element(details,'summary','Antwort selbst prüfen')

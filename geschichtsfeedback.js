@@ -1,6 +1,10 @@
 // Die Reihenfolge der Kriterien entspricht den Gruppen in sprache/geschichte.json.
 // Die vollständigen Antworttexte werden im Schülerbereich nicht geladen.
 const geschichtsKriterien={
+ abraham:[["Gottesverständnis", "Wie viele Götter verehren die drei Religionen jeweils?"], ["Gemeinsame Überlieferung", "Auf welche Gestalt berufen sich alle drei? Wie wird sie im Islam genannt?"]],
+ jesus:[["Judentum", "Welche Glaubensaussage über Jesus teilt das Judentum mit dem Christentum gerade nicht?"], ["Christentum", "Welche beiden Bezeichnungen für Jesus stehen in der mittleren Spalte?"], ["Islam", "Welche Aufgabe hat Isa im Islam? Unterscheiden Sie diese Rolle von der christlichen Vorstellung."]],
+ richter:[["Grenzen des Beweises", "Welche Frage zur Echtheit kann der Richter nicht entscheiden?"], ["Bewährung im Handeln", "Woran könnten andere die Kraft eines Rings erkennen? Erläutern Sie eine Haltung aus V. 2043–2047."]],
+
  stadt:[
   ['Jüdischer Gebetsort','Welche Verbindung besteht zwischen Westmauer, Tempel und jüdischem Gebet?'],
   ['Islamische Überlieferung','Was verbinden Muslime mit dem Tempelberg?'],
@@ -52,7 +56,8 @@ function geschichtsUrteil(id,satz,v,ref,werte){
   return dot/Math.sqrt(norm)
  }
  const nah=liste=>Math.max(...liste.map(punkte))
- const gut=ref.gruppen.map(nah),best=Math.max(...gut),thema=gut.indexOf(best)
+ const gut=ref.gruppen.map(nah),best=Math.max(...gut)
+ let thema=gut.indexOf(best)
  const gegen=nah(ref.falsch)
  const frage=satz.endsWith('?')||punkte(ref.frage)>.87&&punkte(ref.frage)>best
  const kurz=(satz.match(/[\p{L}\d]+/gu)||[]).length<3
@@ -86,12 +91,37 @@ function geschichtsUrteil(id,satz,v,ref,werte){
   art=vorsicht?'offen':'falsch'
   abgedeckt=[]
  }
+ // Bei ähnlichen Aussagen zu Jesus zählt nur die ausdrücklich genannte Tradition.
+ let zuordnung=''
+ if(id==='jesus'&&!frage&&!kurz&&satz.length<=420){
+  const genannt=[/\b(?:juden|jude\b|judentum|jüd)/i,/\bchrist/i,/\b(?:islam|muslim|moslem)/i].flatMap((re,i)=>re.test(satz)?[i]:[])
+  abgedeckt=[]
+  if(genannt.length===1){
+   thema=genannt[0]
+   const sohn=/sohn gottes|gottes\s*sohn/i.test(satz)
+   const messias=/messias/i.test(satz)
+   const prophet=/prophet|gesandt/i.test(satz)
+   const bestritten=/\b(?:kein\w*|nicht|weder|nie)\s+(?:der\s+|als\s+|den\s+)?(?:gottes\s*sohn|sohn gottes)|weder.{0,32}noch (?:als )?(?:gottes\s*sohn|sohn gottes)/i.test(satz)
+   const verwechselt=sohn&&(thema===1?bestritten:!vorsicht)&&!/ablehn|lehnen|vernein|verwerf|bestreit/i.test(satz)
+   if(verwechselt||thema===0&&messias&&!vorsicht&&/gilt|sehen|ist|glauben|halten/i.test(satz)){
+    art='falsch'
+   }else if(art==='richtig'){
+    if(gut[thema]<.65||!(thema===0?vorsicht&&(messias||sohn):thema===1?messias||sohn:prophet))art='teil'
+    else abgedeckt=[thema]
+   }
+  }else{
+   if(art==='richtig')art='teil'
+   if(art!=='falsch')zuordnung=genannt.length?'Trennen Sie die Sichtweisen. Schreiben Sie pro Religion einen Satz.':'Nennen Sie die Religion, zu der Sie diese Aussage über Jesus machen.'
+  }
+ }
  const [titel,leitfrage]=geschichtsKriterien[id][abgedeckt.length===1?abgedeckt[0]:thema]
  let hinweis=art==='richtig'?'Ihr Satz passt zum Aspekt „'+titel+'“.':art==='falsch'?'Hier könnte eine Verwechslung vorliegen. '+leitfrage:
   art==='teil'?'Präzisieren Sie den Zusammenhang. '+leitfrage:'Der Bezug zur Aufgabe ist noch unklar. Formulieren Sie eine konkrete historische Aussage.'
  if(zeitfehler)hinweis='Überprüfen Sie, ob das Jahr '+jahre[0]+' zu diesem Ereignis gehört. '+leitfrage
  if(verdreht)hinweis='Prüfen Sie die Zuordnung von Ost und West zu den beiden Staaten anhand des Textes.'
  if(taeter)hinweis='Prüfen Sie, welche Gruppe für den Angriff im Jahr '+jahre[0]+' verantwortlich war.'
+ if(art==='offen'&&['jesus','abraham','richter'].includes(id))hinweis='Der Bezug ist noch unklar. '+leitfrage
+ if(zuordnung)hinweis=zuordnung
  if(frage)hinweis='Beantworten Sie die Frage in eigenen Worten.'
  if(satz.length>420)hinweis='Teilen Sie den langen Abschnitt in einzelne Aussagen auf.'
  return {art,abgedeckt,hinweis,thema}
@@ -115,6 +145,24 @@ function geschichtsFeedback(area,id,aufgabe){
  let timer,revision=0,gestartet=-1
  function verweis(parent,thema){
   const abschnitt=document.getElementById(id)
+  if(abschnitt.closest('#religionen')){
+   const ziel=id==='jesus'?document.querySelector('#religionen .glauben section:nth-child('+(thema+1)+')'):document.getElementById('religionen')
+   const link=element(parent,'a','Zur Infobox ↑')
+   link.href='#religionen'
+   link.onclick=e=>{
+    e.preventDefault()
+    schliesseTipp()
+    ziel.scrollIntoView({block:id==='jesus'?'center':'start'})
+   }
+   if(id==='richter'){
+    const belege=element(parent,'a',thema?'Ringparabel · V. 2041–2047 ↗':'Ringparabel · V. 1962–1964 ↗')
+    belege.href='index.html?verse='+(thema?'2041-2047':'1962-1964')+'#3.7'
+    belege.target='_blank'
+    belege.rel='noopener'
+    link.after(' · ',belege)
+   }
+   return
+  }
   const text=abschnitt.querySelector('.paar section')
   const link=element(parent,'a','Zur Einführung ↑')
   link.href='#'+id
@@ -135,7 +183,7 @@ function geschichtsFeedback(area,id,aufgabe){
    const urteile=[]
    for(let i=0;i<teile.length;i+=12){
     const gruppe=teile.slice(i,i+12)
-    const [vektoren,[ziele,werte]]=await analysieren(gruppe.map(t=>t.satz.slice(0,420)),status,['geschichte.json','geschichte.bin'])
+    const [vektoren,[ziele,werte]]=await analysieren(gruppe.map(t=>t.satz.slice(0,420)),status,['geschichte.json?v=2','geschichte.bin?v=2'])
     if(nr!==revision)return
     gruppe.forEach((t,j)=>urteile.push(geschichtsUrteil(id,t.satz,vektoren[j],ziele[id],werte)))
    }
@@ -152,6 +200,7 @@ function geschichtsFeedback(area,id,aufgabe){
    for(const frage of luecken){
     const p=element(body,'p',frage)
     const thema=geschichtsKriterien[id].findIndex(x=>x[1]===frage)
+    if(thema>=0&&aufgabe.closest('#religionen')){p.append(' ');verweis(p,thema)}
     if(thema>=0||frage.startsWith('Verbinden Sie zwei'))filmHinweis(p,id,thema>=0?[thema]:[0,1,2],()=>area.focus())
    }
    element(body,'p','Tippen Sie auf eine farbige Aussage für den Hinweis. Mit Alt + Enter öffnen Sie ihn am Cursor.','hint')

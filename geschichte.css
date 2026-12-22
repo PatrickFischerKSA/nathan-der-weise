@@ -62,3 +62,11 @@ article{padding:clamp(18px,3vw,38px);margin:26px 0;scroll-margin-top:16px}
 .glauben section>div:last-child{margin-top:auto;padding-top:7px;border-top:1px solid #ddd9ce;font-size:15px;font-weight:600}
 #religionen .quellen{margin:8px 0 0}
 @media(max-width:745px){#religionen .glauben{grid-template-columns:1fr}#religionen{margin-inline:-8px}}
+.religionsfragen{background:#fffefa;border:1px solid #d3dad5;border-radius:10px;padding:clamp(12px,2vw,22px);margin-top:18px}
+.religionsfragen h4{font:600 22px Georgia;margin:0}
+.religionsfragen .auftrag{scroll-margin-top:14px;margin-top:15px;padding-top:14px}
+.religionsfragen .auftrag label{font:19px/1.4 Georgia}
+.religionsfragen .auftrag label b{font:600 16px system-ui;display:block;margin-bottom:5px}
+.religionsfragen .medium:empty{display:none}
+.religionsfragen>a{display:inline-block;font-size:14px;margin-top:16px}
+@media print{#religionen{break-inside:auto}.religionsfragen>a{display:none}}

@@ -133,7 +133,7 @@ Im Popup „Zitat ersetzt“ haben der bisherige und der neue Beleg jeweils eine
 
 ### Geschichte · Jerusalem im Wandel
 
-Die Seite `geschichte.html` verknüpft drei historische Einführungen mit sechs externen Filmen, je einer Sicherungsaufgabe und einer aufklappbaren Selbstkontrolle. Die drei Antworten werden pro Browserprofil lokal gespeichert und in „Mein Heft“ einschliesslich Text- und Druckexport angezeigt. Alle Aufgaben lassen sich auch ohne Film bearbeiten. Die Quellen stehen bei den jeweiligen Abschnitten.
+Die Seite `geschichte.html` verknüpft drei historische Einführungen mit sechs externen Filmen, je einer Sicherungsaufgabe und einer aufklappbaren Selbstkontrolle. Die Infobox ergänzt drei Verständnisfragen zu Abraham, Jesus und der Ringparabel. Die Musterantworten sind über den Filter „Religionen“ erreichbar. Alle sechs Antworten werden pro Browserprofil lokal gespeichert und in „Mein Heft“ einschliesslich Text- und Druckexport angezeigt. Alle Aufgaben lassen sich auch ohne Film bearbeiten. Die Quellen stehen bei den jeweiligen Abschnitten.
 
 Die fünf Dropbox-Freigaben und der YouTube-Link sind auf der öffentlichen Seite sichtbar. Die Filme bleiben bei den Anbietern. Der Player verbindet sich erst beim Auswählen eines Films mit dem jeweiligen Dienst. Wenn eine Freigabe ausläuft oder ein Netzwerk die Einbettung sperrt, bleiben die historischen Texte nutzbar.
 
