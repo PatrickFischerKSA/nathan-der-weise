@@ -165,3 +165,6 @@ body>.religionswahl{position:fixed;bottom:10px;left:50%;transform:translateX(-50
 .religionsvergleich .paaruebernahme{display:block;margin:10px 0 0;background:#173e3a;color:#fff;padding:9px 13px}
 .religionsvergleich .paaruebernahme:hover,.religionsvergleich .paaruebernahme:focus-visible{background:#286455}
 .paaraktuell{display:block;text-transform:none;letter-spacing:normal;margin-top:8px;font-weight:600;color:#175648}
+.religionsvergleich .belegundo{display:inline-flex;align-items:center;margin-top:4px;border:1px solid #48796e;background:white;color:#173e3a;padding:7px 12px;font-size:14px}
+.religionsvergleich .belegundo:hover,.religionsvergleich .belegundo:focus-visible{background:#173e3a;color:white}
+.religionsvergleich .belegstatus{font:600 14px system-ui;color:#175648}

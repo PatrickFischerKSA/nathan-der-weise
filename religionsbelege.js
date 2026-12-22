@@ -230,7 +230,9 @@ function religionsErsatz(area,z,quelle,satz,u,id,wahl,urteile){
  document.addEventListener('selectionchange',markieren)
  ok.onmousedown=e=>e.preventDefault()
  ok.onclick=()=>{if(auswahl)uebernehmen(auswahl.zitat)}
- function uebernehmen(neuText){
+ // Für jeden Schritt den exakten Ausschnitt inklusive Schreibweise und Quelle sichern.
+ const schritte=[]
+ function uebernehmen(neuText,rueckgaengig=false){
   if(!dialog.open)return
   if(area.value!==vorher){
    verwerfen()
@@ -240,6 +242,8 @@ function religionsErsatz(area,z,quelle,satz,u,id,wahl,urteile){
   }
   const altText=vorher.slice(start,end)
   const neu=religionsBelege(neuText).zitate[0]
+  if(rueckgaengig)schritte.pop()
+  else if(altText!==neuText)schritte.push(altText)
   const zuordnung=[...wahl],delta=neuText.length-(end-start)
   area.setRangeText(neuText,start,end,'select')
   area.dispatchEvent(new Event('input',{bubbles:true}))
@@ -253,6 +257,15 @@ function religionsErsatz(area,z,quelle,satz,u,id,wahl,urteile){
   getSelection().removeAllRanges()
   merkeReligionszitate(id,[altText,neuText])
   religionsVergleich(dialog,id,satz,u,urteile,alt,neu,altText,neuText,auswahlleiste,uebernehmen)
+  const kopf=dialog.querySelector('header')
+  if(rueckgaengig){
+   const status=element(kopf,'div','Vorheriges Zitat wiederhergestellt.','belegstatus')
+   status.setAttribute('role','status')
+  }
+  if(schritte.length){
+   const undo=element(kopf,'button','Übernahme rückgängig','belegundo')
+   undo.onclick=()=>uebernehmen(schritte.at(-1),true)
+  }
  }
  function auswahlleiste(){
   verwerfen()
