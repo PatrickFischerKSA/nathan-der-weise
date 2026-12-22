@@ -21,7 +21,7 @@ function religionsFundorte(wort){
    const teile=blocks.filter(b=>b.end>i&&b.start<i+wort.length)
    const a=teile[0].nr,b=teile.at(-1).nr
    const quelle=ring?lesereferenz('ringleser',a,b):infoboxReferenz(teile)
-   fundorte.push({ring,a,b,quelle,teile,vor:text.slice(teile[0].start,i)})
+   fundorte.push({ring,a,b,quelle,teile,start:i,end:i+wort.length,vor:text.slice(teile[0].start,i)})
   }
  }
  return fundorte
@@ -44,6 +44,7 @@ function religionsBelege(text){
   const fundorte=religionsFundorte(wort)
   const passend=fundorte.filter(f=>angabe&&norm(f.quelle)===norm(angabe[1]))
   const eindeutig=new Set(fundorte.map(f=>f.quelle)).size===1
+  z.treffer=passend.length?passend:fundorte
   z.fund=passend[0]||(eindeutig?fundorte[0]:null)
   const korrekt=passend.length>0
   z.quellenhinweis=korrekt?'Die Angabe stimmt mit der markierten Passage überein.':
@@ -304,6 +305,12 @@ function religionsVergleich(dialog,id,satz,u,urteile,alt,neu,vorher,nachher){
   const card=element(paare,'section','',art)
   element(card,'b',label+' · '+status[art])
   element(card,'blockquote',text)
+  if(z.treffer.length){
+   const name=z.mehrdeutig?'Mögliche Fundstellen':z.fund.ring?'Ringparabel':'Infobox'
+   const link=element(card,'button',name+' im Kontext lesen','kontextlink')
+   link.setAttribute('aria-label',label+' · '+link.textContent)
+   link.onclick=()=>religionsKontext(inhalt,alt,neu,z,link)
+  }else element(card,'small','Kein wörtlicher Treffer in den beiden Texten.')
   element(card,'p',religionsBegruendung(id,satz,z,art,grund))
  }
  element(inhalt,'p',quelle,'quellenvergleich')
@@ -312,4 +319,73 @@ function religionsVergleich(dialog,id,satz,u,urteile,alt,neu,vorher,nachher){
  const fuss=element(dialog,'div','','vergleichsende')
  element(fuss,'button','Zurück zur Antwort').onclick=()=>dialog.close()
  inhalt.focus({preventScroll:true})
+}
+
+// Beide Originaltexte bleiben unabhängig scrollbar. Die Positionen beziehen
+// sich auf denselben normalisierten Wortlaut wie bei der Quellenprüfung.
+function religionsKontext(inhalt,alt,neu,aktiv,link){
+ const scroll=inhalt.scrollTop
+ const ansicht=document.createElement('div')
+ ansicht.className='vergleichstext kontextansicht'
+ inhalt.replaceWith(ansicht)
+ const zurueck=element(ansicht,'button','← Zurück zur Auswertung','kontextlink')
+ zurueck.onclick=()=>{
+  ansicht.replaceWith(inhalt)
+  inhalt.scrollTop=scroll
+  link.focus({preventScroll:true})
+ }
+ const paar=element(ansicht,'div','','belegpaar')
+ const zentrieren=[]
+ let fokus
+ for(const [label,z] of [['Bisher',alt],['Neu',neu]]){
+  const karte=element(paar,'section','')
+  element(karte,'b',label)
+  if(!z.treffer.length){
+   element(karte,'blockquote','«'+z.wort+'»')
+   element(karte,'p','Der Wortlaut wurde in keinem der beiden Texte gefunden.')
+   continue
+  }
+  const titel=element(karte,'div','','kontextquelle')
+  if(z.mehrdeutig){
+   const wahl=element(karte,'select','')
+   wahl.setAttribute('aria-label',label+' · Mögliche Fundstellen')
+   z.treffer.forEach((f,i)=>wahl.add(new Option((i+1)+' · '+f.quelle,i)))
+   wahl.onchange=()=>anzeigen(z.treffer[+wahl.value])
+  }
+  const text=element(karte,'div','','kontextleser')
+  text.tabIndex=0
+  text.setAttribute('role','region')
+  if(z===aktiv)fokus=text
+  function zentrum(){
+   const mark=text.querySelector('mark')
+   if(!mark)return
+   const rect=mark.getBoundingClientRect()
+   text.scrollTop+=rect.top-text.getBoundingClientRect().top-(text.clientHeight-Math.min(rect.height,text.clientHeight))/2
+  }
+  function anzeigen(f){
+   const quelle=religionsQuellen.find(q=>q.ring===f.ring)
+   titel.textContent=(z.mehrdeutig?'Möglicher Treffer · ':z.q?.art==='falsch'?'Korrigierte Fundstelle · ':'')+f.quelle.slice(1,-1)
+   text.setAttribute('aria-label',label+' · '+titel.textContent)
+   const fragment=document.createDocumentFragment()
+   for(const block of quelle.blocks){
+    const {start,end,nr,el}=block
+    const zeile=element(fragment,'div','',f.ring?'ersatzvers':el.tagName==='H4'?'ersatztitel':'')
+    if(f.ring)zeile.dataset.vers=nr
+    const von=Math.max(start,f.start),bis=Math.min(end,f.end)
+    if(von>=bis)zeile.textContent=quelle.text.slice(start,end)
+    else{
+     zeile.append(quelle.text.slice(start,von))
+     element(zeile,'mark',quelle.text.slice(von,bis))
+     zeile.append(quelle.text.slice(bis,end))
+    }
+   }
+   text.replaceChildren(fragment)
+   zentrum()
+  }
+  anzeigen(z.treffer[0])
+  zentrieren.push(zentrum)
+ }
+ for(const fn of zentrieren)fn()
+ fokus.focus({preventScroll:true})
+ fokus.scrollIntoView({block:'nearest'})
 }

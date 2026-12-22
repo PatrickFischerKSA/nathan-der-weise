@@ -120,3 +120,17 @@ body>.religionswahl{position:fixed;bottom:10px;left:50%;transform:translateX(-50
 .vergleichstext .quellenvergleich{margin:14px 0}
 .vergleichsende{text-align:right}
 @media(max-width:620px){.belegpaar{grid-template-columns:1fr}.religionsvergleich h2{font-size:20px}}
+.kontextlink{font-size:14px;padding:7px 10px;color:#175648;margin-bottom:10px}
+.kontextansicht .belegpaar section{min-width:0;border-color:#216856;display:flex;flex-direction:column}
+.kontextquelle{font-size:14px;margin:4px 0 8px}
+.kontextansicht select{max-width:100%;margin-bottom:6px}
+.kontextleser{height:38dvh;margin-top:auto;background:#fffefa;overflow:auto;font:17px/1.5 Georgia,serif;padding:10px;border:1px solid #d3dad5;border-radius:6px}
+.kontextleser:focus{outline:2px solid #216856}
+.kontextleser mark{color:#342814;background:#ffe085}
+.kontextleser>div:not(.ersatzvers){margin-bottom:8px}
+@media(max-width:620px){
+ .kontextansicht{padding:8px}
+ .kontextansicht .belegpaar section{padding:6px}
+ .kontextleser{height:19dvh;font-size:16px}
+ .kontextquelle{margin:0 0 4px;font-size:13px}
+}
