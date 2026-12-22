@@ -759,15 +759,90 @@ function ortsrang(parent,add,liste,id,z,teile,urteile,quellen,ersetzen,verknuepf
  const urteil=sicher
   ?gleich===1?'Dieser Beleg passt am besten.':gleich+' Belege stützen Ihre Aussage gleich gut.'
   :top.art==='teil'?'Bisher stützt kein Beleg die ganze Aussage.':'Kein Beleg lässt sich sicher empfehlen.'
- add(gruppe,'p',urteil,'ortsrang')
+ const rangtext=add(gruppe,'p',urteil,'ortsrang')
  const status={richtig:'Passend',teil:'Teilweise passend',offen:'Bezug unklar',falsch:'Nicht passend'}
+ const auswahl=add(gruppe,'div','','ortspaarwahl')
+ const info=add(auswahl,'div')
+ info.setAttribute('aria-live','polite')
+ const reset=add(auswahl,'button','Neue Auswahl')
  const karten=add(gruppe,'div','','ortskarten')
+ const felder=[]
+ function vergleichen(){
+  const paar=felder.filter(f=>f.haken.checked)
+  const fertig=paar.length===2
+  gruppe.classList.toggle('ortspaar',fertig)
+  rangtext.hidden=fertig
+  reset.hidden=!paar.length
+  for(const f of felder){
+   f.karte.hidden=fertig&&!f.haken.checked
+   if(f.karte.hidden)f.karte.querySelector('video')?.pause()
+   f.karte.classList.toggle('paarwahl',f.haken.checked)
+   f.karte.classList.remove('paarsieger')
+   f.kopf.textContent=f.titel
+  }
+  info.replaceChildren()
+  if(!fertig){
+   info.textContent=paar.length?'Beleg '+paar[0].nr+' ist ausgewählt. Wählen Sie einen zweiten Beleg.':'Wählen Sie zwei Belege für den direkten Vergleich.'
+   return
+  }
+  // Die Karten sind bereits für dieselbe Aussage nach Belegwirkung sortiert.
+  const [a,b]=paar
+  const unterschiedlich=wert(a.e)!==wert(b.e)
+  let titel,grund
+  if(a.e.art==='richtig'&&unterschiedlich){
+   titel='Beleg '+a.nr+' stützt Ihre Aussage besser.'
+   if(b.e.art==='richtig'){
+    grund='Beide enthalten die Kernaussage. Beleg '+a.nr+' macht den Zusammenhang zusätzlich deutlich. '+a.e.bezug
+   }else if(b.e.daten.quelle!==a.e.daten.quelle){
+    grund=a.e.grund+' Beleg '+b.nr+' aus «'+b.e.daten.quelle.name+'» zeigt diesen Zusammenhang nicht eindeutig.'
+   }else{
+    grund=a.e.grund+' Bei Beleg '+b.nr+' fehlt ein Teil des Nachweises. '+b.e.grund
+   }
+   a.karte.classList.add('paarsieger')
+  }else if(a.e.art==='richtig'){
+   titel='Beide Belege passen gleich gut.'
+   grund=a.e.grund+(a.e.grund===b.e.grund?'':' '+b.e.grund)+' Wählen Sie die Stelle, die den Zusammenhang am knappsten zeigt.'
+  }else if(a.e.art==='teil'&&b.e.art==='falsch'){
+   titel='Beleg '+a.nr+' passt eher, reicht aber noch nicht aus.'
+   grund='Der Abschnitt «'+a.e.daten.quelle.name+'» greift das Thema auf. '+a.e.grund
+  }else if(paar.some(f=>f.e.art==='offen')){
+   titel='Kein eindeutiger Vergleich möglich.'
+   grund='Prüfen Sie, welche Behauptung Sie mit den beiden Stellen belegen möchten. '+paar.find(f=>f.e.art==='offen').e.grund
+  }else{
+   titel='Keiner der beiden Belege stützt die Aussage vollständig.'
+   grund=a.e.art==='teil'?'Beide Ausschnitte zeigen nur einen Teil des Zusammenhangs.':'Prüfen Sie die Fundstellen und Ihre Aussage anhand der beiden Hinweise.'
+  }
+  add(info,'b',titel)
+  add(info,'p',grund)
+  for(const f of paar){
+   f.kopf.textContent='Beleg '+f.nr+' · '+status[f.e.art]+(f.aktiv?' · In Ihrer Antwort':'')
+  }
+  reset.focus({preventScroll:true})
+  gruppe.scrollIntoView({block:'start'})
+ }
+ reset.onclick=()=>{
+  for(const f of felder)f.haken.checked=false
+  vergleichen()
+  felder[0].haken.focus({preventScroll:true})
+  gruppe.scrollIntoView({block:'start'})
+ }
+ auswahl.hidden=eintraege.length<2
  for(const [i,e] of eintraege.entries()){
   const empfohlen=sicher&&wert(e)===wert(top)
   const aktiv=z.text===e.wort&&z.quelle?.text===e.angabe
   const karte=add(karten,'div','','ortsbeleg'+(empfohlen?' empfohlen':''))
   const label=empfohlen?(gleich===1?'Beste Wahl':'Gleich gut geeignet'):status[e.art]
-  add(karte,'b',(i+1)+' · '+label+(aktiv?' · In Ihrer Antwort':''))
+  const titel=(i+1)+' · '+label+(aktiv?' · In Ihrer Antwort':'')
+  const kopf=add(karte,'b',titel)
+  if(eintraege.length>1){
+   const wahl=add(karte,'label','','ortshaken')
+   const haken=add(wahl,'input')
+   haken.type='checkbox'
+   haken.setAttribute('aria-label','Beleg '+(i+1)+' vergleichen')
+   wahl.append('Vergleichen')
+   haken.onchange=vergleichen
+   felder.push({e,karte,kopf,titel,haken,nr:i+1,aktiv})
+  }
   verknuepfen(karte,'Beleg '+(i+1)+' · '+e.daten.quelle.name,e.text,e.kandidat,e.daten)
   add(karte,'p',[e.grund,e.bezug].filter(Boolean).join(' '))
   if(!aktiv){
@@ -775,4 +850,5 @@ function ortsrang(parent,add,liste,id,z,teile,urteile,quellen,ersetzen,verknuepf
    button.onclick=()=>ersetzen(e.wort,e.angabe)
   }
  }
+ if(felder.length)vergleichen()
 }

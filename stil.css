@@ -384,7 +384,7 @@ dialog.fortschritt{width:min(92vw,490px);max-height:85dvh;overflow:auto;overscro
 }
 
 /* Die beiden Fundstellen bleiben unabhängig voneinander aufklappbar. */
-.stadtfilm #direkttipp:has(.ortsbelege[open],.ortsverlauf .ortswort[aria-expanded=true]){
+.stadtfilm #direkttipp:has(.ortsbelege[open],.ortspaar,.ortsverlauf .ortswort[aria-expanded=true]){
  width:min(820px,94vw)!important;max-height:90dvh!important;
  top:5dvh!important;left:50%!important;transform:translateX(-50%);
 }
@@ -402,7 +402,7 @@ dialog.fortschritt{width:min(92vw,490px);max-height:85dvh;overflow:auto;overscro
 .stadtfilm .ortskino video{max-height:36dvh;margin:6px 0;display:block}
 @media(max-width:620px){.ortsspalten{grid-template-columns:minmax(0,1fr)}}
 :is(.ortsspalten,.ortsbeleg) .ortsclip+.ortsclip{background:white;color:var(--ink)}
-.stadtfilm #direkttipp:has(.ortsbelege[open],.ortsverlauf .ortswort[aria-expanded=true])>div:first-child{position:sticky;top:0;z-index:1}
+.stadtfilm #direkttipp:has(.ortsbelege[open],.ortspaar,.ortsverlauf .ortswort[aria-expanded=true])>div:first-child{position:sticky;top:0;z-index:1}
 .ortsoriginal,.ortsoriginal mark{-webkit-user-select:text;user-select:text;cursor:text}
 .ortsoriginal::selection,.ortsoriginal mark::selection{background:#9ad9c8;color:#132e27}
 .ortsauswahl{background:white;border-left:3px solid #216856;padding:8px;margin-top:8px}
@@ -422,4 +422,22 @@ dialog.fortschritt{width:min(92vw,490px);max-height:85dvh;overflow:auto;overscro
  .ortskarten:has(.ortswort[aria-expanded=true]){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;align-items:start}
  .ortskarten:has(.ortswort[aria-expanded=true]) .ortsbeleg{margin:0}
  .ortskarten .ortsbeleg:only-child{grid-column:1/-1}
+}
+
+.ortsverlauf{scroll-margin-top:50px}
+.ortspaarwahl{margin:10px 0;padding:10px;border-radius:8px;background:#e5efed}
+.ortspaarwahl button{font-size:14px;padding:6px 10px;margin-top:6px}
+.ortsbeleg .ortshaken{display:flex;align-items:center;gap:7px;padding:6px 0;cursor:pointer;font:600 14px system-ui}
+.ortshaken input{margin:0;width:18px;height:18px;accent-color:var(--ink)}
+.ortsbeleg.paarwahl{outline:2px solid #357668;outline-offset:-2px}
+.ortspaar .ortskarten{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;align-items:start}
+.ortspaar .ortsbeleg{margin:0;background:#f7f6f1;border-color:#bdb5a5;outline:none}
+.ortspaar .paarsieger{background:#e5f2e9;border-color:#216856}
+.ortspaar .ortsbeleg button{overflow-wrap:anywhere;white-space:normal}
+@media(max-width:620px){
+ .ortspaar .ortskarten{gap:6px}
+ .ortspaar .ortsbeleg{padding:7px;border:0;font-size:14px}
+ .ortspaar .ortsbeleg button{font-size:13px;padding:5px}
+ .ortspaar .ortsbeleg .ortswort{font-size:15px}
+ .ortspaar .ortshaken{font-size:13px;gap:4px}
 }
