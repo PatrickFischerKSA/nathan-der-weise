@@ -94,7 +94,7 @@ function feedback(area,f,box){
     if(teile[i])sammleBelege(f.id,teile[i].satz,befund.zitate.find(z=>z.i===i&&z.fund),befund.zitate.filter(z=>z.fund))
    }
   }
-  const verlauf=vergleich?vergleich.sammeln(befund.zitate):[]
+  const verlauf=vergleich?.sammeln?.(befund.zitate)??[]
   function zeichne(urteile=[]){
    zeigeHoerbelege(body,f,befund,teile,feld,area,wahl,()=>{revision++;pruefen()})
    feld.draw(teile,urteile,befund)
@@ -164,6 +164,12 @@ function feedback(area,f,box){
    element(body,'button','Erneut versuchen').onclick=()=>{lauf=-1;pruefen()}
   }
  }
+ area.addEventListener('lesevergleich',e=>{
+  clearTimeout(timer)
+  panel.open=true
+  revision++
+  pruefen(lesevergleichOeffnen(e.detail))
+ })
  area.addEventListener('hoervergleich',e=>{
   clearTimeout(timer)
   panel.open=true

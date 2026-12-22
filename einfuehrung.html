@@ -126,6 +126,17 @@ article label{display:block;font:23px/1.35 Georgia;margin:8px 0 14px}
 .quellwahl button:disabled{opacity:.55}
 #ringleser ::selection,#mendelssohn ::selection{background:#9ad9c8;color:#132e27}
 @media(max-width:550px){#ringleser,#mendelssohn{padding:14px}#ringleser{font-size:17px}}
+#lesevergleich{width:min(94vw,810px);max-height:90dvh;padding:18px;overscroll-behavior:contain;overflow-wrap:anywhere;line-height:1.5}
+#lesevergleich .begruendung{white-space:pre-line}
+#lesevergleich h2{font-size:24px;margin:6px 0}
+#lesevergleich p{margin:4px 0 10px}
+#lesevergleich .bilanz{border-left:4px solid var(--ton);background:var(--farbe);color:var(--ton);padding:10px 14px;margin-bottom:12px}
+#lesevergleich .beideZitate{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(270px,100%),1fr));gap:12px;margin:14px 0}
+#lesevergleich blockquote{margin:0;padding:12px;background:#f4f1e9;border-radius:8px;font:17px/1.4 Georgia;max-height:23dvh;overflow:auto}
+#lesevergleich blockquote b{display:block;font:600 14px system-ui;margin-bottom:6px;color:var(--ton)}
+#lesevergleich .row{position:sticky;bottom:0;background:#fffefa;padding:8px 0;flex-wrap:wrap;gap:6px}
+#lesevergleich button{font-size:14px;padding:8px 12px}
+#lesevergleich button:first-child{background:var(--ink);color:white}
 </style>
 <header><div class="wrap row"><a href="index.html">← Nathan der Weise</a><a href="lehrpersonen.html#hoeren">Lehrpersonen</a></div></header>
 <section class="cover"><div class="wrap"><small>Einführung · Meisterwerke der Worte</small><h1>Man verbot ihm das Streiten</h1><em>Seine Antwort war «Nathan der Weise»</em></div></section>
@@ -210,10 +221,10 @@ article label{display:block;font:23px/1.35 Georgia;margin:8px 0 14px}
 <script src="werk.js?v=akt2"></script>
 <script src="verse.js?v=verszahl1"></script>
 <script src="lesetext.js"></script>
-<script src="vergleichszitat.js?v=3"></script>
+<script src="vergleichszitat.js?v=4"></script>
 <script src="hoerbelege.js?v=9"></script>
 <script src="hoervergleich.js?v=5"></script>
-<script src="hoeren.js?v=9"></script>
+<script src="hoeren.js?v=10"></script>
 <script src="mitlesen.js?v=7"></script>
 <script>
 $('zurVergleichsfrage').onclick=()=>{

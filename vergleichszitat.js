@@ -182,6 +182,7 @@ function pruefeLesebelege(zitate,teile,urteile){
    const seite=['gesetz','gewissen'].find(k=>z.motive.has(k))
    if(!paar&&seite&&weitere.some(t=>t.motive.has(seite==='gesetz'?'gewissen':'gesetz')))ziel=seite
   }
+  z.belegziel=ziel
   const [,thema,frage]=lesefragen[ziel]
   const befund=(art,info,tipp=ziel)=>{
    z.art=art
@@ -192,6 +193,7 @@ function pruefeLesebelege(zitate,teile,urteile){
   const leugnetTat=ziel==='taten'&&/keinen Wert|nicht (?:helfen|tolerant|gütig)|keine guten|gegen (?:Sanftmut|Wohltun)|Gewalt anwenden/i.test(s)
   const start=lesestellen[z.leseart].map(t=>lesewortlaut(t.el.textContent)).join(' ').split(w)
   if(start.length===2&&/(?:\b(?:nicht|kein|ohne|Weder)|Weder Staat noch)\s*$/i.test(start[0])){
+   z.verneinungFehlt=true
    befund('falsch','Vor dem markierten Ausschnitt fehlt eine Verneinung. Übernehmen Sie den vollständigen Satz und prüfen Sie, ob sich dadurch Ihre Deutung ändert.')
   }else if(leugnetTat&&z.motive.has('taten')){
    befund('falsch','Ihre Deutung und die im Zitat genannten Verhaltensweisen weisen in unterschiedliche Richtungen. Prüfen Sie, wozu der Richter mit „Es strebe“ auffordert.')
@@ -253,6 +255,7 @@ function lesetauschAnbieten(p,z,area,wert,wahl){
    rueck.onclick=()=>{
     if(area.value===stand)schreiben(alt,start+neu.length)
    }
+   area.dispatchEvent(new CustomEvent('lesevergleich',{detail:{area,start,vorher:z,alt,neu,rueck}}))
   }
  }
  const nr=lesefragen[z.tipp]?.[0]
@@ -265,4 +268,112 @@ function lesetauschAnbieten(p,z,area,wert,wahl){
    vergleichLesen(id,ziel,wechsel)
   }
  }
+}
+
+// Nur Beobachtungen zum tatsächlich ausgewählten Wortlaut anzeigen.
+function leseArgument(z){
+ const w=lesewortlaut(z.wort)
+ const motive=z.motive||new Set()
+ const key=motive.has(z.belegziel)?z.belegziel:[...motive][0]
+ if(z.verneinungFehlt)return 'Im Ausschnitt fehlt die Verneinung, die den Sinn des Satzes bestimmt.'
+ if(z.q?.art!=='richtig')return 'Die Fundstelle lässt sich mit dieser Quellenangabe nicht bestätigen.'
+ switch(key){
+  case 'gesetz':return '„Gesetze einzuhalten“ benennt eine überprüfbare Pflicht im äusseren Verhalten.'
+  case 'gewissen':return '„Weder Staat noch Religionsgemeinschaft“ schliesst beide Instanzen aus. Das Wort „innerlich“ macht deutlich, dass es um die persönliche Überzeugung geht.'
+  case 'trennung':return /Handlungen und Überzeugungen/.test(w)?'„Handlungen und Überzeugungen“ benennt beide Seiten der Unterscheidung.':'Die beiden Sätze stellen die Pflicht zur Gesetzestreue der Grenze des Zwangs gegenüber.'
+  case 'beweis':return 'Die Formulierung „'+w.match(/nicht Erweislich|unerweislich/i)[0]+'“ zeigt, dass die Echtheit ungeklärt bleibt.'
+  case 'rat':return w.includes('statt meines Spruches')?'„Statt“ trennt den angebotenen Rat ausdrücklich vom Urteil des Richters.':'Der Richter nennt seine Äusserung ausdrücklich einen „Rat“.'
+  case 'freiheit':return '„Jeder“ bezieht den Glauben auf den einzelnen Sohn und dessen eigenen Ring.'
+  case 'liebe':return 'Die Stelle beschreibt die Beziehung des Vaters zu seinen drei Söhnen.'
+  case 'aufschub':return 'Der Blick in die Zukunft zeigt, dass die Entscheidung aufgeschoben wird.'
+  case 'taten':{
+   const begriffe=w.match(/Sanftmut|Verträglichkeit|Wohltun|Vorurteilen freien Liebe/gi)
+   const kern=begriffe?'An '+begriffe.slice(0,2).map(x=>'„'+x+'“').join(' und ')+' wird konkret, wie die Brüder miteinander umgehen sollen.':'Die Kraft des Rings soll erkennbar werden.'
+   return kern+(w.includes('um die Wette')?' „Um die Wette“ macht den Ansporn zum Handeln deutlich.':'')
+  }
+ }
+ if(z.leseart==='mendelssohn'&&z.zeile?.dataset.abs!=='4')return 'Der Ausschnitt liefert biografischen Hintergrund zu Mendelssohn.'
+ if(hoerWoerter(w).length<3)return 'Bei diesem kurzen Ausschnitt fehlt der Satzzusammenhang.'
+ return z.info
+}
+function leseVertiefung(z,satz){
+ if(/\bbeide\b|gemeinsam/i.test(satz))return 'Erklären Sie, wie die beiden Textstellen zusammenhängen. Wo unterscheiden sich die beiden Perspektiven?'
+ const tipps={
+  gewissen:'Erklären Sie an einem Beispiel, weshalb jemand ein Gesetz befolgen und innerlich trotzdem anderer Meinung sein kann.',
+  gesetz:'Benennen Sie eine Handlung, die ein Gesetz verlangen kann. Erklären Sie dann, was das für die persönliche Überzeugung offenlässt.',
+  trennung:'Zeigen Sie an einem Beispiel, wie sich äusseres Handeln und innere Überzeugung unterscheiden lassen.',
+  beweis:'Erklären Sie, warum die Frage nach dem richtigen Handeln trotz der ungeklärten Echtheit sinnvoll bleibt.',
+  rat:'Welche Wahl bleibt den Söhnen nach diesem Rat? Verbinden Sie Ihre Deutung mit Mendelssohns Auffassung von Zwang.',
+  freiheit:'Erklären Sie, warum das Wort „jeder“ für die Frage nach der Glaubensfreiheit entscheidend ist.',
+  liebe:'Erklären Sie, wie die Haltung des Vaters den Rat an alle drei Söhne verständlich macht.',
+  taten:'Beschreiben Sie eine konkrete Handlung, an der andere die genannte Haltung erkennen könnten. Was würde sie über den Ring zeigen?',
+  aufschub:'Erklären Sie, was die Söhne in der Zeit bis zum späteren Urteil selbst tun können.'
+ }
+ return tipps[z.belegziel]
+}
+function leseBilanz(alt,neu,teil,urteil){
+ const ergebnis=(art,titel,grund,tipp)=>({art,titel,grund,tipp})
+ if(!teil)return ergebnis('offen','Die eigene Aussage fehlt','Ohne eine eigene Aussage lässt sich die Belegkraft nicht vergleichen.','Schreiben Sie vor das Zitat, was Sie mit der Stelle zeigen möchten.')
+ if(!urteil||!neu?.belegziel)return ergebnis('offen','Der Vergleich bleibt offen','Die Belegkraft konnte nicht sicher geprüft werden.',neu?.q?.art!=='richtig'?'Prüfen Sie den Wortlaut und die Fundstelle.':'Versuchen Sie die Prüfung im Sofortfeedback erneut.')
+ const gleich=lesewortlaut(alt.wort)===lesewortlaut(neu.wort)
+ const thema=lesefragen[neu.belegziel][1]
+ const tipp=neu.art==='richtig'?leseVertiefung(neu,teil.satz):neu.info
+ const vorher=leseArgument(alt),jetzt=leseArgument(neu)
+ const grund=vorher===jetzt?'Beide Stellen setzen denselben Schwerpunkt. '+jetzt:'Bisher · '+vorher+'\nJetzt · '+jetzt
+ if(gleich)return ergebnis('offen',alt.q?.art==='richtig'?'Der Wortlaut ist gleich geblieben':'Die Quellenangabe stimmt jetzt','Die zitierten Wörter sind unverändert. Der Austausch allein verstärkt Ihre Begründung nicht.',tipp)
+ if(neu.art==='offen')return ergebnis('offen','Der Bezug bleibt unsicher',grund,tipp)
+ if(alt.art==='richtig'&&neu.art!=='richtig')return ergebnis('teil','Der frühere Beleg passt besser',grund,tipp)
+ if(neu.art==='richtig'){
+  if(alt.art==='richtig')return ergebnis('richtig','Beide Belege passen',grund+' Ein eindeutiger Vorteil ist nicht erkennbar.',tipp)
+  const besser=['teil','falsch'].includes(alt.art)
+  return ergebnis('richtig',besser?'Ihre Aussage ist jetzt besser belegt':'Der neue Beleg passt zur Aussage',grund+' Damit stützen Sie Ihre Aussage über '+thema+'.',tipp)
+ }
+ if(neu.art==='teil'&&alt.art==='falsch'&&neu.motive.has(neu.belegziel))return ergebnis('teil','Ein Teil Ihrer Aussage ist jetzt belegt',grund,tipp)
+ return ergebnis(neu.art,'Der neue Beleg reicht noch nicht aus',grund,tipp)
+}
+function lesevergleichOeffnen({area,start,vorher,alt,neu,rueck}){
+ const dialog=element(document.body,'dialog','')
+ dialog.id='lesevergleich'
+ dialog.setAttribute('aria-labelledby','lesetitel')
+ element(dialog,'small','Sofortfeedback · Vergleichsfrage')
+ const bilanz=element(dialog,'div','','bilanz offen')
+ bilanz.setAttribute('aria-live','polite')
+ const titel=element(bilanz,'h2','Belege werden verglichen …')
+ titel.id='lesetitel'
+ const grund=element(bilanz,'div','','begruendung')
+ const details=element(dialog,'div','')
+ const paar=element(dialog,'div','','beideZitate')
+ function karte(name,text){
+  const karte=element(paar,'blockquote','')
+  element(karte,'b',name)
+  karte.append(text)
+  return karte
+ }
+ const erste=karte('Bisher',alt),zweite=karte('Neu',neu)
+ const aktionen=element(dialog,'div','','row')
+ element(aktionen,'button','Neues Zitat behalten').onclick=()=>dialog.close()
+ element(aktionen,'button','Ursprüngliches Zitat wiederherstellen').onclick=()=>{
+  dialog.close()
+  if(rueck.isConnected)rueck.click()
+ }
+ dialog.onclose=()=>{
+  dialog.remove()
+  area.focus({preventScroll:true})
+ }
+ dialog.showModal()
+ return {start,anzeigen(z,teil,u){
+  if(!dialog.open)return
+  const ergebnis=leseBilanz(vorher,z,teil,u)
+  bilanz.className='bilanz '+ergebnis.art
+  titel.textContent=ergebnis.titel
+  grund.textContent=ergebnis.grund
+  if(teil){
+   element(details,'b','Ihre Aussage')
+   element(details,'p',teil.satz)
+  }
+  element(details,'b','So können Sie weiterarbeiten')
+  element(details,'p',ergebnis.tipp)
+  erste.className=vorher.art
+  zweite.className=z?.art||'offen'
+ }}
 }
