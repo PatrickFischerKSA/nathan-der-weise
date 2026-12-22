@@ -136,7 +136,21 @@ article label{display:block;font:23px/1.35 Georgia;margin:8px 0 14px}
 #lesevergleich blockquote b{display:block;font:600 14px system-ui;margin-bottom:6px;color:var(--ton)}
 #lesevergleich .row{position:sticky;bottom:0;background:#fffefa;padding:8px 0;flex-wrap:wrap;gap:6px}
 #lesevergleich button{font-size:14px;padding:8px 12px}
-#lesevergleich button:first-child{background:var(--ink);color:white}
+#lesevergleich .row button:first-child{background:var(--ink);color:white}
+#lesevergleich .belegSpalte{min-width:0;display:flex;flex-direction:column}
+#lesevergleich .belegSpalte blockquote{flex:1 0 auto}
+#lesevergleich .beideZitate:has(.fundtext:not([hidden])) .belegSpalte:has(.fundtext[hidden]){align-self:start}
+#lesevergleich .beideLesen{background:#173e3a;color:white;scroll-margin-top:12px}
+#lesevergleich .fundlink{margin:6px 0;color:#175747;text-decoration:underline;text-underline-offset:3px;text-align:left}
+#lesevergleich .fundlink::before{content:"▸ " }
+#lesevergleich .fundlink[aria-expanded=true]::before{content:"▾ " }
+#lesevergleich .fundtext{height:clamp(175px,32dvh,370px);overflow:auto;overscroll-behavior:contain;scroll-margin-bottom:95px;padding:10px;border:1px solid var(--line);border-radius:8px;font:17px/1.52 Georgia,serif;background:white}
+#lesevergleich .fundtext:focus-visible{outline:2px solid #175747}
+#lesevergleich .fundtext mark{background:#ffdf87;color:#332409}
+#lesevergleich .druckvers{padding-left:3em;position:relative;margin:0 0 3px}
+#lesevergleich .fundnummer{user-select:none;color:#486459;font:600 12px/1.5 system-ui;margin-right:6px}
+#lesevergleich .druckvers .fundnummer{position:absolute;left:0;top:4px}
+#lesevergleich .fundwarnung{font-size:14px;color:#803f13}
 </style>
 <header><div class="wrap row"><a href="index.html">← Nathan der Weise</a><a href="lehrpersonen.html#hoeren">Lehrpersonen</a></div></header>
 <section class="cover"><div class="wrap"><small>Einführung · Meisterwerke der Worte</small><h1>Man verbot ihm das Streiten</h1><em>Seine Antwort war «Nathan der Weise»</em></div></section>
@@ -221,7 +235,7 @@ article label{display:block;font:23px/1.35 Georgia;margin:8px 0 14px}
 <script src="werk.js?v=akt2"></script>
 <script src="verse.js?v=verszahl1"></script>
 <script src="lesetext.js"></script>
-<script src="vergleichszitat.js?v=4"></script>
+<script src="vergleichszitat.js?v=5"></script>
 <script src="hoerbelege.js?v=9"></script>
 <script src="hoervergleich.js?v=5"></script>
 <script src="hoeren.js?v=10"></script>

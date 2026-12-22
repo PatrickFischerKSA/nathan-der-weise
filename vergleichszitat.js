@@ -331,6 +331,82 @@ function leseBilanz(alt,neu,teil,urteil){
  if(neu.art==='teil'&&alt.art==='falsch'&&neu.motive.has(neu.belegziel))return ergebnis('teil','Ein Teil Ihrer Aussage ist jetzt belegt',grund,tipp)
  return ergebnis(neu.art,'Der neue Beleg reicht noch nicht aus',grund,tipp)
 }
+// Die Ausschnitte stammen aus demselben Lesetext wie die Zitierfunktion.
+// Bei mehrfach vorkommendem Wortlaut entscheidet die angegebene Fundstelle.
+function zitatKontext(z){
+ if(!z)return null
+ const ring=z.leseart==='ringleser',audio=!z.leseart&&z.fund
+ if(!z.leseart&&!audio)return null
+ const zeilen=audio?hoertext.map(([t,text],i)=>({nr:i,label:zeit(Math.floor(t)),text:lesewortlaut(text)})):
+  lesestellen[z.leseart].map(({nr,el})=>({nr,label:ring?String(nr):'Abs. '+nr,text:lesewortlaut(el.textContent)}))
+ let text=''
+ for(const zeile of zeilen){
+  if(text)text+=' '
+  zeile.start=text.length
+  text+=zeile.text
+  zeile.ende=text.length
+ }
+ const ort=z.q?.wert.match(/(\d+)(?:–(\d+))?\)$/)
+ const a=audio?audio.a:Number(ort?.[1]),b=audio?audio.b:Number(ort?.[2]||a)
+ const wort=lesewortlaut(z.wort)
+ const funde=[]
+ if(wort){
+  for(let pos=text.indexOf(wort);pos!==-1;pos=text.indexOf(wort,pos+1)){
+   const ende=pos+wort.length
+   const von=zeilen.find(t=>t.ende>pos).nr,bis=zeilen.find(t=>t.ende>=ende).nr
+   funde.push({pos,ende,von,bis})
+  }
+ }
+ const passend=funde.filter(t=>t.von>=a&&t.bis<=b)
+ const treffer=passend.length===1?passend[0]:funde.length===1?funde[0]:null
+ const titel=audio?'Hörtext':ring?'Ringparabel · III, 7':'Porträt Moses Mendelssohn'
+ const von=treffer?.von??a,bis=treffer?.bis??b
+ const ortText=audio?audio.label:!Number.isFinite(von)?'Fundstelle prüfen':(ring?'V. ':'Abs. ')+von+(bis===von?'':'–'+bis)
+ let hinweis=''
+ if(!treffer)hinweis='Der Wortlaut ist hier nicht eindeutig auffindbar. Prüfen Sie die angegebene Stelle.'
+ else if(!passend.length)hinweis='Der Wortlaut steht an einer anderen Stelle als angegeben. Die Markierung zeigt die gefundene Passage.'
+ return {zeilen,treffer,titel,ortText,hinweis,von,ring}
+}
+function kontextEinblenden(container,z,name){
+ const quelle=zitatKontext(z)
+ if(!quelle)return null
+ const {zeilen,treffer,titel,ortText,hinweis,von,ring}=quelle
+ const knopf=element(container,'button',titel+' · '+ortText,'fundlink')
+ const feld=element(container,'div','','fundtext')
+ feld.id='lesestelle-'+name
+ feld.hidden=true
+ feld.tabIndex=0
+ feld.setAttribute('role','region')
+ feld.setAttribute('aria-label',name+' · '+knopf.textContent)
+ knopf.setAttribute('aria-controls',feld.id)
+ knopf.setAttribute('aria-expanded','false')
+ knopf.setAttribute('aria-label',name+' · '+knopf.textContent+' im Zusammenhang lesen')
+ const warnung=hinweis?element(container,'p',hinweis,'fundwarnung'):null
+ let ziel
+ function aufbauen(){
+  for(const t of zeilen){
+   const p=element(feld,'p','',ring?'druckvers':'absatz')
+   element(p,'span',t.label,'fundnummer')
+   if(!ziel&&t.nr===von)ziel=p
+   if(treffer&&t.ende>treffer.pos&&t.start<treffer.ende){
+    const i=Math.max(0,treffer.pos-t.start),j=Math.min(t.text.length,treffer.ende-t.start)
+    p.append(t.text.slice(0,i))
+    element(p,'mark',t.text.slice(i,j))
+    p.append(t.text.slice(j))
+   }else p.append(t.text)
+  }
+  ziel=feld.querySelector('mark')||ziel
+ }
+ function zeige(offen){
+  if(offen&&!feld.childElementCount)aufbauen()
+  feld.hidden=!offen
+  if(warnung)warnung.hidden=!offen
+  knopf.setAttribute('aria-expanded',String(offen))
+  if(offen&&ziel)feld.scrollTop+=ziel.getBoundingClientRect().top-feld.getBoundingClientRect().top-feld.clientHeight*.27
+ }
+ zeige(false)
+ return {knopf,feld,zeige}
+}
 function lesevergleichOeffnen({area,start,vorher,alt,neu,rueck}){
  const dialog=element(document.body,'dialog','')
  dialog.id='lesevergleich'
@@ -342,9 +418,12 @@ function lesevergleichOeffnen({area,start,vorher,alt,neu,rueck}){
  titel.id='lesetitel'
  const grund=element(bilanz,'div','','begruendung')
  const details=element(dialog,'div','')
+ const beide=element(dialog,'button','Beide Belege im Zusammenhang lesen','beideLesen')
+ beide.hidden=true
  const paar=element(dialog,'div','','beideZitate')
  function karte(name,text){
-  const karte=element(paar,'blockquote','')
+  const spalte=element(paar,'div','','belegSpalte')
+  const karte=element(spalte,'blockquote','')
   element(karte,'b',name)
   karte.append(text)
   return karte
@@ -375,5 +454,30 @@ function lesevergleichOeffnen({area,start,vorher,alt,neu,rueck}){
   element(details,'p',ergebnis.tipp)
   erste.className=vorher.art
   zweite.className=z?.art||'offen'
+  const ansichten=[kontextEinblenden(erste.parentElement,vorher,'Bisher'),kontextEinblenden(zweite.parentElement,z,'Neu')].filter(Boolean)
+  function aktualisieren(){
+   const offen=ansichten.every(a=>!a.feld.hidden)
+   beide.textContent=offen?'Beide Textstellen ausblenden':'Beide Belege im Zusammenhang lesen'
+   beide.setAttribute('aria-expanded',String(offen))
+  }
+  for(const a of ansichten)a.knopf.onclick=()=>{
+   a.zeige(a.feld.hidden)
+   aktualisieren()
+   if(!a.feld.hidden){
+    a.feld.focus({preventScroll:true})
+    a.feld.scrollIntoView({block:'nearest'})
+   }
+  }
+  if(ansichten.length===2){
+   beide.hidden=false
+   beide.setAttribute('aria-controls',ansichten.map(a=>a.feld.id).join(' '))
+   aktualisieren()
+   beide.onclick=()=>{
+    const zeigen=ansichten.some(a=>a.feld.hidden)
+    for(const a of ansichten)a.zeige(zeigen)
+    aktualisieren()
+    beide.scrollIntoView({block:'start'})
+   }
+  }
  }}
 }
