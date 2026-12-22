@@ -109,6 +109,22 @@ article label{display:block;font:23px/1.35 Georgia;margin:8px 0 14px}
 .portraet form{position:sticky;top:0;float:right}
 @media(max-width:1050px){.portraets button{font-size:17px;gap:10px}.portraets img{width:82px;height:120px}.portraets em,.portraets u{font-size:13px}}
 @media(max-width:820px){.portraets{gap:8px;grid-template-columns:100%}.portraets img{width:70px;height:85px}.portraet{padding:16px}.portraet figure{width:42%;margin-right:14px}.portraet h2{font-size:27px}}
+
+#ringleser{font:19px/1.55 Georgia,serif}
+#ringleser p{margin:0 0 14px}
+#ringleser .verse{display:block;padding-left:3em;position:relative}
+#ringleser .verse::before,#mendelssohn [data-abs]::before{font:13px/1.6 system-ui;color:#566960;user-select:none}
+#ringleser .verse::before{content:attr(data-vers);position:absolute;left:0;top:4px}
+#mendelssohn [data-abs]::before{content:"Abs. " attr(data-abs) " · "}
+#ringleser .regie{font-style:italic}
+#ringleser .speaker{font-weight:bold}
+#ringleser .rat{background:#f7eed3}
+.quellwahl{position:sticky;bottom:-1px;clear:both;display:flex;flex-wrap:wrap;align-items:center;gap:8px;background:#edf5ef;border-top:2px solid #216856;padding:10px;font:14px/1.4 system-ui}
+.quellwahl span{flex:1 1 180px}
+.quellwahl button{font-size:14px;background:#173e3a;color:white;padding:8px 12px}
+.quellwahl button:disabled{opacity:.55}
+#ringleser ::selection,#mendelssohn ::selection{background:#9ad9c8;color:#132e27}
+@media(max-width:550px){#ringleser,#mendelssohn{padding:14px}#ringleser{font-size:17px}}
 </style>
 <header><div class="wrap row"><a href="index.html">← Nathan der Weise</a><a href="lehrpersonen.html#hoeren">Lehrpersonen</a></div></header>
 <section class="cover"><div class="wrap"><small>Einführung · Meisterwerke der Worte</small><h1>Man verbot ihm das Streiten</h1><em>Seine Antwort war «Nathan der Weise»</em></div></section>
@@ -141,8 +157,15 @@ article label{display:block;font:23px/1.35 Georgia;margin:8px 0 14px}
 <p>Der Schweizer Theologe Johann Caspar Lavater drängte Mendelssohn öffentlich, zum Christentum überzutreten. Mendelssohn blieb seinem jüdischen Glauben treu. In <cite>Jerusalem oder über religiöse Macht und Judentum</cite> (1783) unterscheidet er zwischen Handlungen und Überzeugungen. Der Staat kann Menschen verpflichten, Gesetze einzuhalten. Weder Staat noch Religionsgemeinschaft können aber verordnen, was jemand innerlich für wahr hält.</p>
 <p class="denkfrage"><b>Beim Lesen der Ringparabel</b> Der Richter kann keinen der Ringe als echt ausweisen. Warum gibt er den Söhnen trotzdem einen Rat für ihr Handeln? Vergleichen Sie das mit Mendelssohns Unterscheidung zwischen Handeln und Glauben.</p>
 <button id="zurVergleichsfrage">Vergleichsfrage beantworten</button>
-<a href="index.html#3.7">Zur Ringparabel · III, 7 →</a>
+<button id="zumRing">Ringparabel lesen und zitieren</button>
 <p class="quellen">Zum Weiterlesen · <a href="https://www.jmberlin.de/feature-moses-mendelssohn" target="_blank" rel="noopener">Jüdisches Museum Berlin</a> · <a href="https://plato.stanford.edu/entries/mendelssohn/" target="_blank" rel="noopener">Stanford Encyclopedia of Philosophy</a></p>
+</dialog>
+<dialog class="portraet" id="ringleser" aria-labelledby="ringtitel">
+<form method="dialog"><button aria-label="Schliessen">×</button></form>
+<small>Lessing · Nathan der Weise · III, 7</small>
+<h2 id="ringtitel">Die Ringparabel</h2>
+<a href="index.html?verse=2033-2047#3.7">Zum Auftritt mit Film →</a>
+<div id="ringverse"></div>
 </dialog>
 <dialog class="portraet" id="goeze" aria-labelledby="goezeTitel">
 <form method="dialog"><button aria-label="Schliessen">×</button></form>
@@ -183,9 +206,13 @@ article label{display:block;font:23px/1.35 Georgia;margin:8px 0 14px}
 <script src="hoerfragen.js?v=2"></script>
 <script src="feedback.js?v=hoertausch2"></script>
 <script src="hoertext.js?v=1"></script>
-<script src="hoerbelege.js?v=6"></script>
+<script src="werk.js?v=akt2"></script>
+<script src="verse.js?v=verszahl1"></script>
+<script src="lesetext.js"></script>
+<script src="vergleichszitat.js"></script>
+<script src="hoerbelege.js?v=7"></script>
 <script src="hoervergleich.js?v=5"></script>
-<script src="hoeren.js?v=7"></script>
+<script src="hoeren.js?v=8"></script>
 <script src="mitlesen.js?v=7"></script>
 <script>
 $('zurVergleichsfrage').onclick=()=>{

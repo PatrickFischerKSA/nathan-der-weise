@@ -65,19 +65,22 @@ function findeZitat(z){
   q.info=was+' Zum Wortlaut gehört (Hörbeitrag, '+z.fund.label+').'
  }
 }
-function leseHoerbelege(text){
+function leseHoerbelege(text,id){
  const zitate=[],stellen=[]
  for(const m of text.matchAll(/«([^»]+)»|„([^“”]+)[“”]|"([^"]+)"|“([^”]+)”|»([^«]+)«/gu)){
   zitate.push({start:m.index,end:m.index+m[0].length,wort:m.slice(1).find(Boolean).trim()})
  }
- for(const m of text.matchAll(/\(\s*(?:Hörbeitrag\b|\d{1,2}:\d)[^()\n]{0,65}\)/giu)){
+ for(const m of text.matchAll(/\(\s*(?:Porträt Moses Mendelssohn|Lessing, Nathan der Weise|Hörbeitrag\b|\d{1,2}:\d)[^()\n]{0,65}\)/giu)){
   if(zitate.some(z=>m.index>=z.start&&m.index<z.end))continue
   const q={start:m.index,end:m.index+m[0].length,wert:m[0],art:'offen',info:'Setzen Sie die Zeit direkt hinter den zitierten Wortlaut in «…».'}
   const z=zitate.findLast(t=>t.end<=m.index)
   if(z&&!z.q&&/^[\s.,;:]*$/.test(text.slice(z.end,m.index)))z.q=q
   stellen.push(q)
  }
- for(const z of zitate)findeZitat(z)
+ for(const z of zitate){
+  if(id==='H.4'&&z.q&&/^\((Porträt Moses Mendelssohn|Lessing, Nathan der Weise)/.test(z.q.wert))pruefeLesestelle(z)
+  else findeZitat(z)
+ }
  return {zitate,stellen,ohneFilm:true}
 }
 function hoerBezug(f,z,teil,u,v,w){
@@ -124,7 +127,7 @@ function zeigeHoerbelege(body,f,befund,teile,feld,area,wahl,neu){
   const k=element(box,'section','')
   if(z.wort){
    element(k,'p','«'+(z.wort.length>100?z.wort.slice(0,97)+'…':z.wort)+'»')
-   if(teile.length>1){
+   if(!z.leseart&&teile.length>1){
     const label=element(k,'label','Zugeordnete Aussage')
     const liste=element(label,'select','')
     teile.forEach((t,i)=>liste.add(new Option(t.satz,i)))
@@ -133,10 +136,14 @@ function zeigeHoerbelege(body,f,befund,teile,feld,area,wahl,neu){
    }
   }
   for(const obj of [z,z.q].filter(Boolean)){
-   const titel=(obj.wort?'Zitat':'Zeitangabe')+' · '+kategorie[obj.art]
+   const titel=(obj.wort?'Zitat':z.leseart?'Quellenangabe':'Zeitangabe')+' · '+kategorie[obj.art]
    const hinweis=obj.info+(obj.fehlt||'')
    const rueck=()=>area.value===wert?feld.select(obj):area.focus()
    function links(p){
+    if(z.leseart){
+     element(p,'button','Im Text nachlesen','wieder').onclick=()=>vergleichLesen(z.leseart,z.zeile)
+     return
+    }
     if(obj.fund){
      const t=obj.fund
      element(p,'button','▶ Original · '+t.label,'wieder').onclick=()=>abspielen(t.start,t.end,'Zitat · '+t.label,rueck)
@@ -147,7 +154,7 @@ function zeigeHoerbelege(body,f,befund,teile,feld,area,wahl,neu){
     const p=document.createElement('p')
     element(p,'b',titel)
     p.append(hinweis)
-    if(z.wort){
+    if(z.wort&&!z.leseart){
      const start=element(p,'button','Zitat im Transkript ersetzen','tauschStart')
      function wechsel(nurVerlauf){
       if(area.value!==wert)return

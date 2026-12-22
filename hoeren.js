@@ -42,12 +42,9 @@ $('zurueck').onclick=()=>{ton.pause();zurueck?.()}
 function hoerstelle(el,f,i,rueckweg){
  const [von,bis,name]=f.teile[i]
  if(f.id==='H.4'&&i===1){
+  if(el.classList.contains('zeiten'))return
   element(el,'button','Mendelssohn · Handeln und Glauben','wieder').onclick=()=>{
-   schliesseTipp()
-   ton.pause()
-   const dialog=$('mendelssohn')
-   dialog.showModal()
-   $('glaubensfreiheit').scrollIntoView({block:'center'})
+   vergleichLesen('mendelssohn')
   }
   return
  }
@@ -89,7 +86,7 @@ function feedback(area,f,box){
  async function pruefen(vergleich=null){
   if(lauf===revision)return
   const n=lauf=revision,text=area.value
-  const befund=leseHoerbelege(text),teile=aussagen(text,befund)
+  const befund=leseHoerbelege(text,f.id),teile=aussagen(text,befund)
   for(const z of befund.zitate)z.i=wahl.get(z.start)??Math.max(0,teile.findLastIndex(t=>t.start<z.start))
   if(!vergleich){
    for(const i of new Set(befund.zitate.filter(z=>z.fund).map(z=>z.i))){
@@ -151,7 +148,7 @@ function feedback(area,f,box){
     b.onclick=()=>feld.select(teile[j])
     element(body,'p',u.hinweis)
    })
-   element(body,'p','Klicken Sie auf eine markierte Aussage, ein Zitat oder eine Zeitangabe oder drücken Sie Alt + Enter, um die passende Stelle nochmals zu hören.','hint')
+   element(body,'p','Klicken Sie auf eine markierte Aussage, ein Zitat oder eine Quellenangabe oder drücken Sie Alt + Enter, um Hinweise zur Stelle zu erhalten.','hint')
    zeichne(urteile)
   }catch{
    if(n!==revision)return
@@ -189,12 +186,6 @@ for(const f of hoerfragen){
  element(box,'small',(f.id==='H.4'?'Vergleichsfrage':'Hörfrage '+f.id.slice(2))+' · '+f.title)
  const label=element(box,'label',f.q)
  const leiste=element(box,'div','','zeiten')
- if(f.id==='H.4'){
-  const link=element(leiste,'a','Ringparabel · III, 7 · V. 2033–2047 ↗')
-  link.href='index.html?verse=2033-2047#3.7'
-  link.target='_blank'
-  link.rel='noopener'
- }
  const area=element(box,'textarea','')
  area.id=label.htmlFor='antwort-'+f.id
  area.value=hoerAntwort(f.id)
@@ -206,6 +197,7 @@ for(const f of hoerfragen){
  }
  f.teile.forEach((t,i)=>hoerstelle(leiste,f,i,()=>area.focus()))
  feedback(area,f,box)
+ if(f.id==='H.4')vergleichsQuellen(leiste,area)
 }
 stand()
 if(hoerfragen.some(f=>f.id===location.hash.slice(1)))$(location.hash.slice(1)).scrollIntoView()

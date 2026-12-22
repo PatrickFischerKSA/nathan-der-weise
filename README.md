@@ -151,7 +151,7 @@ Im Hinweis zu einem markierten Zitat oder seiner Quelle startet „Zitat aus der
 
 ### Einführung · Lessing hören
 
-Die Startseite verlinkt auf `einfuehrung.html`. Die MP3 „Man verbot ihm das Streiten – seine Antwort Nathan der Weise“ bleibt bei Dropbox. Der öffentliche Freigabelink ist im Player hinterlegt. Drei Fragen führen vom Fragmentenstreit über die Zensur zur Ringparabel. Pro Hörfrage sind zwei Hörstellen mit Start und Ende in `hoerfragen.js` verzeichnet. Der Player bietet auch den ganzen Beitrag an. Die Vergleichsfrage H.4 verknüpft das Mendelssohn-Porträt mit III, 7 (V. 2033–2047). Das Feedback prüft den Rat, die Unterscheidung zwischen Handeln und Glauben und den Vergleich.
+Die Startseite verlinkt auf `einfuehrung.html`. Die MP3 „Man verbot ihm das Streiten – seine Antwort Nathan der Weise“ bleibt bei Dropbox. Der öffentliche Freigabelink ist im Player hinterlegt. Drei Fragen führen vom Fragmentenstreit über die Zensur zur Ringparabel. Pro Hörfrage sind zwei Hörstellen mit Start und Ende in `hoerfragen.js` verzeichnet. Der Player bietet auch den ganzen Beitrag an. Die Vergleichsfrage H.4 verknüpft das Mendelssohn-Porträt mit III, 7 (V. 2033–2047). Markierte Stellen aus dem Porträt und der Ringparabel lassen sich mit Absatz- bzw. Versangabe in H.4 einfügen. Auch in der Lektüre von III, 7 lässt sich H.4 als Ziel auswählen. Das Feedback prüft den Rat, die Unterscheidung zwischen Handeln und Glauben und den Vergleich.
 
 Die Antworten werden im Browser gespeichert und im Heft der Lessing-Lektüre angezeigt. Der automatische Vergleich nutzt die lokalen Vektoren in `sprache/hoeren.bin` und `sprache/hoeren.json`. Die Musterantworten mit Hörzeiten sind über `lehrpersonen.html#hoeren` erreichbar.
 
