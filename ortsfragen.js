@@ -98,7 +98,18 @@ function bildfrage(panel,id,player,start,dialog,orte,filmstelle){
  const speicher=add(block,'div',area.value?'Lokal gespeichert':'Ihre Antwort bleibt in diesem Browser.','hint')
  const vorschau=add(block,'div','','ortswechselvorschau')
  const zurueck=add(block,'button','','ortsruecknahme')
- function wechseltaste(button=zurueck,feld=vorschau){
+ let vorschauEvents,angezeigterWechsel
+ dialog.addEventListener('close',()=>vorschauEvents?.abort(),{once:true})
+ function wechseltaste(button=zurueck,feld=vorschau,verknuepfen=null){
+  if(feld===vorschau){
+   if(angezeigterWechsel===wechsel)return
+   angezeigterWechsel=wechsel
+   vorschauEvents?.abort()
+   if(wechsel){
+    vorschauEvents=new AbortController()
+    verknuepfen=ortskontext(add,player,filmstelle,null,vorschauEvents.signal)
+   }
+  }
   button.hidden=feld.hidden=!wechsel
   if(!wechsel){
    feld.replaceChildren()
@@ -114,19 +125,23 @@ function bildfrage(panel,id,player,start,dialog,orte,filmstelle){
   // eventuell fehlerhaften Quelle, die beim Rückgängigmachen zurückkehrt.
   feld.replaceChildren()
   add(feld,'b',ruecknahme?'Vorschau · Übernommenes Zitat':'Vorschau · Ursprüngliches Zitat')
-  add(feld,'blockquote',original)
   const [beleg]=bildbelege(original)
-  if(!beleg?.quelle){
-   add(feld,'small','Für dieses Zitat fehlt die Quellenangabe.')
+  const daten=beleg&&ortsquelle(beleg,quellen)
+  const ziel=daten?.quelle||daten?.genannt
+  if(ziel){
+   verknuepfen(feld,ortsfragen[ziel.id].title+' · '+ziel.name,original,beleg,daten,null,true)
   }else{
-   const {quelle,genannt}=ortsquelle(beleg,quellen)
-   if(!quelle||quelle!==genannt)add(feld,'small','Bitte prüfen Sie Wortlaut und Quellenangabe. Sie werden unverändert eingesetzt.')
+   add(feld,'blockquote',original)
   }
+  if(!ziel)add(feld,'small','Keine eindeutige Fundstelle. Prüfen Sie Wortlaut und Quelle in der Ortsinfo.')
+  else if(!beleg.quelle)add(feld,'small','Für dieses Zitat fehlt die Quellenangabe. Der Link führt zur gefundenen Textstelle.')
+  else if(!daten.quelle)add(feld,'small','Der Wortlaut ist nicht nachweisbar. Die Links zeigen den angegebenen Abschnitt und die zugehörige Filmstelle.')
+  else if(daten.quelle!==daten.genannt)add(feld,'small','Die Quellenangabe weicht ab. Die Links führen zur tatsächlichen Fundstelle. Der Wechsel übernimmt die angezeigte Quelle unverändert.')
  }
- function popupwechsel(parent,aktion){
+ function popupwechsel(parent,aktion,verknuepfen){
   const feld=add(parent,'div','','ortswechselvorschau')
   const button=add(parent,'button','','ortszurueck')
-  wechseltaste(button,feld)
+  wechseltaste(button,feld,verknuepfen)
   button.onclick=aktion
  }
  const rueckmeldung=add(block,'div','','hint')
@@ -291,14 +306,14 @@ function bildfrage(panel,id,player,start,dialog,orte,filmstelle){
       const gewechselt=stelle===z&&tausch?.z.start===z.start
       if(gewechselt&&!tausch.ruecknahme){
        // Auch Schreibweise, Anführungszeichen und Quellenfehler exakt zurücksetzen.
-       ortsvergleich(hinweisbox,add,id,tausch,z,jetzt,teile,urteile,verknuepfen,parent=>popupwechsel(parent,umschalten))
+       ortsvergleich(hinweisbox,add,id,tausch,z,jetzt,teile,urteile,verknuepfen,parent=>popupwechsel(parent,umschalten,verknuepfen))
       }else{
        if(gewechselt){
         const meldung=add(p,'b',z.quelle?'Ursprüngliches Zitat mit Quelle wiederhergestellt.':'Ursprüngliches Zitat wiederhergestellt.')
         meldung.setAttribute('role','status')
        }
        if(wechsel?.start===start&&wechsel.neu===original){
-        popupwechsel(hinweisbox,umschalten)
+        popupwechsel(hinweisbox,umschalten,verknuepfen)
        }
        p.append(hinweis)
        if(!z.quelle)p.append(' '+angabe[1])
@@ -637,10 +652,9 @@ function ortsvergleich(parent,add,id,alt,z,jetzt,teile,urteile,verknuepfen,wechs
 }
 
 // Das Vergleichspaar und alle Einträge im Verlauf teilen sich einen Player.
-function ortskontext(add,player,filmstelle,ersetzen){
+function ortskontext(add,player,filmstelle,ersetzen,signal=aktiverTipp.events.signal){
  const kino=document.createElement('div')
  kino.className='ortskino'
- const signal=aktiverTipp.events.signal
  signal.addEventListener('abort',stoppen,{once:true})
  player.addEventListener('play',stoppen,{signal})
  function stoppen(){
@@ -650,7 +664,7 @@ function ortskontext(add,player,filmstelle,ersetzen){
  }
  function abspielen(ziel,name,clip){
   stoppen()
-  player.pause()
+  player.closest('dialog').querySelectorAll('video').forEach(v=>v.pause())
   ziel.append(kino)
   const {titel,url,start,ende}=clip
   const zeile=add(kino,'div',name+' · '+titel)
@@ -679,7 +693,7 @@ function ortskontext(add,player,filmstelle,ersetzen){
   })
   kino.scrollIntoView({block:'nearest'})
  }
- return function(karte,name,text,beleg,daten,auswahl=null){
+ return function(karte,name,text,beleg,daten,auswahl=null,nurLesen=false){
   const quelle=daten.quelle||daten.genannt
   if(!quelle){
    add(karte,'p',text)
@@ -705,44 +719,47 @@ function ortskontext(add,player,filmstelle,ersetzen){
   absatz.className='ortsoriginal'
   // Beim Ziehen darf der Fokus nicht auf den äusseren Filmdialog wechseln.
   absatz.tabIndex=0
-  const vorschau=add(kontext,'div','','ortsauswahl')
-  const zitat=add(vorschau,'p')
-  zitat.setAttribute('aria-live','polite')
-  const ok=add(vorschau,'button','Auswahl mit Quelle übernehmen')
-  let markiert=''
-  function leeren(){
-   markiert=''
-   vorschau.hidden=true
-  }
-  function lesen(){
-   const sel=getSelection()
-   if((auswahl&&!auswahl.open)||kontext.hidden)return leeren()
-   if(!sel.rangeCount||sel.isCollapsed){
-    if(document.activeElement!==ok)leeren()
-    return
+  let leeren=()=>{},lesen=null
+  if(!nurLesen){
+   const vorschau=add(kontext,'div','','ortsauswahl')
+   const zitat=add(vorschau,'p')
+   zitat.setAttribute('aria-live','polite')
+   const ok=add(vorschau,'button','Auswahl mit Quelle übernehmen')
+   let markiert=''
+   leeren=()=>{
+    markiert=''
+    vorschau.hidden=true
    }
-   const r=sel.getRangeAt(0)
-   if(!absatz.contains(r.startContainer)||!absatz.contains(r.endContainer))return leeren()
-   const teil=r.toString().trim()
-   if(!/[\p{L}\d]/u.test(teil)||!quelle.text.includes(teil))return leeren()
-   markiert=teil
-   zitat.textContent=ortszitat(teil,quelle.angabe)
-   vorschau.hidden=false
-  }
+   lesen=()=>{
+    const sel=getSelection()
+    if((auswahl&&!auswahl.open)||kontext.hidden)return leeren()
+    if(!sel.rangeCount||sel.isCollapsed){
+     if(document.activeElement!==ok)leeren()
+     return
+    }
+    const r=sel.getRangeAt(0)
+    if(!absatz.contains(r.startContainer)||!absatz.contains(r.endContainer))return leeren()
+    const teil=r.toString().trim()
+    if(!/[\p{L}\d]/u.test(teil)||!quelle.text.includes(teil))return leeren()
+    markiert=teil
+    zitat.textContent=ortszitat(teil,quelle.angabe)
+    vorschau.hidden=false
+   }
 
-  ok.onmousedown=e=>e.preventDefault()
-  ok.onclick=()=>{
-   if(!markiert||(auswahl&&!auswahl.open)||kontext.hidden)return
-   const teil=markiert
-   getSelection().removeAllRanges()
-   ersetzen(teil,quelle.angabe)
+   ok.onmousedown=e=>e.preventDefault()
+   ok.onclick=()=>{
+    if(!markiert||(auswahl&&!auswahl.open)||kontext.hidden)return
+    const teil=markiert
+    getSelection().removeAllRanges()
+    ersetzen(teil,quelle.angabe)
+   }
+   auswahl?.addEventListener('toggle',leeren)
   }
-  auswahl?.addEventListener('toggle',leeren)
   function zeigen(offen){
    leeren()
-   if(offen&&kontext.hidden)document.addEventListener('selectionchange',lesen,{signal})
+   if(lesen&&offen&&kontext.hidden)document.addEventListener('selectionchange',lesen,{signal})
    if(!offen){
-    document.removeEventListener('selectionchange',lesen)
+    if(lesen)document.removeEventListener('selectionchange',lesen)
     if(karte.contains(kino))stoppen()
    }
    kontext.hidden=!offen

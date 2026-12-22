@@ -384,25 +384,25 @@ dialog.fortschritt{width:min(92vw,490px);max-height:85dvh;overflow:auto;overscro
 }
 
 /* Die beiden Fundstellen bleiben unabhängig voneinander aufklappbar. */
-.stadtfilm #direkttipp:has(.ortsbelege[open],.ortspaar,.ortsverlauf .ortswort[aria-expanded=true]){
+.stadtfilm #direkttipp:has(.ortsbelege[open],.ortspaar,.ortsverlauf .ortswort[aria-expanded=true],.ortswechselvorschau .ortswort[aria-expanded=true]){
  width:min(820px,94vw)!important;max-height:90dvh!important;
  top:5dvh!important;left:50%!important;transform:translateX(-50%);
 }
 .ortsbelege summary{cursor:pointer;font-weight:650;padding:8px 0;color:#175638}
 .ortsspalten{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 .ortsspalten article{padding:10px;border-radius:8px;background:#edf3ee;min-width:0}
-:is(.ortsspalten,.ortsbeleg) button{display:block;width:100%;padding:8px;text-align:left;font-size:14px}
-:is(.ortsspalten,.ortsbeleg) .ortswort{font:16px/1.4 Georgia,serif}
+:is(.ortsspalten,.ortsbeleg,.ortswechselvorschau) button{display:block;width:100%;padding:8px;text-align:left;font-size:14px}
+:is(.ortsspalten,.ortsbeleg,.ortswechselvorschau) .ortswort{font:16px/1.4 Georgia,serif}
 .ortswort:after{content:'Absatz lesen ↓';display:block;font:600 14px system-ui;color:#175638;margin-top:6px}
 .ortswort[aria-expanded=true]:after{content:'Absatz ausblenden ↑'}
 .ortsabsatz{margin:10px 0}
 .ortsabsatz mark{background:#ffdf95;color:#292219}
-:is(.ortsspalten,.ortsbeleg) .ortsclip{margin-top:8px;background:var(--ink);color:white}
+:is(.ortsspalten,.ortsbeleg,.ortswechselvorschau) .ortsclip{margin-top:8px;background:var(--ink);color:white}
 .ortskino:not(:empty){padding-top:10px;font-weight:600}
 .stadtfilm .ortskino video{max-height:36dvh;margin:6px 0;display:block}
 @media(max-width:620px){.ortsspalten{grid-template-columns:minmax(0,1fr)}}
-:is(.ortsspalten,.ortsbeleg) .ortsclip+.ortsclip{background:white;color:var(--ink)}
-.stadtfilm #direkttipp:has(.ortsbelege[open],.ortspaar,.ortsverlauf .ortswort[aria-expanded=true])>div:first-child{position:sticky;top:0;z-index:1}
+:is(.ortsspalten,.ortsbeleg,.ortswechselvorschau) .ortsclip+.ortsclip{background:white;color:var(--ink)}
+.stadtfilm #direkttipp:has(.ortsbelege[open],.ortspaar,.ortsverlauf .ortswort[aria-expanded=true],.ortswechselvorschau .ortswort[aria-expanded=true])>div:first-child{position:sticky;top:0;z-index:1}
 .ortsoriginal,.ortsoriginal mark{-webkit-user-select:text;user-select:text;cursor:text}
 .ortsoriginal::selection,.ortsoriginal mark::selection{background:#9ad9c8;color:#132e27}
 .ortsauswahl{background:white;border-left:3px solid #216856;padding:8px;margin-top:8px}
@@ -458,4 +458,8 @@ dialog.fortschritt{width:min(92vw,490px);max-height:85dvh;overflow:auto;overscro
 .ortswechselvorschau{background:#fff7e8;color:#213f39;border-left:3px solid #b66732;margin:10px 0 4px;padding:9px 12px;overflow-wrap:anywhere}
 .ortswechselvorschau b{display:block;color:#87421c;font:650 14px/1.35 system-ui}
 .ortswechselvorschau blockquote{margin:5px 0 0;white-space:pre-wrap;font:16px/1.45 Georgia,serif}
-.ortswechselvorschau small{display:block;margin-top:6px;font:14px/1.4 system-ui;color:#873e21}
+.ortswechselvorschau small{display:block;text-transform:none;letter-spacing:normal;margin-top:6px;font:14px/1.4 system-ui;color:#873e21}
+
+.ortswechselvorschau .ortswort{white-space:pre-wrap;overflow-wrap:anywhere}
+.ortswechselvorschau .ortsabsatz{padding:10px;border-radius:6px;background:#fffefa}
+.ortswechselvorschau .ortsoriginal{margin-top:5px}
