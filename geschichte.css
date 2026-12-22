@@ -134,3 +134,11 @@ body>.religionswahl{position:fixed;bottom:10px;left:50%;transform:translateX(-50
  .kontextleser{height:19dvh;font-size:16px}
  .kontextquelle{margin:0 0 4px;font-size:13px}
 }
+.weiterezitate{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:10px 0 16px}
+.weiterezitate button{margin:0}
+.kontextansicht .einzeltitel{display:block;margin-bottom:6px}
+.kontextleser.einzeltext{height:43dvh}
+.kontextleser{user-select:text;-webkit-user-select:text}
+.kontextleser ::selection{background:#96d7c4;color:#122e26}
+.religionsvergleich .belegvorschau{overflow:auto;max-height:12dvh}
+.religionsvergleich .religionswahl button:disabled{opacity:.55;cursor:default}

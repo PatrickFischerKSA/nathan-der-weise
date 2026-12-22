@@ -165,11 +165,20 @@ function zeigeReligionsbelege(body,area,id,befund,teile,urteile,wahl,wechsel,ver
  }
 }
 
+function religionsLeserZeilen(leser,quelle){
+ return quelle.blocks.map(({nr,el:original})=>{
+  const el=element(leser,'div',lesewortlaut(original.textContent),quelle.ring?'ersatzvers':original.tagName==='H4'?'ersatztitel':'')
+  if(quelle.ring)el.dataset.vers=nr
+  return {el,nr}
+ })
+}
+
 // Die Auswahl bleibt bis zur Bestätigung unabhängig vom Antwortfeld.
 function religionsErsatz(area,z,quelle,satz,u,id,wahl,urteile){
  const thema=u?.thema
  schliesseTipp()
- const vorher=area.value,end=z.q?.end??z.end
+ let vorher=area.value,end=z.q?.end??z.end
+ const start=z.start
  const dialog=element(document.body,'dialog','','religionsersatz')
  dialog.setAttribute('aria-labelledby','ersatztitel')
  const kopf=element(dialog,'div','')
@@ -178,44 +187,69 @@ function religionsErsatz(area,z,quelle,satz,u,id,wahl,urteile){
  element(kopf,'small','Markieren Sie die neue Textstelle. Die Quellenangabe wird mit ersetzt.')
  const leser=element(dialog,'div','','ersatztext')
  leser.tabIndex=0
- const zeilen=quelle.blocks.map(({nr,el:original})=>{
-  const el=element(leser,'div',original.textContent,quelle.ring?'ersatzvers':original.tagName==='H4'?'ersatztitel':'')
-  if(quelle.ring)el.dataset.vers=nr
-  return {el,nr}
- })
+ const zeilen=religionsLeserZeilen(leser,quelle)
  const unten=element(dialog,'div','','religionswahl')
  const vorschau=element(unten,'div','Bisher · «'+(z.wort.length>65?z.wort.slice(0,62)+'…':z.wort)+'»','belegvorschau')
  vorschau.setAttribute('aria-live','polite')
  const tasten=element(unten,'div','','belegziele')
  const ok=element(tasten,'button','Zitat ersetzen','ziel')
  ok.disabled=true
- element(tasten,'button','Abbrechen').onclick=()=>dialog.close()
+ const schliessen=element(tasten,'button','Abbrechen')
+ schliessen.onclick=()=>dialog.close()
+ // Nur der aktive Lesebereich darf eine neue Auswahl liefern.
+ const lesebereiche=new WeakMap()
+ function registrieren(text,zeilen,ring){
+  lesebereiche.set(text,{zeilen,id:ring?'ringleser':'infobox'})
+  verwerfen()
+ }
  let auswahl
+ function verwerfen(){
+  auswahl=null
+  ok.disabled=true
+ }
  function markieren(){
   const sel=getSelection()
   if(!sel.rangeCount||sel.isCollapsed)return
   const r=sel.getRangeAt(0)
-  auswahl=leser.contains(r.commonAncestorContainer)&&leseAuswahl(r,zeilen,quelle.ring?'ringleser':'infobox')
+  const knoten=r.commonAncestorContainer
+  const el=knoten.nodeType===1?knoten:knoten.parentElement
+  const bereich=lesebereiche.get(el?.closest('.ersatztext,.kontextleser'))
+  if(!dialog.contains(knoten)||unten.contains(knoten))return
+  auswahl=bereich&&leseAuswahl(r,bereich.zeilen,bereich.id)
   ok.disabled=!auswahl
-  vorschau.textContent=auswahl?auswahl.vorschau:'Markieren Sie eine Passage innerhalb des Lesetextes.'
+  vorschau.textContent=auswahl?auswahl.vorschau:'Markieren Sie eine Passage innerhalb eines Lesetextes.'
  }
+ registrieren(leser,zeilen,quelle.ring)
  document.addEventListener('selectionchange',markieren)
  ok.onmousedown=e=>e.preventDefault()
  ok.onclick=()=>{
   if(!auswahl)return
   if(area.value!==vorher){
-   ok.disabled=true
+   verwerfen()
    vorschau.textContent='Die Antwort wurde inzwischen geändert. Öffnen Sie den Hinweis erneut.'
    return
   }
-  const zuordnung=[...wahl],delta=auswahl.zitat.length-(end-z.start)
-  area.setRangeText(auswahl.zitat,z.start,end,'select')
+  const neuText=auswahl.zitat,altText=vorher.slice(start,end)
+  const neu=religionsBelege(neuText).zitate[0]
+  const zuordnung=[...wahl],delta=neuText.length-(end-start)
+  area.setRangeText(neuText,start,end,'select')
   area.dispatchEvent(new Event('input',{bubbles:true}))
-  // Bei der erneuten Prüfung gelten die manuell zugewiesenen Aussagen weiter.
-  for(const [start,i] of zuordnung)wahl.set(start>=end?start+delta:start,i)
-  document.removeEventListener('selectionchange',markieren)
-  const neu=religionsBelege(auswahl.zitat).zitate[0]
-  religionsVergleich(dialog,id,satz,u,urteile,z,neu,vorher.slice(z.start,end),auswahl.zitat)
+  for(const [pos,i] of zuordnung)wahl.set(pos>=end?pos+delta:pos,i)
+  // Auch nach mehreren Wechseln bleibt die Position im Antwortfeld massgeblich.
+  vorher=area.value
+  end=start+neuText.length
+  const alt=z
+  z=neu
+  verwerfen()
+  getSelection().removeAllRanges()
+  religionsVergleich(dialog,id,satz,u,urteile,alt,neu,altText,neuText,auswahlleiste)
+ }
+ function auswahlleiste(){
+  verwerfen()
+  vorschau.textContent='Markieren Sie eine Passage. Sie ersetzt das aktuelle Zitat samt Quelle.'
+  ok.textContent='Auswahl übernehmen'
+  schliessen.textContent='Zurück zur Antwort'
+  return {unten,registrieren}
  }
  dialog.onclose=()=>{
   document.removeEventListener('selectionchange',markieren)
@@ -270,7 +304,7 @@ function religionsBegruendung(id,satz,z,art,hinweis){
  return details.join(' ')
 }
 
-function religionsVergleich(dialog,id,satz,u,urteile,alt,neu,vorher,nachher){
+function religionsVergleich(dialog,id,satz,u,urteile,alt,neu,vorher,nachher,auswahlleiste){
  const bewerten=z=>religionsBelegUrteil(id,z,satz,u)
  const [a,grundAlt]=bewerten(alt),[b,grundNeu]=bewerten(neu)
  const rang={falsch:0,teil:1,richtig:2}
@@ -299,6 +333,14 @@ function religionsVergleich(dialog,id,satz,u,urteile,alt,neu,vorher,nachher){
   element(inhalt,'b','Ihre Aussage')
   element(inhalt,'p',satz)
  }
+ if(auswahlleiste){
+  const quellen=element(inhalt,'div','','weiterezitate')
+  element(quellen,'b','Weiteres Zitat wählen')
+  for(const quelle of religionsQuellen){
+   const taste=element(quellen,'button',quelle.ring?'Ringparabel':'Infobox','kontextlink')
+   taste.onclick=()=>religionsKontext(inhalt,alt,neu,null,taste,auswahlleiste,quelle)
+  }
+ }
  const paare=element(inhalt,'div','','belegpaar')
  const status={richtig:'Passend',teil:'Teilweise passend',falsch:'Vermutlich unpassend',offen:'Unklar'}
  for(const [label,z,text,art,grund] of [['Bisher',alt,vorher,a,grundAlt],['Neu',neu,nachher,b,grundNeu]]){
@@ -309,7 +351,7 @@ function religionsVergleich(dialog,id,satz,u,urteile,alt,neu,vorher,nachher){
    const name=z.mehrdeutig?'Mögliche Fundstellen':z.fund.ring?'Ringparabel':'Infobox'
    const link=element(card,'button',name+' im Kontext lesen','kontextlink')
    link.setAttribute('aria-label',label+' · '+link.textContent)
-   link.onclick=()=>religionsKontext(inhalt,alt,neu,z,link)
+   link.onclick=()=>religionsKontext(inhalt,alt,neu,z,link,auswahlleiste)
   }else element(card,'small','Kein wörtlicher Treffer in den beiden Texten.')
   element(card,'p',religionsBegruendung(id,satz,z,art,grund))
  }
@@ -323,16 +365,32 @@ function religionsVergleich(dialog,id,satz,u,urteile,alt,neu,vorher,nachher){
 
 // Beide Originaltexte bleiben unabhängig scrollbar. Die Positionen beziehen
 // sich auf denselben normalisierten Wortlaut wie bei der Quellenprüfung.
-function religionsKontext(inhalt,alt,neu,aktiv,link){
+function religionsKontext(inhalt,alt,neu,aktiv,link,auswahlleiste,einzel){
  const scroll=inhalt.scrollTop
  const ansicht=document.createElement('div')
  ansicht.className='vergleichstext kontextansicht'
+ const fuss=inhalt.nextElementSibling
+ const auswahl=auswahlleiste?.()
+ if(auswahl)fuss.replaceWith(auswahl.unten)
  inhalt.replaceWith(ansicht)
  const zurueck=element(ansicht,'button','← Zurück zur Auswertung','kontextlink')
  zurueck.onclick=()=>{
+  if(auswahl)auswahl.unten.replaceWith(fuss)
   ansicht.replaceWith(inhalt)
   inhalt.scrollTop=scroll
   link.focus({preventScroll:true})
+ }
+ if(einzel){
+  element(ansicht,'b',einzel.ring?'Ringparabel · Akt III, 7. Auftritt':'Infobox · Drei Religionen im Vergleich','einzeltitel')
+  const text=element(ansicht,'div','','kontextleser einzeltext')
+  text.tabIndex=0
+  const zeilen=religionsLeserZeilen(text,einzel)
+  auswahl.registrieren(text,zeilen,einzel.ring)
+  text.focus({preventScroll:true})
+  const fund=[neu,alt].find(z=>z.fund?.ring===einzel.ring)?.fund
+  const ziel=zeilen.find(t=>t.nr===(fund?.a??2043))
+  if(ziel)ziel.el.scrollIntoView({block:'center'})
+  return
  }
  const paar=element(ansicht,'div','','belegpaar')
  const zentrieren=[]
@@ -380,6 +438,10 @@ function religionsKontext(inhalt,alt,neu,aktiv,link){
     }
    }
    text.replaceChildren(fragment)
+   if(auswahl){
+    auswahl.registrieren(text,quelle.blocks.map(({nr},i)=>({nr,el:text.children[i]})),f.ring)
+    auswahl.unten.firstElementChild.textContent='Markieren Sie eine Passage in einem der Texte. Sie ersetzt das aktuelle Zitat samt Quelle.'
+   }
    zentrum()
   }
   anzeigen(z.treffer[0])
