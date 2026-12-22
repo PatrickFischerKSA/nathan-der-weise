@@ -171,11 +171,13 @@ const feedbackVerse={"I.1": [[13, 13], [17, 18], [19, 20]],
 "V.19": [[3703, 3708], [3812, 3814], [3833, 3834]]}
 
 // Das Sprachmodell läuft einmal pro Tab. Nur lokale Vektoren werden verglichen.
-let sprachWorker,vergleichsdaten,auftrag=0,geladen=false
+let sprachWorker,auftrag=0,geladen=false
+const vergleichsdaten=new Map()
 const laufend=new Map()
 function stoppen(){
  sprachWorker?.terminate()
- sprachWorker=vergleichsdaten=null
+ sprachWorker=null
+ vergleichsdaten.clear()
  geladen=false
  for(const job of laufend.values())job.reject(Error('Sprachmodell nicht verfügbar'))
  laufend.clear()
@@ -194,11 +196,15 @@ function analysieren(texts,status,dateien=['ziele.json','sinn.bin']){
    laufend.get(data.id)?.resolve(data.vectors)
    laufend.delete(data.id)
   }
-  vergleichsdaten=Promise.all(dateien.map(async name=>{
+ }
+ // In derselben Ansicht können Aufgaben mit verschiedenen Referenzdaten vorkommen.
+ const quelle=dateien.join('|')
+ if(!vergleichsdaten.has(quelle)){
+  vergleichsdaten.set(quelle,Promise.all(dateien.map(async name=>{
    const res=await fetch('sprache/'+name)
    if(!res.ok)throw Error()
    return name.split('?')[0].endsWith('json')?res.json():new Int8Array(await res.arrayBuffer())
-  }))
+  })))
  }
  const id=++auftrag
  const analyse=new Promise((resolve,reject)=>{
@@ -206,7 +212,7 @@ function analysieren(texts,status,dateien=['ziele.json','sinn.bin']){
   laufend.set(id,{status,resolve:v=>{clearTimeout(timeout);resolve(v)},reject:e=>{clearTimeout(timeout);reject(e)}})
   sprachWorker.postMessage({id,texts})
  })
- return Promise.all([analyse,vergleichsdaten])
+ return Promise.all([analyse,vergleichsdaten.get(quelle)])
 }
 const pruefhilfen={"I.1": ["13", "Vergleichen Sie Nathans Satzbau vor und nach Dajas zweiter Nachricht. Worauf reagiert er heftiger?"],
 "I.2": ["23", "Trennen Sie den Zweck der Reise von Nathans Tätigkeiten zu Hause."],
@@ -434,7 +440,8 @@ function zeigeTipp(area,mark,zeile,tastatur=false){
   area.setSelectionRange(start,end)
  }
  box.append(kopf,text,bearbeiten)
- document.body.append(box)
+ const container=area.closest("dialog.stadtfilm")||document.body
+ container.append(box)
  function position(){
   if(!mark.isConnected)return schliesseTipp()
   const view=window.visualViewport

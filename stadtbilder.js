@@ -121,12 +121,20 @@
   const film=document.createElement('div')
   film.className='stadtfilmvideo'
   film.append(player,status,direkt)
-  inhalt.append(film,ortsinfo(orte[datei]))
+  const panel=ortsinfo(orte[datei])
+  const frage=bildfrage(panel,datei,player,start,dialog)
+  const sprung=document.createElement('button')
+  sprung.className='zurBildfrage'
+  sprung.textContent='Zur Verständnisfrage ↓'
+  sprung.onclick=()=>frage.scrollIntoView({block:'start'})
+  film.append(sprung)
+  inhalt.append(film,panel)
   dialog.append(kopf,inhalt)
   document.querySelectorAll('audio,video').forEach(m=>m.pause())
   document.body.append(dialog)
   dialog.showModal()
   dialog.onclose=()=>{
+   if(dialog.contains(aktiverTipp?.area))schliesseTipp()
    player.pause()
    player.removeAttribute('src')
    player.load()
@@ -144,4 +152,13 @@
    if(!player.error&&dialog.open)status.textContent='Zum Starten bitte im Film auf ▶ drücken.'
   })
  }
+ function oeffneBildfrage(){
+  const ziel=stadtbilder.findIndex(([id])=>location.hash==='#bild-'+id)
+  if(ziel<0||document.querySelector('.stadtfilm[open]'))return
+  wechseln(ziel-index)
+  link.click()
+  document.querySelector('.stadtfilm .bildfrage')?.scrollIntoView({block:'start'})
+ }
+ window.addEventListener('hashchange',oeffneBildfrage)
+ oeffneBildfrage()
 }

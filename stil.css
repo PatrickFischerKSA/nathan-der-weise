@@ -349,3 +349,22 @@ dialog.fortschritt{width:min(92vw,490px);max-height:85dvh;overflow:auto;overscro
  .stadtfilm .ortsinfo{font-size:15px;padding:12px}
 }
 @media(max-height:490px){.stadtfilmvideo{position:static}}
+.stadtfilm .zurBildfrage{display:block;margin-top:10px;background:var(--ink);color:white}
+.stadtfilm .bildfrage{margin-top:18px;border-top:2px solid #aec9c0;padding-top:14px}
+.stadtfilm .bildfrage label{font:17px/1.45 Georgia,serif}
+.stadtfilm .antwortfeld textarea{position:relative;background:transparent;margin:0}
+.stadtfilm .bildfrage .hint{font:13px/1.4 system-ui;color:#475e54}
+.stadtfilm .feedback p{margin:8px 0}
+.stadtfilm .feedback button,.stadtfilm #direkttipp p button{display:block;font-size:14px;margin:6px 0;padding:6px 9px}
+.stadtfilm .feedback[open]{background:white;padding:8px}
+@media(max-width:800px){
+ .stadtfilminhalt{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);gap:4px;overflow:hidden}
+ .stadtfilmvideo{position:static}
+ .stadtfilm .ortsinfo{align-self:stretch;overflow:auto}
+ .stadtfilm .zurBildfrage{display:inline-block;margin:4px 0;padding:5px 9px;font-size:14px}
+ .stadtfilmvideo video{max-height:28dvh}
+}
+@media(max-width:800px) and (max-height:540px){
+ .stadtfilm .stadtfilminhalt{display:block;overflow:auto}
+ .stadtfilm .ortsinfo{overflow:visible}
+}

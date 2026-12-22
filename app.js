@@ -152,6 +152,16 @@ $('book').onclick=()=>{
   antwort.textContent=geschichtsAntwort(id)||'—'
   geschichte.append(link,antwort)
  }
+ const ortstitel=document.createElement('h3')
+ ortstitel.textContent='Jerusalem · Bildfragen'
+ geschichte.append(ortstitel)
+ for(const [id,f] of Object.entries(ortsfragen)){
+  const link=document.createElement('a'),antwort=document.createElement('p')
+  link.href='geschichte.html#bild-'+id
+  link.textContent=f.title+' · '+f.q
+  antwort.textContent=geschichtsAntwort('bild-'+id)||'—'
+  geschichte.append(link,antwort)
+ }
  list.append(geschichte)
  for(const k of keys){
   if(!werk[k].q.length&&!state['N'+k]?.trim())continue
