@@ -397,7 +397,7 @@ function kontextEinblenden(container,z,name){
  const {zeilen,treffer,titel,ortText,hinweis,von,ring}=quelle
  const knopf=element(container,'button',titel+' · '+ortText,'fundlink')
  const feld=element(container,'div','','fundtext')
- feld.id='lesestelle-'+name
+ feld.id='lesestelle-'+name.replaceAll(' ','-')
  feld.hidden=true
  feld.tabIndex=0
  feld.setAttribute('role','region')
@@ -503,7 +503,7 @@ function lesevergleichOeffnen({area,start,vorher,alt,neu,rueck,erneut,sammlung,a
    getSelection().removeAllRanges()
    erneut(text,dialog)
   }
-  zeigeLesebelege(historie,verlauf,z,teil,u,einsetzen)
+  const archiv=zeigeLesebelege(historie,verlauf,z,teil,u,einsetzen)
   erste.className=vorher.art
   zweite.className=z?.art||'offen'
   const ansichten=[!ansehen&&kontextEinblenden(erste.parentElement,vorher,'Bisher'),kontextEinblenden(zweite.parentElement,z,'Neu')].filter(Boolean)
@@ -516,6 +516,7 @@ function lesevergleichOeffnen({area,start,vorher,alt,neu,rueck,erneut,sammlung,a
    extra.knopf.setAttribute('aria-label',extra.knopf.textContent)
    quellen.push(extra)
   }
+  quellen.push(...archiv.felder)
   let beleg
   function vorschau(neu){
    beleg=neu
@@ -540,30 +541,35 @@ function lesevergleichOeffnen({area,start,vorher,alt,neu,rueck,erneut,sammlung,a
    vorschau(null)
   }
   uebernehmen.onclick=()=>{if(beleg)einsetzen(beleg.zitat)}
-  function aktualisieren(){
-   const offen=ansichten.every(a=>!a.feld.hidden)
-   beide.textContent=offen?'Beide Textstellen ausblenden':'Beide Belege im Zusammenhang lesen'
-   beide.setAttribute('aria-expanded',String(offen))
+  function gruppe(taste,felder,lesen,schliessen){
+   if(felder.length<2)return ()=>{}
+   taste.hidden=false
+   taste.setAttribute('aria-controls',felder.map(a=>a.feld.id).join(' '))
+   function stand(){
+    const offen=felder.every(a=>!a.feld.hidden)
+    taste.textContent=offen?schliessen:lesen
+    taste.setAttribute('aria-expanded',String(offen))
+   }
+   taste.onclick=()=>{
+    vorschau(null)
+    const zeigen=felder.some(a=>a.feld.hidden)
+    for(const a of felder)a.zeige(zeigen)
+    stand()
+    taste.scrollIntoView({block:'start'})
+   }
+   stand()
+   return stand
   }
+  const paarStand=gruppe(beide,ansichten,'Beide Belege im Zusammenhang lesen','Beide Textstellen ausblenden')
+  const archivStand=gruppe(archiv.taste,archiv.felder,'Alle Fundstellen öffnen','Alle Fundstellen schliessen')
   for(const a of quellen)a.knopf.onclick=()=>{
    vorschau(null)
    a.zeige(a.feld.hidden)
-   aktualisieren()
+   paarStand()
+   archivStand()
    if(!a.feld.hidden){
     a.feld.focus({preventScroll:true})
     a.feld.scrollIntoView({block:'nearest'})
-   }
-  }
-  if(ansichten.length===2){
-   beide.hidden=false
-   beide.setAttribute('aria-controls',ansichten.map(a=>a.feld.id).join(' '))
-   aktualisieren()
-   beide.onclick=()=>{
-    vorschau(null)
-    const zeigen=ansichten.some(a=>a.feld.hidden)
-    for(const a of ansichten)a.zeige(zeigen)
-    aktualisieren()
-    beide.scrollIntoView({block:'start'})
    }
   }
  }}
@@ -601,7 +607,8 @@ function lesebelegeMerken(satz,belege,sammlung=new Map(),ziel){
  return liste
 }
 function zeigeLesebelege(box,liste,aktuell,teil,u,einsetzen){
- if(!liste.length)return
+ const felder=[]
+ if(!liste.length)return {felder}
  const nummer=z=>liste.indexOf(z)+1
  const geeignet=liste.filter(z=>z.art==='richtig'&&z.q.art==='richtig'&&z.motive?.has(z.belegziel)&&Number.isFinite(z.naehe))
  // Die semantische Nähe entscheidet erst nach der inhaltlichen Prüfung.
@@ -627,6 +634,9 @@ function zeigeLesebelege(box,liste,aktuell,teil,u,einsetzen){
   element(box,'b','Noch kein eindeutig passender Beleg')
   element(box,'p',teilweise?'Beleg '+nummer(teilweise)+' deckt einen Teil ab. '+teilweise.info:'Prüfen Sie die Hinweise zu den einzelnen Stellen. Für welche Wörter Ihrer Aussage fehlt noch ein Beleg?')
  }
+ element(box,'p','Öffnen Sie die Quellenangaben, um mehrere Stellen gleichzeitig zu lesen. Die zitierten Wörter sind gelb markiert.','hinweis')
+ const taste=element(box,'button','Alle Fundstellen öffnen','alleFundstellen')
+ taste.hidden=true
  const karten=element(box,'div','','auswahlListe')
  for(const z of [...beste,...liste.filter(k=>!beste.includes(k))]){
   const empfohlen=beste.includes(z)
@@ -634,7 +644,9 @@ function zeigeLesebelege(box,liste,aktuell,teil,u,einsetzen){
   const status=empfohlen?(beste.length===1?'Empfohlen':'Gut geeignet'):kategorie[z.art]
   element(k,'b','Beleg '+nummer(z)+' · '+status+(z===aktuell?' · Aktuell':''))
   element(k,'q',z.wort)
-  element(k,'div',z.q.wert,'hinweis')
+  if(z.q.art!=='richtig')element(k,'div',z.q.wert,'hinweis')
+  const fund=kontextEinblenden(k,z,'Beleg '+nummer(z))
+  if(fund)felder.push(fund)
   element(k,'p',z.art==='richtig'?leseArgument(z):z.info)
   if(z.q.art!=='richtig'){
    element(k,'p','Bitte markieren Sie die Stelle erneut, um die Quelle zu prüfen.','hinweis')
@@ -645,4 +657,5 @@ function zeigeLesebelege(box,liste,aktuell,teil,u,einsetzen){
   btn.onclick=()=>einsetzen(lesebelegText(z))
  }
  element(box,'p',liste.fluechtig?'Dieser Verlauf ist nur vorübergehend verfügbar.':'Automatische Einschätzung · Der Verlauf bleibt für diese Aussage in diesem Browser gespeichert.','hinweis')
+ return {felder,taste}
 }
