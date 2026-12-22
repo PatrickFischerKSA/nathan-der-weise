@@ -29,8 +29,11 @@ const geschichtsKriterien={
 }
 function geschichtsTeile(text,mitZitaten=false){
  // Zitat und Quelle belegen eine Aussage. Nur eigene Worte werden bewertet.
- const zitate=mitZitaten?[...text.matchAll(/«[^»]+»\s*\((?:Infobox „Drei Religionen im Vergleich“, |Lessing, Nathan der Weise, Akt III, 7\. Auftritt, V\. )[^()\n]*\)/gu)]:[]
- for(const m of zitate)text=text.slice(0,m.index)+' '.repeat(m[0].length)+text.slice(m.index+m[0].length)
+ const zitate=mitZitaten===true?religionsBelege(text).zitate:mitZitaten||[]
+ for(const z of zitate){
+  const end=z.q?.end??z.end
+  text=text.slice(0,z.start)+' '.repeat(end-z.start)+text.slice(end)
+ }
  const teile=[]
  // Daten und Abkürzungen wie „7. Oktober“ oder „V. 2041“ zusammenlassen.
  const trennung=/(?<=[.!?])\s+|[;\n]+/gu
@@ -42,9 +45,9 @@ function geschichtsTeile(text,mitZitaten=false){
   const end=von+satz.length,ranges=[]
   let pos=von
   for(const m of zitate){
-   if(m.index<von||m.index>=end)continue
-   ranges.push([pos,m.index])
-   pos=m.index+m[0].length
+   if(m.start<von||m.start>=end)continue
+   ranges.push([pos,m.start])
+   pos=m.q?.end??m.end
   }
   if(pos<end)ranges.push([pos,end])
   teile.push({start:von,end,satz:satz.replace(/\s+/g,' ').replace(/ +([,.!?])/g,'$1'),ranges})
@@ -136,7 +139,7 @@ function geschichtsUrteil(id,satz,v,ref,werte){
  if(zuordnung)hinweis=zuordnung
  if(frage)hinweis='Beantworten Sie die Frage in eigenen Worten.'
  if(satz.length>420)hinweis='Teilen Sie den langen Abschnitt in einzelne Aussagen auf.'
- return {art,abgedeckt,hinweis,thema}
+ return {art,abgedeckt,hinweis,thema,zuordnung}
 }
 function geschichtsLuecken(id,treffer){
  const fragen=geschichtsKriterien[id]
@@ -185,10 +188,21 @@ function geschichtsFeedback(area,id,aufgabe){
   }
   if(id==='gewalt'&&thema>=3)parent.append(' · ',abschnitt.querySelector('.bruecke a').cloneNode(true))
  }
+ const wahl=new Map()
  async function pruefen(){
   if(gestartet===revision)return
-  const nr=gestartet=revision,text=area.value,teile=geschichtsTeile(text,!!aufgabe.closest('#religionen'))
-  if(!teile.length){body.textContent='Schreiben Sie eine Antwort in eigenen Worten.';return}
+  const nr=gestartet=revision,text=area.value
+  const befund=aufgabe.closest('#religionen')?religionsBelege(text):{zitate:[],stellen:[],ohneFilm:true}
+  const teile=geschichtsTeile(text,befund.zitate)
+  function zeichne(urteile=[]){
+   zeigeReligionsbelege(body,area,id,befund,teile,urteile,wahl,(start,i)=>{
+    wahl.set(start,i)
+    revision++
+    pruefen()
+   },verweis)
+   feld.draw(teile,urteile,befund)
+  }
+  if(!teile.length){body.textContent='Schreiben Sie eine Antwort in eigenen Worten.';zeichne();return}
   const status=t=>{if(nr===revision)body.textContent=t}
   status(geladen?'Aussagen werden verglichen …':'Sprachmodell wird lokal geladen. Beim ersten Mal ca. 145 MB …')
   try{
@@ -234,16 +248,18 @@ function geschichtsFeedback(area,id,aufgabe){
     p.append(u.hinweis)
    })
    verweis(body,id==='gewalt'?3:0)
-   feld.draw(teile,urteile,{zitate:[],stellen:[]})
+   zeichne(urteile)
   }catch{
    if(nr!==revision)return
    stoppen()
    body.textContent='Der Vergleich ist zurzeit nicht verfügbar. Nutzen Sie die Selbstkontrolle oder prüfen Sie die Verbindung. '
+   zeichne()
    element(body,'button','Erneut versuchen').onclick=()=>{gestartet=-1;pruefen()}
   }
  }
  box.ontoggle=()=>{if(box.open)pruefen()}
  area.addEventListener('input',()=>{
+  wahl.clear()
   clearTimeout(timer)
   revision++
   feld.clear()

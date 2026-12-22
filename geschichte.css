@@ -92,3 +92,7 @@ body>.religionswahl{position:fixed;bottom:10px;left:50%;transform:translateX(-50
  .belegziele button{padding:6px 4px;font-size:13px}
 }
 @media print{.belegquellen,.religionswahl,#religionsring{display:none}}
+.belegpruefung{margin-top:1rem;padding:1rem;border:1px solid #c1d3ca;border-radius:.7rem;background:#fff;overflow-wrap:anywhere}
+.belegpruefung label,.belegpruefung select{display:block;margin-top:.5rem}
+.belegpruefung select{width:100%;max-width:100%;padding:.5rem;font:inherit;color:inherit}
+.belegpruefung p b{display:block}

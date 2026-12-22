@@ -44,6 +44,9 @@ function lesereferenz(id,a,b){
 function lesewortlaut(text){
  return text.replace(/\s+/g,' ').trim()
 }
+function infoboxReferenz(teile){
+ return '(Infobox „Drei Religionen im Vergleich“, '+[...new Set(teile.map(t=>t.nr))].join(', ')+')'
+}
 function leseAuswahl(r,zeilen,id){
  const teile=[]
  for(const {el,nr} of zeilen){
@@ -56,7 +59,7 @@ function leseAuswahl(r,zeilen,id){
  }
  if(!teile.length)return
  const quelle=id==='infobox'
-  ?'(Infobox „Drei Religionen im Vergleich“, '+[...new Set(teile.map(t=>t.nr))].join(', ')+')'
+  ?infoboxReferenz(teile)
   :lesereferenz(id,teile[0].nr,teile.at(-1).nr)
  const text=teile.map(t=>t.wort).join(' ')
  if(!/\p{L}/u.test(text))return

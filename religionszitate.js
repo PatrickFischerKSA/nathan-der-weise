@@ -17,6 +17,7 @@
   }else abschnitte.push({el:block,nr:block.querySelector('b').textContent})
  }
  const verse=verseAufbauen(lesetext,'3.7').map(el=>({el,nr:+el.dataset.vers}))
+ erfasseReligionstext(abschnitte,verse)
  function einsetzen(id,zitat){
   const feld=antwort(id),pos=feld.selectionEnd
   const links=feld.value.slice(0,pos),rechts=feld.value.slice(pos)
