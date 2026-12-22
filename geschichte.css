@@ -52,3 +52,13 @@ article{padding:clamp(18px,3vw,38px);margin:26px 0;scroll-margin-top:16px}
 .direkttipp p button{display:block;margin-top:10px;padding:6px 10px}
 .feedback .sequenz,.direkttipp p .sequenz{font-size:13px;padding:7px 10px;display:block;text-align:left;margin:5px 0;background:#fffefa;color:#175638}
 .medium .zurAussage{display:block;background:#175638;color:white;font-size:15px;padding:10px;margin:8px 0}
+
+#religionen{background:#edf3ee;border-radius:12px;padding:clamp(14px,2vw,24px);margin:16px 0;scroll-margin-top:12px;break-inside:avoid}
+#religionen h3{font-size:clamp(23px,2.5vw,30px);margin:0}
+#religionen p{margin:10px 0}
+#religionen .glauben{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.glauben section{background:#fffefa;border-top:3px solid #a03f22;padding:12px 15px;display:flex;flex-direction:column;border-radius:4px 4px 9px 9px}
+.glauben h4{font:600 21px Georgia;margin:0 0 6px;color:#893c20}
+.glauben section>div:last-child{margin-top:auto;padding-top:7px;border-top:1px solid #ddd9ce;font-size:15px;font-weight:600}
+#religionen .quellen{margin:8px 0 0}
+@media(max-width:745px){#religionen .glauben{grid-template-columns:1fr}#religionen{margin-inline:-8px}}

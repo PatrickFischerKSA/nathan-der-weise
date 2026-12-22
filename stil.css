@@ -311,3 +311,7 @@ dialog.fortschritt{width:min(92vw,490px);max-height:85dvh;overflow:auto;overscro
  #stadtbilder img{mask-image:none}
  #stadtbilder figcaption{right:8px;bottom:7px;max-width:calc(100% - 16px);gap:6px}
 }
+.titelLinks{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;margin-top:16px}
+.titelLinks .hoerstart{margin:0}
+.titelLinks a+a{font-size:15px;font-weight:650;color:#173e3a}
+@media(max-width:1180px){.titelLinks{flex-direction:column;align-items:flex-start}}
