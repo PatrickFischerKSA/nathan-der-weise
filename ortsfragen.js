@@ -93,6 +93,7 @@ function bildfrage(panel,id,player,start,dialog,orte,filmstelle){
  area.rows=4
  try{area.value=localStorage.getItem(key)||''}catch{}
  ortszitate(dialog,panel,area,id,add)
+ const sammlung=ortssammlung(key,quellen)
  const feld=markierfeld(area)
  const speicher=add(block,'div',area.value?'Lokal gespeichert':'Ihre Antwort bleibt in diesem Browser.','hint')
  const box=add(block,'details','','feedback')
@@ -100,6 +101,10 @@ function bildfrage(panel,id,player,start,dialog,orte,filmstelle){
  const body=add(box,'div')
  body.setAttribute('aria-live','polite')
  add(box,'p','Automatische Einschätzung. Prüfen Sie die Hinweise am Text. Tippen Sie auf eine Markierung oder drücken Sie Alt + Enter.','hint')
+ function sammeln(){
+  if(sammlung.erfassen(area.value)===false)speicher.textContent='Der Zitatverlauf bleibt nur bis zum Schliessen des Fensters erhalten.'
+ }
+ sammeln()
  let revision=0,geprueft=-1,timer
  function hilfen(parent,i){
   const rubrik=ortshinweise[id][i][0]
@@ -119,6 +124,7 @@ function bildfrage(panel,id,player,start,dialog,orte,filmstelle){
  async function pruefen(tausch=null){
   if(!dialog.open||revision===geprueft)return
   const nr=geprueft=revision
+  sammeln()
   const belege=bildbelege(area.value)
   const teile=bildaussagen(area.value,belege)
   function ersatzwahl(parent,befund,ersetzen){
@@ -200,6 +206,7 @@ function bildfrage(panel,id,player,start,dialog,orte,filmstelle){
        p.append(hinweis)
        if(!z.quelle)p.append(' '+angabe[1])
       }
+      ortsrang(hinweisbox,add,sammlung.liste,id,z,teile,urteile,quellen,ersetzen)
       ersatzwahl(hinweisbox,jetzt,ersetzen)
       hilfen(add(hinweisbox,'p'),thema)
       return hinweisbox
@@ -255,11 +262,12 @@ function bildfrage(panel,id,player,start,dialog,orte,filmstelle){
   }
  }
  box.ontoggle=()=>{if(box.open)pruefen()}
- area.oninput=()=>{
+ area.oninput=event=>{
   revision++
   clearTimeout(timer)
   feld.clear()
   try{localStorage.setItem(key,area.value);speicher.textContent='Lokal gespeichert'}catch{speicher.textContent='Speichern nicht möglich'}
+  if(!event.isTrusted)sammeln()
   if(!area.value.trim()){box.open=false;return}
   body.textContent='Warte auf Schreibpause …'
   timer=setTimeout(()=>{box.open=true;pruefen()},850)
@@ -412,13 +420,18 @@ const bildargumente={
  ]
 }
 
-function bildnachweis(id,z,teile,urteile,quellen){
+function ortsquelle(z,quellen){
  const norm=t=>t.trim().replace(/\s+/g,' ')
  const ref=t=>norm(t).replace(/[„“”"«»]/g,'').replace(/\s*,\s*/g,', ').toLowerCase()
  const wort=norm(z.text)
  const fund=quellen.filter(q=>wort&&norm(q.text).includes(wort))
  const genannt=quellen.find(q=>z.quelle&&ref(q.angabe)===ref(z.quelle.text))
  const quelle=fund.includes(genannt)?genannt:fund.length===1?fund[0]:null
+ return {wort,fund,genannt,quelle}
+}
+
+function bildnachweis(id,z,teile,urteile,quellen){
+ const {wort,fund,genannt,quelle}=ortsquelle(z,quellen)
  const index=Math.max(0,teile.findLastIndex(t=>t.start<z.start))
  const satz=teile[index]?.satz||'',u=urteile[index]
  const regeln=bildargumente[id]
@@ -496,21 +509,7 @@ function ortsvergleich(parent,add,id,alt,z,jetzt,teile,urteile,player,filmstelle
  add(hinweis,'b',gleich?'Belegwirkung':'Neuer Beleg')
  if(art==='teil'&&vorher==='falsch')hinweis.append('Die Stelle stammt aus dem passenden Abschnitt «'+rubrik+'». ')
  if(art==='richtig'){
-  const gruende={
-   felsendom:[
-    'Die Formulierung «stieg … in den Himmel auf» verbindet den Propheten mit dem Ereignis, das Sie beschreiben.',
-    '«Kreuzfahrer» nennt die handelnde Gruppe. «als Kirche» erklärt, wie sie den Felsendom nutzte.'
-   ],
-   tempelberg:[
-    z.text.includes('zerstörten')?'«Zweiten Tempel» benennt das Heiligtum. Das Verb «zerstörten» erklärt, weshalb es dort heute nicht mehr steht.':'Die Wendung «der hier stand» verortet den Zweiten Tempel auf dem beschriebenen Gelände.',
-    'Die Aufzählung nennt den Felsendom und die Al-Aqsa-Moschee getrennt. Dadurch lassen sich beide Bauwerke in Ihrer Aussage überprüfen.'
-   ],
-   westmauer:[
-    'Das Verb «stützt» erklärt die Funktion der Mauer. «Plattform» benennt genau, was sie trägt.',
-    z.text.includes('gedenken')&&(!z.text.includes('Nähe')||/gedenk|erinner/i.test(satz))?'Das Verb «gedenken» erklärt, weshalb Menschen an diesem Ort an den zerstörten Tempel erinnern.':'Die Verbindung von «Nähe» und «Gebetsort» erklärt, weshalb gerade dieser Ort für Betende wichtig ist.'
-   ]
-  }
-  hinweis.append(gruende[id][thema])
+  hinweis.append(ortsgrund(id,thema,z,satz))
  }else hinweis.append(tipp)
  if(korrigiert)add(block,'p','Ort und Abschnitt sind jetzt korrekt angegeben. '+(gleich?'Die Belegwirkung bleibt gleich.':''))
  else if(angabe[0]!=='richtig')add(block,'p',angabe[1])
@@ -643,6 +642,113 @@ function ortsvergleich(parent,add,id,alt,z,jetzt,teile,urteile,player,filmstelle
     zeigen(true)
     abspielen(name,ziel)
    }
+  }
+ }
+}
+
+function ortsgrund(id,thema,z,satz){
+  const gruende={
+   felsendom:[
+    'Die Formulierung «stieg … in den Himmel auf» verbindet den Propheten mit dem Ereignis, das Sie beschreiben.',
+    '«Kreuzfahrer» nennt die handelnde Gruppe. «als Kirche» erklärt, wie sie den Felsendom nutzte.'
+   ],
+   tempelberg:[
+    z.text.includes('zerstörten')?'«Zweiten Tempel» benennt das Heiligtum. Das Verb «zerstörten» erklärt, weshalb es dort heute nicht mehr steht.':'Die Wendung «der hier stand» verortet den Zweiten Tempel auf dem beschriebenen Gelände.',
+    'Die Aufzählung nennt den Felsendom und die Al-Aqsa-Moschee getrennt. Dadurch lassen sich beide Bauwerke in Ihrer Aussage überprüfen.'
+   ],
+   westmauer:[
+    'Das Verb «stützt» erklärt die Funktion der Mauer. «Plattform» benennt genau, was sie trägt.',
+    z.text.includes('gedenken')&&(!z.text.includes('Nähe')||/gedenk|erinner/i.test(satz))?'Das Verb «gedenken» erklärt, weshalb Menschen an diesem Ort an den zerstörten Tempel erinnern.':'Die Verbindung von «Nähe» und «Gebetsort» erklärt, weshalb gerade dieser Ort für Betende wichtig ist.'
+   ]
+  }
+  return gruende[id][thema]
+}
+
+// Pro Bildfrage nur nachprüfbare Auszüge speichern. Ihre Belegwirkung
+// hängt von der jeweils angeklickten Aussage ab und wird neu bestimmt.
+function ortssammlung(key,quellen){
+ const speicher=key+'-zitate'
+ const liste=new Map()
+ function merken(wort,angabe){
+  const q=quellen.find(q=>q.angabe===angabe)
+  if(!q||typeof wort!=='string'||!/\p{L}|\d/u.test(wort)||!q.text.includes(wort))return
+  const text=ortszitat(wort,angabe)
+  liste.set(text,{wort,angabe,text})
+ }
+ try{
+  for(const [wort,angabe] of JSON.parse(localStorage.getItem(speicher)||'[]'))merken(wort,angabe)
+ }catch{}
+ function erfassen(antwort){
+  const anzahl=liste.size
+  for(const z of bildbelege(antwort)){
+   const wort=z.text.trim().replace(/\s+/g,' ')
+   const q=ortsquelle(z,quellen).quelle
+   if(q)merken(wort,q.angabe)
+  }
+  if(liste.size===anzahl)return
+  try{localStorage.setItem(speicher,JSON.stringify([...liste.values()].map(e=>[e.wort,e.angabe])))}
+  catch{return false}
+ }
+ return {liste,erfassen}
+}
+
+// Unter passenden Belegen unterscheiden, ob der Bezug auch ohne
+// die davorstehende Aussage im Zitat selbst erkennbar ist.
+function ortsbezug(id,thema,wort){
+ const kriterien={
+  felsendom:[
+   [/islamischer Überlieferung/,'Die Wendung «islamischer Überlieferung» macht deutlich, aus welcher Tradition die Erzählung stammt.'],
+   [/Felsendom/,'Das Gebäude wird ausdrücklich als Felsendom bezeichnet.']
+  ],
+  tempelberg:[
+   [/70 n\. Chr\./,'Die Zeitangabe ordnet die Zerstörung des Tempels genau ein.'],
+   [/zwei verschiedene Bauwerke/,'«Zwei verschiedene Bauwerke» schliesst eine Verwechslung der beiden Namen aus.']
+  ],
+  westmauer:[
+   [/Westmauer/,'Mit «Westmauer» nennt der Beleg auch das Bauwerk, das die Plattform stützt.'],
+   [/Mauer.*Gebetsort/,'«Mauer» und «Gebetsort» verbinden den konkreten Ort mit seiner religiösen Bedeutung.']
+  ]
+ }
+ const [test,grund]=kriterien[id][thema]
+ return test.test(wort)?grund:''
+}
+
+function ortsrang(parent,add,liste,id,z,teile,urteile,quellen,ersetzen){
+ if(!liste.size)return
+ const eintraege=[...liste.values()].map(e=>{
+  const kandidat={start:z.start,text:e.wort,quelle:{text:e.angabe}}
+  const {index,thema,beleg}=bildnachweis(id,kandidat,teile,urteile,quellen)
+  const satz=teile[index]?.satz
+  const [art,hinweis]=beleg
+  const grund=art==='richtig'?ortsgrund(id,thema,kandidat,satz):hinweis
+  const bezug=art==='richtig'?ortsbezug(id,thema,e.wort):''
+  return {...e,art,grund,satz,bezug}
+ })
+ const rang={richtig:3,teil:2,offen:1,falsch:0}
+ const wert=e=>rang[e.art]*2+Number(!!e.bezug)
+ eintraege.sort((a,b)=>wert(b)-wert(a))
+ const top=eintraege[0]
+ const gleich=eintraege.filter(e=>wert(e)===wert(top)).length
+ const sicher=top.art==='richtig'
+ const gruppe=add(parent,'section','','ortsverlauf')
+ add(gruppe,'b','Bisherige Zitate zu diesem Bild ('+liste.size+')')
+ if(top.satz)add(gruppe,'p','Für die Aussage „'+top.satz+'“')
+ const urteil=sicher
+  ?gleich===1?'Dieser Beleg passt am besten.':gleich+' Belege stützen Ihre Aussage gleich gut.'
+  :top.art==='teil'?'Bisher stützt kein Beleg die ganze Aussage.':'Kein Beleg lässt sich sicher empfehlen.'
+ add(gruppe,'p',urteil,'ortsrang')
+ const status={richtig:'Passend',teil:'Teilweise passend',offen:'Bezug unklar',falsch:'Nicht passend'}
+ for(const e of eintraege){
+  const empfohlen=sicher&&wert(e)===wert(top)
+  const aktiv=z.text===e.wort&&z.quelle?.text===e.angabe
+  const karte=add(gruppe,'div','','ortsbeleg'+(empfohlen?' empfohlen':''))
+  const label=empfohlen?(gleich===1?'Beste Wahl':'Gleich gut geeignet'):status[e.art]
+  add(karte,'b',label+(aktiv?' · In Ihrer Antwort':''))
+  add(karte,'blockquote',e.text)
+  add(karte,'p',[e.grund,e.bezug].filter(Boolean).join(' '))
+  if(!aktiv){
+   const button=add(karte,'button',empfohlen&&gleich===1?'Besten Beleg übernehmen':'Diesen Beleg übernehmen')
+   button.onclick=()=>ersetzen(e.wort,e.angabe)
   }
  }
 }

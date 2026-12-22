@@ -408,3 +408,10 @@ dialog.fortschritt{width:min(92vw,490px);max-height:85dvh;overflow:auto;overscro
 .ortsauswahl{background:white;border-left:3px solid #216856;padding:8px;margin-top:8px}
 .ortsauswahl p{font:16px/1.4 Georgia,serif}
 .ortsauswahl button{background:var(--ink);color:white;text-align:center;margin-top:8px}
+.ortsverlauf{border-top:1px solid var(--line);margin-top:12px;padding:10px 0}
+.ortsverlauf .ortsrang{font-weight:650}
+.ortsbeleg{padding:10px 12px;margin:9px 0;border-left:3px solid #bdb5a5;background:#f7f6f1}
+.ortsbeleg.empfohlen{background:#e5f2e9;border-color:#216856}
+.ortsbeleg blockquote{margin:6px 0;font:16px/1.42 Georgia,serif}
+.ortsbeleg button{width:100%;padding:9px;font-size:14px}
+.ortsbeleg.empfohlen button{color:white;background:#175638}
