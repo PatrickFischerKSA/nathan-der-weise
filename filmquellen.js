@@ -1,0 +1,8 @@
+'use strict'
+const freigaben=[
+ "https://www.dropbox.com/scl/fi/eytzheuzrpnx89x3y1hv8/Welches-Geheimnis-verbirgt-sich-unter-dem-Tempelberg-Terra-X.mp4?rlkey=i4yaty4lww3ak6tdt5fe9k6u8&st=4af66ycq&dl=0",
+ "https://www.dropbox.com/scl/fi/b8mc1ni8y589e99buw24h/Kreuzz-ge-im-Mittelalter.mp4?rlkey=mk7cx8yik0el7v7gaq3inwr95&st=mgofd83y&dl=0",
+ "https://www.dropbox.com/scl/fi/t9vtk1kwlrfr58qgieo9x/Doku-Reportage-Jerusalem-Ewiger-Kampf-um-die-Heilige-Stadt.mp4?rlkey=0562exymp1oy8n29ty7iw0naf&st=m625hau8&dl=0",
+ "https://www.dropbox.com/scl/fi/7jjjh4q9njvc2jk3jmtd8/Was-Du-ber-den-Nahostkonflikt-wissen-musst-Terra-X.mp4?rlkey=kn836fz5k50b5sjnc3jkw2dkv&st=sumqj2r3&dl=0",
+ "https://www.dropbox.com/scl/fi/8gn0bfonv4d9ov3lskzn9/M-nchen-1972-Terror-gegen-Olympia-Doku.mp4?rlkey=pjrl4p6npur9qc8ezaxr45a6z&st=j3gy2ko4&dl=0"
+]

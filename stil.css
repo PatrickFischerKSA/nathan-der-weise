@@ -320,3 +320,14 @@ dialog.fortschritt{width:min(92vw,490px);max-height:85dvh;overflow:auto;overscro
 .titelLinks .hoerstart{margin:0}
 .titelLinks a+a{font-size:15px;font-weight:650;color:#173e3a}
 @media(max-width:1180px){.titelLinks{flex-direction:column;align-items:flex-start}}
+/* Die Textspalte überlagert den weichen Bildrand. Die Bildfläche bleibt anklickbar. */
+.jerusalem .wrap{pointer-events:none}
+.jerusalem .wrap a{pointer-events:auto}
+#stadtbilder .bildfilm{display:block;width:100%;height:100%;position:relative}
+#stadtbilder .bildfilm::after{content:'▶ Film ansehen';position:absolute;top:12px;right:14px;border-radius:7px;padding:7px 12px;color:white;background:#102e2bde;font:600 14px system-ui}
+#stadtbilder .bildfilm:is(:hover,:focus-visible)::after{background:#fff2d5;color:#173e3a}
+#stadtbilder figcaption>div{cursor:pointer}
+.stadtfilm{width:min(94vw,980px);max-height:94dvh;padding:16px}
+.stadtfilm h2{font-size:clamp(19px,3vw,28px)}
+.stadtfilm video{width:100%;aspect-ratio:16/9;max-height:64dvh;background:#101c19}
+.stadtfilm a{font-size:14px;color:var(--ink)}
