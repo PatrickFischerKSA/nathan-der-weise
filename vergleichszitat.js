@@ -27,7 +27,7 @@ function pruefeLesestelle(z){
  const stimmt=wort&&auszug.some(t=>t.nr===a)&&auszug.some(t=>t.nr===b)&&
   lesereferenz(z.leseart,a,b)===q.wert&&lesewortlaut(auszug.map(t=>t.el.textContent).join(' ')).includes(wort)
  z.art='offen'
- z.info=stimmt?'Der Wortlaut steht an der angegebenen Stelle. Erklären Sie, wie er Ihre Aussage stützt.':'Prüfen Sie den Wortlaut im Lesetext und markieren Sie die Stelle erneut.'
+ z.info=stimmt?'Der Wortlaut stimmt. Ergänzen Sie eine eigene Aussage, damit deren Bezug zum Zitat geprüft werden kann.':'Prüfen Sie den Wortlaut im Lesetext und markieren Sie die Stelle erneut.'
  q.art=stimmt?'richtig':'teil'
  q.info=stimmt?'Der angegebene Textbereich enthält das Zitat.':'Wortlaut und Quellenangabe lassen sich so nicht zuordnen.'
 }
@@ -104,5 +104,110 @@ function vergleichsQuellen(leiste,area){
   const zitat=sessionStorage.getItem('ringzitat')
   sessionStorage.removeItem('ringzitat')
   if(zitat)einsetzen(zitat)
+ }
+}
+
+// Deutungen der tatsächlich markierten Wörter, nicht des ganzen Absatzes.
+// Der zweite Wert verlinkt jeweils zum Anfang des relevanten Zusammenhangs.
+const lesefragen={
+ gesetz:[4,'die gesetzliche Pflicht','Welche Handlung kann der Staat verlangen? Zitieren Sie die Formulierung zur Einhaltung der Gesetze.'],
+ gewissen:[4,'die Grenze religiösen Zwangs','Lesen Sie den letzten Satz von Absatz 4. Wer kann wem etwas verordnen? Übernehmen Sie auch die Verneinung.'],
+ trennung:[4,'den Unterschied zwischen Handlungen und Überzeugungen','Stellen Sie in Absatz 4 die beiden letzten Sätze gegenüber. Was wird jeweils geregelt?'],
+ beweis:[1962,'den fehlenden Nachweis der Echtheit','Lesen Sie V. 1962–1964. Welche Wörter beschreiben das Ergebnis der Untersuchung?'],
+ rat:[2030,'den Unterschied zwischen Rat und Urteil','Vergleichen Sie in V. 2030 die Wörter „Rat“ und „Spruch“. Welche Verbindlichkeit hat die Äusserung?'],
+ freiheit:[2034,'die Überzeugung jedes einzelnen Sohnes','Wer darf in V. 2034–2035 welchen Ring für echt halten? Achten Sie auf „jeder“.'],
+ liebe:[2038,'die Liebe des Vaters','Wie verteilt der Vater seine Zuneigung in V. 2038–2040?'],
+ taten:[2043,'die Bewährung im Handeln','Lesen Sie V. 2043–2047. Welche Verhaltensweisen machen die Kraft des Rings für andere sichtbar?'],
+ aufschub:[2050,'die spätere Entscheidung','Achten Sie in V. 2050–2053 darauf, wann und durch wen entschieden werden soll.']
+}
+function lesetipp(el,key){
+ const [nr]=lesefragen[key],id=nr===4?'mendelssohn':'ringleser'
+ element(el,'button',nr===4?'Zum Porträt · Abs. 4':'Zur Ringparabel · V. '+nr,'wieder').onclick=()=>vergleichLesen(id,lesestellen[id].find(t=>t.nr===nr)?.el)
+}
+function lesemotive(z){
+ const w=lesewortlaut(z.wort),m=new Set()
+ if(z.leseart==='mendelssohn'){
+  if(/Gesetze einzuhalten/.test(w))m.add('gesetz')
+  if(/Weder Staat noch Religionsgemeinschaft.*verordnen.*innerlich/.test(w))m.add('gewissen')
+  if(/Handlungen und Überzeugungen/.test(w)||m.size===2)m.add('trennung')
+ }else{
+  if(/nicht Erweislich|unerweislich/i.test(w))m.add('beweis')
+  if(/Rat, statt meines Spruches|Mein Rat ist/.test(w))m.add('rat')
+  if(/glaube jeder.*Ring/i.test(w))m.add('freiheit')
+  if(/alle drei geliebt|gleich Geliebt|zwei nicht drücken/.test(w))m.add('liebe')
+  if(/Sanftmut|Verträglichkeit|Wohltun|Vorurteilen freien Liebe|Kraft des Steins.*an Tag Zu legen/i.test(w))m.add('taten')
+  if(/tausend tausend Jahre|weisrer Mann/.test(w))m.add('aufschub')
+ }
+ return m
+}
+function pruefeLesebelege(zitate,teile,urteile){
+ const liste=zitate.filter(z=>z.leseart&&z.q.art==='richtig')
+ for(const z of liste)z.motive=lesemotive(z)
+ for(const z of liste){
+  const s=teile[z.i].satz,u=urteile[z.i],w=lesewortlaut(z.wort)
+  const [[treffer,wert]]=u.bezug
+  const verneint=/\b(nicht|niemand|kein\w*|nie|weder|unmöglich)\b/i.test(s)
+  const staat=/Staat|Gesetz|Kirche|Religionsgemeinschaft|Mendelssohn/i.test(s)
+  const ring=/Richter|Söhne|Brüder|\bRing|Parabel/i.test(s)
+  const glauben=/glaub|überzeug|gewissen|religion|innerlich/i.test(s)
+  const gebot=/vorschreib|erzwing|erzwungen|zwing|gezwungen|bestimmen|verordn|aufzwing|festleg/i.test(s)
+  const vergleich=/\bbeide[nrs]?\b|gemeinsam|genauso|sowohl/i.test(s)||ring&&/Mendelssohn/i.test(s)
+  const zwang=!verneint&&staat&&glauben&&gebot&&!/selbst bestimmen|selber bestimmen|selbst entscheiden|zurückweist/i.test(s)&&!/frei|Grenze|gegen |ablehn|Zwang ab|verboten|untersagt|unzulässig|unmöglich|ohne/i.test(s)
+  const sieger=!verneint&&ring&&/erkennt den (?:wahren|echten) Ring|zum Sieger|entscheidet sich für|zwingt.*(?:Glauben|Ring)/i.test(s)
+  let ziel=treffer==='zwang'?'gewissen':treffer==='sieger'?'beweis':treffer
+  if(staat&&glauben&&gebot&&!ring)ziel='gewissen'
+  if(ring&&/Echtheit|beweis|nachweis|feststell/i.test(s)&&!/Handeln|Taten/i.test(s))ziel='beweis'
+  if(ring&&/Sanftmut|Wohltun|Verträglichkeit|gute[nr]? (?:Taten|Werke)|Hilfsbereitschaft/i.test(s))ziel='taten'
+  const pflicht=/Handlung|Verhalten|Gehorsam|Gesetze? (?:ein|befolg)|äusser|äußer/i.test(s)
+  if(!ring&&pflicht&&glauben&&staat)ziel='trennung'
+  const handlung=/Tat(en)?\b|Handeln|Verhalten|Wohltun|Sanftmut|Güte|Hilfsbereitschaft|bewähr/i.test(s)
+  const nachweis=/beweis|erweis|nachweis|Echtheit|bestimmen|feststell/i.test(s)
+  const paar=vergleich?[pflicht?'trennung':'gewissen',handlung?'taten':'freiheit']:
+   ring&&handlung&&nachweis?['beweis','taten']:null
+  if(paar)ziel=paar.find(k=>z.motive.has(k))||paar[vergleich&&z.leseart==='ringleser'?1:0]
+  const weitere=liste.filter(t=>t!==z&&t.i===z.i)
+  if(ziel==='trennung'&&z.motive.size===1){
+   const seite=['gesetz','gewissen'].find(k=>z.motive.has(k))
+   if(!paar&&seite&&weitere.some(t=>t.motive.has(seite==='gesetz'?'gewissen':'gesetz')))ziel=seite
+  }
+  const [,thema,frage]=lesefragen[ziel]
+  const befund=(art,info,tipp=ziel)=>{
+   z.art=art
+   z.info=info
+   if(art!=='richtig')z.tipp=tipp
+  }
+  const beleg=[...z.motive].map(k=>lesefragen[k][1]).join(' und ')
+  const leugnetTat=ziel==='taten'&&/keinen Wert|nicht (?:helfen|tolerant|gütig)|keine guten|gegen (?:Sanftmut|Wohltun)|Gewalt anwenden/i.test(s)
+  const start=lesestellen[z.leseart].map(t=>lesewortlaut(t.el.textContent)).join(' ').split(w)
+  if(start.length===2&&/(?:\b(?:nicht|kein|ohne|Weder)|Weder Staat noch)\s*$/i.test(start[0])){
+   befund('falsch','Vor dem markierten Ausschnitt fehlt eine Verneinung. Übernehmen Sie den vollständigen Satz und prüfen Sie, ob sich dadurch Ihre Deutung ändert.')
+  }else if(leugnetTat&&z.motive.has('taten')){
+   befund('falsch','Ihre Deutung und die im Zitat genannten Verhaltensweisen weisen in unterschiedliche Richtungen. Prüfen Sie, wozu der Richter mit „Es strebe“ auffordert.')
+  }else if(zwang||sieger||u.art==='falsch'){
+   const k=zwang?'gewissen':sieger?'beweis':ziel
+   befund('falsch',(zwang?'Ihre Aussage schreibt einer Instanz Macht über den Glauben zu. ':sieger?'Ihre Aussage setzt eine eindeutige Entscheidung voraus. ':'Prüfen Sie, ob Ihre Deutung die Aussage der Quelle umkehrt. ')+lesefragen[k][2],k)
+  }else if(hoerWoerter(w).length<3||/^(?:Mit )?(?:Sanftmut|Wohltun|Verträglichkeit),?$/i.test(w)){
+   befund('teil','Dieser Ausschnitt ist zu kurz. Nehmen Sie die Handlung und die handelnde Person hinzu. '+frage)
+  }else if(w.length>600||s.length>420||s.endsWith('?')||wert<.42){
+   befund('offen','Der Bezug ist unklar. Formulieren Sie eine einzelne Behauptung und erläutern Sie, welche Worte dafür sprechen. Kürzen Sie längere Zitate auf den entscheidenden Satz.',null)
+  }else if(!z.motive.size){
+   const bio=z.leseart==='mendelssohn'&&z.zeile.dataset.abs!=='4'
+   if(bio&&/Freund|Lessing|Berlin|Haskala|Tora|Phädon|Seiden/i.test(s))befund('offen','Erläutern Sie, was diese biografische Angabe für den Vergleich bedeutet. '+frage)
+   else befund(bio||z.naehe<.22?'falsch':'teil',(bio?'Die Stelle beschreibt Mendelssohns Leben oder Werk. ':'Der Ausschnitt lässt den entscheidenden Zusammenhang offen. ')+'Für Ihre Aussage über '+thema+' fehlt ein klarer Beleg. '+frage)
+  }else if(!z.motive.has(ziel)){
+   const nah=ziel==='trennung'&&(z.motive.has('gesetz')||z.motive.has('gewissen'))||ziel==='taten'&&z.motive.has('rat')||ziel==='gewissen'&&z.motive.has('trennung')||ziel==='rat'&&z.motive.has('taten')
+   befund(nah?'teil':'falsch','Das Zitat zeigt '+beleg+'. Ihre Aussage betrifft '+thema+'. '+frage)
+  }else if(paar&&paar.includes(ziel)&&!liste.some(t=>t.i===z.i&&t.motive.has(paar[0]===ziel?paar[1]:paar[0]))){
+   const fehlt=paar[0]===ziel?paar[1]:paar[0]
+   befund('teil','Die Stelle belegt '+thema+'. '+(vergleich?'Für den Vergleich fehlt die zweite Perspektive. ':'Belegen Sie auch den anderen Teil Ihres Satzes. ')+lesefragen[fehlt][2],fehlt)
+  }else if(ziel==='taten'&&/um die Wette|wetteifer/i.test(s)&&!/um die Wette/i.test(w)){
+   befund('teil','Sie belegen eine Verhaltensweise. Für den Gedanken des Wettbewerbs fehlt noch der Anfang der Aufforderung in V. 2043.')
+  }else if(ziel==='gewissen'&&/Gesetz|Gehorsam|Handlung/i.test(s)&&/auch|aber|während|dagegen/i.test(s)&&!z.motive.has('gesetz')&&!weitere.some(t=>t.motive.has('gesetz'))){
+   befund('teil','Die Stelle stützt den Gedanken zur inneren Überzeugung. Ergänzen Sie den Beleg für die zweite Behauptung über gesetzliche Pflichten.','gesetz')
+  }else if(wert<.53||u.art==='offen'||(!paar&&z.naehe<.18)||/\b(?:keine?\w*|nicht|nie)\b/i.test(s)&&!paar&&!['gewissen','beweis','rat','trennung'].includes(ziel)){
+   befund('teil','Das Zitat behandelt '+thema+'. Die Schlussfolgerung ist noch unsicher. '+frage)
+  }else{
+   befund('richtig','Der Ausschnitt stützt Ihre Aussage über '+thema+'. '+(paar?'Erklären Sie, wie die beiden Belege zusammenhängen.':'Erläutern Sie an einem Ausdruck, wie Sie zu dieser Deutung kommen.'))
+  }
  }
 }

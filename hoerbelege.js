@@ -127,7 +127,8 @@ function zeigeHoerbelege(body,f,befund,teile,feld,area,wahl,neu){
   const k=element(box,'section','')
   if(z.wort){
    element(k,'p','«'+(z.wort.length>100?z.wort.slice(0,97)+'…':z.wort)+'»')
-   if(!z.leseart&&teile.length>1){
+   if(z.leseart&&teile.length===1)element(k,'p','Zugeordnete Aussage · '+teile[0].satz)
+   if(teile.length>1){
     const label=element(k,'label','Zugeordnete Aussage')
     const liste=element(label,'select','')
     teile.forEach((t,i)=>liste.add(new Option(t.satz,i)))
@@ -142,6 +143,7 @@ function zeigeHoerbelege(body,f,befund,teile,feld,area,wahl,neu){
    function links(p){
     if(z.leseart){
      element(p,'button','Im Text nachlesen','wieder').onclick=()=>vergleichLesen(z.leseart,z.zeile)
+     if(obj.wort&&z.tipp)lesetipp(p,z.tipp)
      return
     }
     if(obj.fund){
@@ -175,6 +177,7 @@ function zeigeHoerbelege(body,f,befund,teile,feld,area,wahl,neu){
    element(k,'button',titel,'belegStatus '+obj.art).onclick=()=>feld.select(obj)
    element(k,'p',hinweis)
   }
+  if(z.tipp)lesetipp(k,z.tipp)
   if(z.fund)element(k,'button','▶ Original · '+z.fund.label,'wieder').onclick=()=>abspielen(z.fund.start,z.fund.end,'Zitat · '+z.fund.label,()=>area.value===wert?feld.select(z):area.focus())
  }
 }

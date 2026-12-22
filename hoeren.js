@@ -72,7 +72,8 @@ function auswerten(f,satz,v,ref,daten){
   else if(best>.46)art='teil'
  }
  const hinweis=art==='richtig'?'Ihre Aussage passt zum Schwerpunkt „'+f.teile[i][2]+'“.':(art==='falsch'?'Hier könnte eine Verwechslung vorliegen. ':art==='teil'?'Präzisieren Sie den Zusammenhang. ':'Der Bezug ist noch unklar. ')+f.teile[i][3]
- return {art,i,hinweis}
+ const bezug=ref.belege&&Object.entries(ref.belege).map(([name,gruppe])=>[name,Math.max(...gruppe.map(score))]).sort((a,b)=>b[1]-a[1])
+ return {art,i,hinweis,bezug}
 }
 function feedback(area,f,box){
  const feld=markierfeld(area)
@@ -114,21 +115,26 @@ function feedback(area,f,box){
    const urteile=[],aussageVektoren=[]
    for(let k=0;k<teile.length;k+=10){
     const gruppe=teile.slice(k,k+10)
-    const [vektoren,[index,daten]]=await analysieren(gruppe.map(t=>t.satz.slice(0,420)),status,['hoeren.json?v=2','hoeren.bin?v=2'])
+    const [vektoren,[index,daten]]=await analysieren(gruppe.map(t=>t.satz.slice(0,420)),status,['hoeren.json?v=3','hoeren.bin?v=3'])
     if(n!==revision)return
     aussageVektoren.push(...vektoren)
     gruppe.forEach((t,j)=>urteile.push(auswerten(f,t.satz,vektoren[j],index[f.id],daten)))
    }
    for(const z of befund.zitate)z.thema=urteile[z.i].i
-   const zitate=[...new Set([...befund.zitate,...verlauf])].filter(z=>z.fund)
+   const zitate=[...new Set([...befund.zitate,...verlauf])].filter(z=>z.fund||z.leseart&&z.q.art==='richtig')
    for(let k=0;k<zitate.length;k+=10){
     const gruppe=zitate.slice(k,k+10)
-    const [vektoren]=await analysieren(gruppe.map(z=>z.wort.slice(0,420)),status,['hoeren.json?v=2','hoeren.bin?v=2'])
+    const [vektoren]=await analysieren(gruppe.map(z=>z.wort.slice(0,420)),status,['hoeren.json?v=3','hoeren.bin?v=3'])
     if(n!==revision)return
     gruppe.forEach((z,j)=>{
+     if(z.leseart){
+      z.naehe=vektoren[j].reduce((sum,x,k)=>sum+x*aussageVektoren[z.i][k],0)
+      return
+     }
      hoerBezug(f,z,teile[z.i],urteile[z.i],aussageVektoren[z.i],vektoren[j])
     })
    }
+   if(f.id==='H.4')pruefeLesebelege(befund.zitate,teile,urteile)
    body.replaceChildren()
    const erkannt=new Set(urteile.filter(u=>u.art==='richtig').map(u=>u.i))
    element(body,'b',erkannt.size===f.teile.length?(f.id==='H.4'?'Alle drei Vergleichspunkte erkannt':'Beide Gedanken erkannt'):'Noch zu prüfen')
