@@ -1,7 +1,8 @@
 <!doctype html>
 <html lang="de-CH"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Nathan der Weise · Lektüre</title>
-<link rel="stylesheet" href="stil.css?v=jerusalem2">
+<link rel="stylesheet" href="stil.css?v=filmfotos1">
+<script defer src="stadtbilder.js?v=1"></script>
 <header><div class="wrap row"><strong><svg width="32" height="30" viewBox="0 0 32 30" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 7Q10 3 2 4V24Q10 23 16 27Q22 23 30 24V4Q22 3 16 7V27"/></svg> Lesewerkstatt</strong>
 <div class="row tools"><a href="messias.html" class="zweitesWerk">Nathan Messias ↗</a><button id="film"><i>▷</i> Film</button><button id="book"><i>✎</i> Mein Heft</button></div></div></header>
 <section class="cover jerusalem"><div class="wrap"><small>Gotthold Ephraim Lessing</small><h1>Nathan der Weise</h1><em>Ein dramatisches Gedicht in fünf Aufzügen</em> <span>1779</span><div class="titelLinks"><a class="hoerstart" href="einfuehrung.html">▶ Einführung hören · 30:31</a><a href="geschichte.html#religionen">Drei Religionen im Vergleich</a></div></div>
@@ -11,29 +12,6 @@
 <div aria-live="polite" aria-atomic="true"><b>Felsendom · 1 / 3</b><div>Jerusalem – Ewiger Kampf um die Heilige Stadt · 02:52</div></div>
 <button type="button" aria-label="Nächstes Stadtbild">›</button></figcaption>
 </figure></section>
-<script>
-{
- const stadtbilder=[
-  ['felsendom','Felsendom','Blick über die Arkaden auf den Felsendom und die Dächer Jerusalems','Jerusalem – Ewiger Kampf um die Heilige Stadt · 02:52'],
-  ['tempelberg','Tempelberg','Luftaufnahme des Tempelbergs mit dem Felsendom und der Altstadt','Terra X – Welches Geheimnis verbirgt sich unter dem Tempelberg? · 00:45'],
-  ['westmauer','Westmauer','Blick auf den Platz vor der Westmauer in Jerusalem','Jerusalem – Ewiger Kampf um die Heilige Stadt · 02:45']
- ]
- const galerie=document.getElementById('stadtbilder')
- const bild=galerie.querySelector('img')
- let index=0
- function wechseln(schritt){
-  index=(index+schritt+stadtbilder.length)%stadtbilder.length
-  const [datei,titel,alt,quelle]=stadtbilder[index]
-  bild.src='jerusalem/'+datei+'.jpg'
-  bild.alt=alt
-  galerie.querySelector('b').textContent=titel+' · '+(index+1)+' / '+stadtbilder.length
-  galerie.querySelector('b + div').textContent=quelle
- }
- const [zurueck,weiter]=galerie.querySelectorAll('button')
- zurueck.onclick=()=>wechseln(-1)
- weiter.onclick=()=>wechseln(1)
-}
-</script>
 <nav><div class="wrap row"><div id="acts"></div><a id="historie" href="geschichte.html">Geschichte</a><button id="people">Figuren</button><a href="#3.7" class="ring">◯ &nbsp; Ringparabel</a></div></nav>
 <main class="wrap">
 <div class="row chooser"><button id="prev" aria-label="Voriger Auftritt">←</button><select aria-label="Auftritt" id="scene"></select><button id="next" aria-label="Nächster Auftritt">→</button><div id="progress"></div></div>

@@ -18,7 +18,7 @@ Antworten und freie Notizen liegen im lokalen Browserspeicher. Beim Wechsel des 
 
 ## Text und Dateien
 
-Gotthold Ephraim Lessing, [Nathan der Weise](https://projekt-gutenberg.org/authors/gotthold-ephraim-lessing/books/nathan-der-weise/), Personen und Aufzüge I–V nach Projekt Gutenberg. Szenenkurztitel und Querverweise wurden für die Lernumgebung ergänzt. Text und Fragen stehen in `werk.js`, Funktionen in `app.js`, Layout in `stil.css`. Die Illustration ist eine eigene SVG-Grafik.
+Gotthold Ephraim Lessing, [Nathan der Weise](https://projekt-gutenberg.org/authors/gotthold-ephraim-lessing/books/nathan-der-weise/), Personen und Aufzüge I–V nach Projekt Gutenberg. Szenenkurztitel und Querverweise wurden für die Lernumgebung ergänzt. Text und Fragen stehen in `werk.js`, Funktionen in `app.js`, Layout in `stil.css`. Die Titelbilder auf der Startseite, in der Einführung, im Geschichtsblock und bei «Nathan Messias» sind Standbilder aus den Dokumentarfilmen des Geschichtsblocks. Die Bildergalerie zeigt jeweils Filmtitel und Zeitangabe.
 
 ## Film zum Auftritt
 
