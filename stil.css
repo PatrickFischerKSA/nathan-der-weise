@@ -453,3 +453,5 @@ dialog.fortschritt{width:min(92vw,490px);max-height:85dvh;overflow:auto;overscro
 .ortspaarwahl .ortspaaruebernahme:focus-visible{outline:3px solid #b45122;outline-offset:2px}
 .ortszurueck{width:100%;margin:4px 0 12px;padding:10px 8px;background:var(--ink);color:white;font-size:14px}
 .ortszurueck:focus-visible{outline:3px solid #b45122;outline-offset:2px}
+.ortsruecknahme{max-width:100%;padding:9px 12px;margin:8px 0;font-size:14px;color:var(--ink);border-color:#568378;white-space:normal}
+.ortsruecknahme:hover,.ortsruecknahme:focus-visible{background:var(--ink);color:white}

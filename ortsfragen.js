@@ -96,6 +96,56 @@ function bildfrage(panel,id,player,start,dialog,orte,filmstelle){
  const sammlung=ortssammlung(key,quellen)
  const feld=markierfeld(area)
  const speicher=add(block,'div',area.value?'Lokal gespeichert':'Ihre Antwort bleibt in diesem Browser.','hint')
+ const zurueck=add(block,'button','↶ Letzte Zitatübernahme rückgängig machen','ortsruecknahme')
+ const rueckmeldung=add(block,'div','','hint')
+ rueckmeldung.setAttribute('role','status')
+ const undoKey=key+'-letzter-wechsel'
+ let wechsel=null,vorher=area.value,eingabeStart=null
+ function gueltig(w){
+  return Number.isInteger(w?.start)&&w.start>=0&&typeof w.original==='string'&&
+   typeof w.neu==='string'&&w.neu.length>0&&area.value.startsWith(w.neu,w.start)
+ }
+ try{
+  const gespeichert=JSON.parse(localStorage.getItem(undoKey))
+  if(gueltig(gespeichert))wechsel=gespeichert
+ }catch{}
+ zurueck.hidden=!wechsel
+ area.addEventListener('beforeinput',()=>{eingabeStart=area.selectionStart})
+ function nachfuehren(){
+  // Nur Änderungen ausserhalb des Belegs dürfen seine Position verschieben.
+  if(wechsel&&vorher!==area.value){
+   const {start,neu}=wechsel
+   const davor=area.value.endsWith(vorher.slice(start))
+   const danach=area.value.startsWith(vorher.slice(0,start+neu.length))
+   if(davor&&(!danach||eingabeStart<=start))wechsel.start+=area.value.length-vorher.length
+   else if(!danach)wechsel=null
+  }
+  if(!gueltig(wechsel))wechsel=null
+  eingabeStart=null
+  vorher=area.value
+  zurueck.hidden=!wechsel
+  rueckmeldung.textContent=''
+  try{
+   if(wechsel)localStorage.setItem(undoKey,JSON.stringify(wechsel))
+   else localStorage.removeItem(undoKey)
+  }catch{
+   if(wechsel)rueckmeldung.textContent='Rückgängig ist nur in diesem Fenster verfügbar.'
+  }
+ }
+ zurueck.onclick=()=>{
+  if(!dialog.open||!gueltig(wechsel))return
+  const {start,neu,original}=wechsel
+  wechsel=null
+  schliesseTipp()
+  area.setRangeText(original,start,start+neu.length,'select')
+  area.dispatchEvent(new Event('input',{bubbles:true}))
+  area.focus({preventScroll:true})
+  area.scrollIntoView({block:'nearest'})
+  rueckmeldung.textContent='Ursprünglicher Beleg wiederhergestellt.'
+  clearTimeout(timer)
+  box.open=true
+  pruefen()
+ }
  const box=add(block,'details','','feedback')
  add(box,'summary','Sofortfeedback')
  const body=add(box,'div')
@@ -182,6 +232,8 @@ function bildfrage(panel,id,player,start,dialog,orte,filmstelle){
      const alt={z,befund:jetzt,urteile,teile,original,ruecknahme}
      schliesseTipp()
      area.setRangeText(neu,start,ende,'select')
+     wechsel=ruecknahme?null:{start,neu,original}
+     vorher=area.value
      area.dispatchEvent(new Event('input',{bubbles:true}))
      area.focus({preventScroll:true})
      area.scrollIntoView({block:'nearest'})
@@ -276,6 +328,7 @@ function bildfrage(panel,id,player,start,dialog,orte,filmstelle){
   clearTimeout(timer)
   feld.clear()
   try{localStorage.setItem(key,area.value);speicher.textContent='Lokal gespeichert'}catch{speicher.textContent='Speichern nicht möglich'}
+  nachfuehren()
   if(!event.isTrusted)sammeln()
   if(!area.value.trim()){box.open=false;return}
   body.textContent='Warte auf Schreibpause …'
