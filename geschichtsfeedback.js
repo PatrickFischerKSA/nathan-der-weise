@@ -27,7 +27,10 @@ const geschichtsKriterien={
   ['Verantwortung','Wie lässt sich dieser Rat auf die Unterscheidung zwischen konkreten Tätern und ganzen Bevölkerungsgruppen anwenden?']
  ]
 }
-function geschichtsTeile(text){
+function geschichtsTeile(text,mitZitaten=false){
+ // Zitat und Quelle belegen eine Aussage. Nur eigene Worte werden bewertet.
+ const zitate=mitZitaten?[...text.matchAll(/«[^»]+»\s*\((?:Infobox „Drei Religionen im Vergleich“, |Lessing, Nathan der Weise, Akt III, 7\. Auftritt, V\. )[^()\n]*\)/gu)]:[]
+ for(const m of zitate)text=text.slice(0,m.index)+' '.repeat(m[0].length)+text.slice(m.index+m[0].length)
  const teile=[]
  // Daten und Abkürzungen wie „7. Oktober“ oder „V. 2041“ zusammenlassen.
  const trennung=/(?<=[.!?])\s+|[;\n]+/gu
@@ -35,7 +38,16 @@ function geschichtsTeile(text){
  function teil(bis){
   const roh=text.slice(start,bis),satz=roh.trim()
   const von=start+roh.length-roh.trimStart().length
-  if(satz)teile.push({start:von,end:von+satz.length,satz,ranges:[[von,von+satz.length]]})
+  if(!satz||!/[\p{L}\d]/u.test(satz))return
+  const end=von+satz.length,ranges=[]
+  let pos=von
+  for(const m of zitate){
+   if(m.index<von||m.index>=end)continue
+   ranges.push([pos,m.index])
+   pos=m.index+m[0].length
+  }
+  if(pos<end)ranges.push([pos,end])
+  teile.push({start:von,end,satz:satz.replace(/\s+/g,' ').replace(/ +([,.!?])/g,'$1'),ranges})
  }
  for(const m of text.matchAll(trennung)){
   if(/(?:\b\d{1,2}|\bV)\.$/.test(text.slice(0,m.index))&&/^\s/.test(m[0]))continue
@@ -175,7 +187,7 @@ function geschichtsFeedback(area,id,aufgabe){
  }
  async function pruefen(){
   if(gestartet===revision)return
-  const nr=gestartet=revision,text=area.value,teile=geschichtsTeile(text)
+  const nr=gestartet=revision,text=area.value,teile=geschichtsTeile(text,!!aufgabe.closest('#religionen'))
   if(!teile.length){body.textContent='Schreiben Sie eine Antwort in eigenen Worten.';return}
   const status=t=>{if(nr===revision)body.textContent=t}
   status(geladen?'Aussagen werden verglichen …':'Sprachmodell wird lokal geladen. Beim ersten Mal ca. 145 MB …')

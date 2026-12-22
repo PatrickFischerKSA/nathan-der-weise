@@ -262,7 +262,17 @@ function captureQuote(){
  const vergleich=ziel.querySelector('option[value="H.4"]')
  if(displayedKey==='3.7'&&quotation.source.includes(', V. ')){
   if(!vergleich)ziel.add(new Option('Vergleichsfrage · Mendelssohn und Ringparabel','H.4'))
- }else vergleich?.remove()
+  if(!ziel.querySelector('[data-religion]')){
+   for(const f of geschichtsfragen.filter(x=>x.info)){
+    const option=new Option('Religionen · '+f.info+' · '+f.titel,'religion-'+f.id)
+    option.dataset.religion=f.id
+    ziel.add(option)
+   }
+  }
+ }else{
+  vergleich?.remove()
+  ziel.querySelectorAll('[data-religion]').forEach(o=>o.remove())
+ }
  $('quoteSource').textContent=quotation.source
  $('quotePreview').textContent='«'+text+'»'
  quoteBar.hidden=false
@@ -277,6 +287,16 @@ reader.addEventListener('click',()=>{
 $('dismissQuote').onclick=dismissQuote
 $('insertQuote').onclick=()=>{
  if(!quotation)return
+ const religion=$('quoteTarget').selectedOptions[0]?.dataset.religion
+ if(religion){
+  try{
+   sessionStorage.setItem('religionszitat','«'+quotation.text+'» (Lessing, Nathan der Weise, '+quotation.source+')')
+   location.href='geschichte.html?zitat=ring#'+religion
+  }catch{
+   $('quoteSource').textContent='Öffnen Sie die Ringparabel direkt bei der Verständnisfrage.'
+  }
+  return
+ }
  if($('quoteTarget').value==='H.4'){
   try{
    sessionStorage.setItem('ringzitat','«'+quotation.text+'» (Lessing, Nathan der Weise, '+quotation.source+')')

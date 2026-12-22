@@ -137,6 +137,7 @@ geschichtsfragen.forEach(({id,frage,titel,check,info},i)=>{
  feld.id=label.htmlFor
  feld.rows=4
  feld.value=geschichtsAntwort(id)
+ feld.setSelectionRange(feld.value.length,feld.value.length)
  feld.placeholder=info?'Ihre Antwort in zwei bis drei Sätzen …':'Ihre Antwort in drei bis fünf Sätzen …'
  const leiste=element(aufgabe,'div','','kontrolle')
  const details=element(leiste,'details','')
@@ -159,6 +160,7 @@ window.addEventListener('pageshow',e=>{
   const feld=document.getElementById('antwort-'+id)
   if(feld.value!==geschichtsAntwort(id)){
    feld.value=geschichtsAntwort(id)
+ feld.setSelectionRange(feld.value.length,feld.value.length)
    feld.dispatchEvent(new Event('input'))
   }
  }

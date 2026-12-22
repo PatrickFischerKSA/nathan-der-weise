@@ -9,13 +9,6 @@ function vergleichLesen(id,zeile,wechsel=null){
  const ziel=zeile||(id==='ringleser'?dialog.querySelector('[data-vers="2033"]'):$('glaubensfreiheit'))
  ziel.scrollIntoView({block:'center'})
 }
-function lesereferenz(id,a,b){
- const titel=id==='ringleser'?'Lessing, Nathan der Weise, Akt III, 7. Auftritt, V. ':'Porträt Moses Mendelssohn, Abs. '
- return '('+titel+a+(a===b?'':'–'+b)+')'
-}
-function lesewortlaut(text){
- return text.replace(/\s+/g,' ').trim()
-}
 function pruefeLesestelle(z){
  const q=z.q
  z.leseart=q.wert.startsWith('(Lessing')?'ringleser':'mendelssohn'
@@ -31,22 +24,6 @@ function pruefeLesestelle(z){
  z.info=stimmt?'Der Wortlaut stimmt. Ergänzen Sie eine eigene Aussage, damit deren Bezug zum Zitat geprüft werden kann.':'Prüfen Sie den Wortlaut im Lesetext und markieren Sie die Stelle erneut.'
  q.art=stimmt?'richtig':'teil'
  q.info=stimmt?'Der angegebene Textbereich enthält das Zitat.':'Wortlaut und Quellenangabe lassen sich so nicht zuordnen.'
-}
-function leseAuswahl(r,zeilen,id){
- const teile=[]
- for(const {el,nr} of zeilen){
-  if(!r.intersectsNode(el))continue
-  const teil=r.cloneRange()
-  if(!el.contains(r.startContainer))teil.setStart(el,0)
-  if(!el.contains(r.endContainer))teil.setEnd(el,el.childNodes.length)
-  const wort=lesewortlaut(teil.toString())
-  if(wort)teile.push({wort,nr})
- }
- if(!teile.length)return
- const quelle=lesereferenz(id,teile[0].nr,teile.at(-1).nr)
- const text=teile.map(t=>t.wort).join(' ')
- if(!/\p{L}/u.test(text))return
- return {zitat:'«'+text+'» '+quelle,vorschau:'«'+(text.length>64?text.slice(0,61)+'…':text)+'» '+quelle}
 }
 function vergleichsQuellen(leiste,area){
  const ring=verseAufbauen($('ringverse'),'3.7')

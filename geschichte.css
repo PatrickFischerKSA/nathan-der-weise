@@ -70,3 +70,25 @@ article{padding:clamp(18px,3vw,38px);margin:26px 0;scroll-margin-top:16px}
 .religionsfragen .medium:empty{display:none}
 .religionsfragen>a{display:inline-block;font-size:14px;margin-top:16px}
 @media print{#religionen{break-inside:auto}.religionsfragen>a{display:none}}
+.belegquellen,.belegziele{display:flex;flex-wrap:wrap;gap:7px}
+.belegquellen{margin:10px 0}
+.belegquellen button,.belegziele button,#religionsring form button{font-size:14px;padding:7px 10px}
+#religionsring{max-height:88dvh;overscroll-behavior:contain;padding:18px}
+#religionsring form{position:sticky;top:0;text-align:right;z-index:1}
+#ringlesetext{font:19px/1.5 Georgia,serif}
+#ringlesetext .verse{display:block;padding-left:3em;position:relative}
+#ringlesetext .verse::before{content:attr(data-vers);position:absolute;left:0;top:4px;font:13px system-ui;color:#45675b;user-select:none}
+#religionstext ::selection,#ringlesetext ::selection{background:#9ad9c8;color:#132e27}
+.religionswahl{background:#edf5ef;border:1px solid #aecec0;border-top:3px solid #216856;padding:12px;box-shadow:0 -2px 18px #10262320;font-size:15px;overflow-wrap:anywhere}
+body>.religionswahl{position:fixed;bottom:10px;left:50%;transform:translateX(-50%);width:min(96%,850px);border-radius:10px;z-index:1010}
+#religionsring .religionswahl{position:sticky;bottom:0;z-index:2}
+.belegvorschau{margin-bottom:8px}
+.belegziele .ziel{background:#173e3a;color:white}
+@media(max-width:600px){
+ #religionsring{padding:12px}
+ #ringlesetext{font-size:17px}
+ .religionswahl{font-size:14px;padding:8px}
+ .belegziele{display:grid;grid-template-columns:1fr 1fr;gap:4px}
+ .belegziele button{padding:6px 4px;font-size:13px}
+}
+@media print{.belegquellen,.religionswahl,#religionsring{display:none}}

@@ -36,3 +36,29 @@ function verseAufbauen(reader,k){
  })
  return verses
 }
+
+function lesereferenz(id,a,b){
+ const titel=id==='ringleser'?'Lessing, Nathan der Weise, Akt III, 7. Auftritt, V. ':'Porträt Moses Mendelssohn, Abs. '
+ return '('+titel+a+(a===b?'':'–'+b)+')'
+}
+function lesewortlaut(text){
+ return text.replace(/\s+/g,' ').trim()
+}
+function leseAuswahl(r,zeilen,id){
+ const teile=[]
+ for(const {el,nr} of zeilen){
+  if(!r.intersectsNode(el))continue
+  const teil=r.cloneRange()
+  if(!el.contains(r.startContainer))teil.setStart(el,0)
+  if(!el.contains(r.endContainer))teil.setEnd(el,el.childNodes.length)
+  const wort=lesewortlaut(teil.toString())
+  if(wort)teile.push({wort,nr})
+ }
+ if(!teile.length)return
+ const quelle=id==='infobox'
+  ?'(Infobox „Drei Religionen im Vergleich“, '+[...new Set(teile.map(t=>t.nr))].join(', ')+')'
+  :lesereferenz(id,teile[0].nr,teile.at(-1).nr)
+ const text=teile.map(t=>t.wort).join(' ')
+ if(!/\p{L}/u.test(text))return
+ return {zitat:'«'+text+'» '+quelle,vorschau:'«'+(text.length>64?text.slice(0,61)+'…':text)+'» '+quelle}
+}
