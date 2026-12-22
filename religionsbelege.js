@@ -178,6 +178,73 @@ function religionsLeserZeilen(leser,quelle){
  })
 }
 
+function zeichneFundstelle(text,quelle,f,wert){
+ const fragment=document.createDocumentFragment()
+ for(const block of quelle.blocks){
+  const {start,end,nr,el}=block
+  const zeile=element(fragment,'div','',f.ring?'ersatzvers':el.tagName==='H4'?'ersatztitel':'')
+  if(f.ring)zeile.dataset.vers=nr
+  const von=Math.max(start,f.start),bis=Math.min(end,f.end)
+  if(von>=bis)zeile.textContent=quelle.text.slice(start,end)
+  else{
+   zeile.append(quelle.text.slice(start,von))
+   const mark=element(zeile,'mark',quelle.text.slice(von,bis))
+   if(wert)markiereBeleg(mark,mark.textContent,wert.merkmale,wert.art,von-f.start)
+   zeile.append(quelle.text.slice(bis,end))
+  }
+ }
+ text.replaceChildren(fragment)
+}
+function zentriereFundstelle(text){
+ const mark=text.querySelector('mark')
+ if(!mark)return
+ const rect=mark.getBoundingClientRect()
+ text.scrollTop+=rect.top-text.getBoundingClientRect().top-(text.clientHeight-Math.min(rect.height,text.clientHeight))/2
+}
+
+function vorschauKontext(ziel,aktion,ausloeser){
+ // Erst beim Öffnen nachschlagen. Beim Laden der gespeicherten Vorschau
+ // stehen die Originaltexte noch nicht zur Verfügung.
+ const z=religionsBelege(ziel).zitate[0]
+ const dialog=element(document.body,'dialog','','vorschaukontext')
+ dialog.setAttribute('aria-labelledby','vorschaukontexttitel')
+ element(dialog,'h2',aktion+' · Vorschau').id='vorschaukontexttitel'
+ const titel=element(dialog,'div','','kontextquelle')
+ titel.setAttribute('aria-live','polite')
+ let leser
+ if(z?.treffer.length){
+  const anzeigen=f=>{
+   const quelle=religionsQuellen.find(q=>q.ring===f.ring)
+   titel.textContent=(z.mehrdeutig?'Mögliche Fundstelle · ':'')+f.quelle.slice(1,-1)
+   zeichneFundstelle(leser,quelle,f)
+   zentriereFundstelle(leser)
+  }
+  if(z.mehrdeutig){
+   const wahl=element(dialog,'select','')
+   wahl.setAttribute('aria-label','Mögliche Fundstellen')
+   z.treffer.forEach((f,i)=>wahl.add(new Option((i+1)+' · '+f.quelle,i)))
+   wahl.onchange=()=>anzeigen(z.treffer[+wahl.value])
+  }else if(z.q?.art!=='richtig'){
+   element(dialog,'p',z.q?'Die gespeicherte Quellenangabe weicht von dieser Fundstelle ab.':'Im gespeicherten Zitat fehlt die Quellenangabe.')
+  }
+  leser=element(dialog,'div','','kontextleser')
+  leser.tabIndex=0
+  leser.setAttribute('role','region')
+  leser.setAttribute('aria-label','Originaltext mit markiertem Zitat')
+  anzeigen(z.treffer[0])
+ }else{
+  titel.textContent='Der Wortlaut wurde weder in der Infobox noch in der Ringparabel gefunden.'
+  element(dialog,'blockquote',ziel)
+ }
+ element(dialog,'button','Zurück zur Vorschau').onclick=()=>dialog.close()
+ dialog.onclose=()=>{
+  dialog.remove()
+  ausloeser.focus({preventScroll:true})
+ }
+ dialog.showModal()
+ if(leser)zentriereFundstelle(leser)
+}
+
 // Vorschau und Klick verwenden denselben unveränderten Ausschnitt aus dem Verlauf.
 function wechselVorschau(parent,kennung,zurueck,wieder,ausfuehren){
  parent.replaceChildren()
@@ -192,11 +259,14 @@ function wechselVorschau(parent,kennung,zurueck,wieder,ausfuehren){
   const vorschau=element(karte,'div','','wechseltext')
   vorschau.id=kennung+'-'+aktion
   taste.setAttribute('aria-describedby',vorschau.id)
-  element(vorschau,'span','Vorschau','wechseltitel')
+  element(vorschau,'span','Vorschau · Im Kontext lesen','wechseltitel')
   const original=element(vorschau,'div','','wechseloriginal')
   const angabe=ziel.match(/\s*\([^()]*\)$/u)
-  const wortlaut=element(original,'div',angabe?ziel.slice(0,angabe.index):ziel,'wechselwortlaut')
-  wortlaut.tabIndex=0
+  const wortlaut=element(original,'button',angabe?ziel.slice(0,angabe.index):ziel,'wechselwortlaut')
+  wortlaut.type='button'
+  wortlaut.setAttribute('aria-label',label+' · Im Kontext lesen · '+wortlaut.textContent)
+  wortlaut.setAttribute('aria-haspopup','dialog')
+  wortlaut.onclick=()=>vorschauKontext(ziel,label,wortlaut)
   if(angabe)element(original,'div',angabe[0],'wechselquelle')
   else element(vorschau,'div','Ohne Quellenangabe','wechselquelle')
   taste.onclick=()=>ausfuehren(aktion,schritt,ziel)
@@ -617,32 +687,13 @@ function religionsKontext(inhalt,alt,neu,aktiv,link,auswahlleiste,einzel,verlauf
   text.tabIndex=0
   text.setAttribute('role','region')
   if(initial&&z===aktiv)fokus=text
-  function zentrum(){
-   const mark=text.querySelector('mark')
-   if(!mark)return
-   const rect=mark.getBoundingClientRect()
-   text.scrollTop+=rect.top-text.getBoundingClientRect().top-(text.clientHeight-Math.min(rect.height,text.clientHeight))/2
-  }
+  const zentrum=()=>zentriereFundstelle(text)
   function anzeigen(f,gewaehlt=false){
    bewerten(z.mehrdeutig&&!gewaehlt?{...z,fund:null}:{...z,fund:f,mehrdeutig:false})
    const quelle=religionsQuellen.find(q=>q.ring===f.ring)
    titel.textContent=(z.mehrdeutig?'Möglicher Treffer · ':z.q?.art==='falsch'?'Korrigierte Fundstelle · ':'')+f.quelle.slice(1,-1)
    text.setAttribute('aria-label',label+' · '+titel.textContent)
-   const fragment=document.createDocumentFragment()
-   for(const block of quelle.blocks){
-    const {start,end,nr,el}=block
-    const zeile=element(fragment,'div','',f.ring?'ersatzvers':el.tagName==='H4'?'ersatztitel':'')
-    if(f.ring)zeile.dataset.vers=nr
-    const von=Math.max(start,f.start),bis=Math.min(end,f.end)
-    if(von>=bis)zeile.textContent=quelle.text.slice(start,end)
-    else{
-     zeile.append(quelle.text.slice(start,von))
-     const mark=element(zeile,'mark',quelle.text.slice(von,bis))
-     if(wertung)markiereBeleg(mark,mark.textContent,werte[platz].merkmale,werte[platz].art,von-f.start)
-     zeile.append(quelle.text.slice(bis,end))
-    }
-   }
-   text.replaceChildren(fragment)
+   zeichneFundstelle(text,quelle,f,wertung?werte[platz]:null)
    if(auswahl){
     auswahl.registrieren(text,quelle.blocks.map(({nr},i)=>({nr,el:text.children[i]})),f.ring)
     auswahl.unten.firstElementChild.textContent='Markieren Sie eine Passage in einem der Texte. Sie ersetzt das aktuelle Zitat samt Quelle.'

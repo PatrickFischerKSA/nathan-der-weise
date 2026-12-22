@@ -203,3 +203,11 @@ body>.religionswahl{position:fixed;bottom:10px;left:50%;transform:translateX(-50
  .religionsvergleich .wechselkarte button{margin:0;padding:5px;font-size:12px}
  .religionsvergleich .wechselquelle{line-height:1.2}
 }
+.wechselkarte .wechseloriginal button.wechselwortlaut{display:block;width:100%;text-align:left;font:16px/1.35 Georgia,serif;color:#175648;background:transparent;border:0;border-radius:3px;padding:2px 0;text-decoration:underline;text-decoration-color:#76a69a;text-underline-offset:3px;overflow-wrap:anywhere}
+.wechselkarte .wechseloriginal button.wechselwortlaut:is(:hover,:focus-visible){background:#e2f1ea}
+.vorschaukontext{padding:clamp(12px,3vw,24px);max-height:90dvh;overflow-wrap:anywhere}
+.vorschaukontext h2{font:600 22px Georgia,serif;margin:0 0 8px}
+.vorschaukontext select{max-width:100%;margin-bottom:8px}
+.vorschaukontext .kontextleser{height:50dvh;margin-bottom:14px}
+.vorschaukontext p{font-size:14px;margin:6px 0}
+.vorschaukontext::backdrop{background:#10262380}
