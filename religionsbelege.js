@@ -356,7 +356,7 @@ function religionsVergleich(dialog,id,satz,u,urteile,alt,neu,vorher,nachher,ausw
    taste.onclick=()=>religionsKontext(inhalt,alt,neu,null,taste,auswahlleiste,quelle)
   }
  }
- if(uebernehmen)zeigeBelegverlauf(inhalt,id,satz,u,nachher,uebernehmen)
+ if(uebernehmen)zeigeBelegverlauf(inhalt,id,satz,u,nachher,uebernehmen,auswahlleiste)
  const paare=element(inhalt,'div','','belegpaar')
  const status={richtig:'Passend',teil:'Teilweise passend',falsch:'Vermutlich unpassend',offen:'Unklar'}
  const aktuell=['Neu',neu,nachher,b,grundNeu]
@@ -384,7 +384,7 @@ function religionsVergleich(dialog,id,satz,u,urteile,alt,neu,vorher,nachher,ausw
 
 // Beide Originaltexte bleiben unabhängig scrollbar. Die Positionen beziehen
 // sich auf denselben normalisierten Wortlaut wie bei der Quellenprüfung.
-function religionsKontext(inhalt,alt,neu,aktiv,link,auswahlleiste,einzel){
+function religionsKontext(inhalt,alt,neu,aktiv,link,auswahlleiste,einzel,verlauf){
  const scroll=inhalt.scrollTop
  const ansicht=document.createElement('div')
  ansicht.className='vergleichstext kontextansicht'
@@ -392,9 +392,13 @@ function religionsKontext(inhalt,alt,neu,aktiv,link,auswahlleiste,einzel){
  const auswahl=auswahlleiste?.()
  if(auswahl)fuss.replaceWith(auswahl.unten)
  inhalt.replaceWith(ansicht)
- const zurueck=element(ansicht,'button','← Zurück zur Auswertung','kontextlink')
+ const titel=ansicht.parentElement?.querySelector('#ersatztitel')
+ const bisher=titel?.textContent
+ if(verlauf) titel.textContent=neu?'Zitate im Zusammenhang vergleichen':'Zitat im Zusammenhang lesen'
+ const zurueck=element(ansicht,'button',verlauf?'← Zurück zum Zitatverlauf':'← Zurück zur Auswertung','kontextlink')
  zurueck.onclick=()=>{
   if(auswahl)auswahl.unten.replaceWith(fuss)
+  if(verlauf)titel.textContent=bisher
   ansicht.replaceWith(inhalt)
   inhalt.scrollTop=scroll
   link.focus({preventScroll:true})
@@ -414,13 +418,33 @@ function religionsKontext(inhalt,alt,neu,aktiv,link,auswahlleiste,einzel){
  const paar=element(ansicht,'div','','belegpaar')
  const zentrieren=[]
  let fokus
+ if(!neu)paar.style.gridTemplateColumns='1fr'
  for(const [label,z] of [['Bisher',alt],['Neu',neu]]){
+  if(!z)continue
   const karte=element(paar,'section','')
-  element(karte,'b',label)
+  if(verlauf&&neu){
+   const wahl=element(karte,'select','','verlaufwahl')
+   wahl.setAttribute('aria-label',z===alt?'Erster Beleg':'Zweiter Beleg')
+   for(const [i,e] of verlauf.fundstellen.entries()){
+    const name=(i+1)+' · '+(e===verlauf.jetzt?'Aktuell · ':'')+e.text
+    wahl.add(new Option(name,i,false,e.z===z))
+   }
+   const feld=element(karte,'div','')
+   function wechseln(){
+    const e=verlauf.fundstellen[+wahl.value]
+    feld.replaceChildren()
+    zeigeStelle(feld,e.z,wahl.getAttribute('aria-label'),false)
+   }
+   wahl.onchange=wechseln
+   zeigeStelle(feld,z,wahl.getAttribute('aria-label'),true)
+  }else zeigeStelle(karte,z,verlauf?'Fundstelle':label,true)
+ }
+ function zeigeStelle(karte,z,label,initial){
+  if(!verlauf||!neu)element(karte,'b',label)
   if(!z.treffer.length){
    element(karte,'blockquote','«'+z.wort+'»')
    element(karte,'p','Der Wortlaut wurde in keinem der beiden Texte gefunden.')
-   continue
+   return
   }
   const titel=element(karte,'div','','kontextquelle')
   if(z.mehrdeutig){
@@ -432,7 +456,7 @@ function religionsKontext(inhalt,alt,neu,aktiv,link,auswahlleiste,einzel){
   const text=element(karte,'div','','kontextleser')
   text.tabIndex=0
   text.setAttribute('role','region')
-  if(z===aktiv)fokus=text
+  if(initial&&z===aktiv)fokus=text
   function zentrum(){
    const mark=text.querySelector('mark')
    if(!mark)return
@@ -464,7 +488,7 @@ function religionsKontext(inhalt,alt,neu,aktiv,link,auswahlleiste,einzel){
    zentrum()
   }
   anzeigen(z.treffer[0])
-  zentrieren.push(zentrum)
+  if(initial)zentrieren.push(zentrum)
  }
  for(const fn of zentrieren)fn()
  fokus.focus({preventScroll:true})
@@ -495,7 +519,7 @@ function loescheReligionsverlauf(id){
  religionsVerlaeufe.delete(id)
  try{localStorage.removeItem('nathan-belege-v1-'+id)}catch{}
 }
-function zeigeBelegverlauf(inhalt,id,satz,u,aktuell,uebernehmen){
+function zeigeBelegverlauf(inhalt,id,satz,u,aktuell,uebernehmen,auswahlleiste){
  const liste=[]
  for(const text of religionsVerlauf(id)){
   const z=religionsBelege(text).zitate[0]
@@ -504,7 +528,22 @@ function zeigeBelegverlauf(inhalt,id,satz,u,aktuell,uebernehmen){
   const sicher=z.fund&&!z.mehrdeutig
   const zitat=sicher?'«'+z.wort+'» '+z.fund.quelle:null
   const grund=religionsBegruendung(id,satz,z,art,hinweis)
-  liste.push({text,zitat,wort:z.wort,art,grund,quelle:z.q?.art==='richtig'?'':z.quellenhinweis})
+  liste.push({z,text,zitat,wort:z.wort,art,grund,quelle:z.q?.art==='richtig'?'':z.quellenhinweis})
+ }
+ const fundstellen=liste.filter(e=>e.z.treffer.length)
+ const jetzt=fundstellen.find(e=>e.text===aktuell)
+ function kontextlink(parent,e){
+  if(!e.z.treffer.length){
+   element(parent,'small','Kein wörtlicher Treffer in der Infobox oder der Ringparabel.')
+   return
+  }
+  const name=e.z.mehrdeutig?'Mögliche Fundstellen':e.z.fund.ring?'Ringparabel':'Infobox'
+  const link=element(parent,'button',name+' im Kontext lesen','kontextlink')
+  link.setAttribute('aria-label',link.textContent+' · '+e.wort.slice(0,80))
+  link.onclick=()=>{
+   const partner=e!==jetzt&&jetzt?jetzt:fundstellen.find(t=>t!==e)
+   religionsKontext(inhalt,e.z,partner?.z,e.z,link,auswahlleiste,null,{fundstellen,jetzt})
+  }
  }
  const box=element(inhalt,'section','','belegverlauf')
  const geeignet=liste.filter(e=>e.art==='richtig'&&e.zitat)
@@ -521,6 +560,7 @@ function zeigeBelegverlauf(inhalt,id,satz,u,aktuell,uebernehmen){
  else{
   const favorit=beste.find(e=>e.text===aktuell)||beste.find(e=>!e.quelle)||beste[0]
   element(box,'blockquote',favorit.zitat)
+  kontextlink(box,favorit)
   element(box,'p',favorit.grund)
   if(geeignet.some(e=>e.wort!==favorit.wort&&e.wort.includes(favorit.wort)))element(box,'p','Der längere Beleg enthält dieselbe Passage. Schon dieser kürzere Ausschnitt zeigt den entscheidenden Zusammenhang.')
   if(besteTexte.size>1)element(box,'p','Weitere gleich bewertete Stellen sind in der Liste gekennzeichnet.')
@@ -536,6 +576,7 @@ function zeigeBelegverlauf(inhalt,id,satz,u,aktuell,uebernehmen){
   const status=e.text===aktuell?'Aktuell · ':''
   element(eintrag,'b',status+(beste.includes(e)?(geeignet.length?'Beste Bewertung':'Teilbeleg'):namen[e.art]))
   element(eintrag,'blockquote',e.text)
+  kontextlink(eintrag,e)
   element(eintrag,'p',e.grund)
   if(e.quelle)element(eintrag,'p',e.quelle)
   if(e.zitat&&e.zitat!==aktuell){

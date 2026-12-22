@@ -150,3 +150,6 @@ body>.religionswahl{position:fixed;bottom:10px;left:50%;transform:translateX(-50
 .belegverlauf summary{cursor:pointer;font-weight:600}
 .verlaufseintrag{padding:12px 0;border-top:1px solid #bed2c7;margin-top:10px}
 .verlaufseintrag:last-child{padding-bottom:0}
+.belegverlauf .kontextlink{display:block}
+.kontextansicht .verlaufwahl{width:100%;min-width:0;text-overflow:ellipsis;padding:7px;font-size:14px}
+.kontextansicht .verlaufwahl+div{min-width:0;display:flex;flex:1;flex-direction:column}
