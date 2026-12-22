@@ -121,6 +121,60 @@ function bildfrage(panel,id,player,start,dialog,orte){
   const nr=geprueft=revision
   const belege=bildbelege(area.value)
   const teile=bildaussagen(area.value,belege)
+  function ersatzwahl(parent,z,thema){
+   const auswahl=quellen.filter(q=>q.id===id)
+   const start=z.start,ende=z.quelle?.end??z.end
+   const details=add(parent,'details','','popupZitat')
+   add(details,'summary','Zitat mit Quelle ersetzen')
+   const abschnitt=add(details,'select')
+   abschnitt.setAttribute('aria-label','Abschnitt der Ortsinfo')
+   const rubrik=ortshinweise[id][thema][0]
+   for(const q of auswahl){
+    const passt=q.name.startsWith(rubrik)
+    const option=add(abschnitt,'option',q.name+(passt?' · Vorschlag':''))
+    option.selected=passt
+   }
+   add(details,'p','Übernehmen Sie den ganzen Absatz oder markieren Sie darin einen kürzeren Beleg.')
+   const original=add(details,'textarea')
+   original.readOnly=true
+   original.rows=5
+   original.setAttribute('aria-label','Originaltext zum Markieren')
+   const quelle=add(details,'div')
+   const uebernehmen=add(details,'button')
+   function auszug(){
+    const {value,selectionStart:a,selectionEnd:b}=original
+    return a===b?value:value.slice(a,b).trim()
+   }
+   function aktualisieren(){
+    uebernehmen.textContent=original.selectionStart===original.selectionEnd?'Zitat durch Absatz ersetzen':'Zitat durch Auswahl ersetzen'
+    uebernehmen.disabled=!/[\p{L}\d]/u.test(auszug())
+   }
+   function wechseln(){
+    const q=auswahl[abschnitt.selectedIndex]
+    original.value=q.text
+    original.setSelectionRange(0,0)
+    original.scrollTop=0
+    quelle.textContent=q.angabe
+    aktualisieren()
+   }
+   abschnitt.onchange=wechseln
+   for(const event of ['select','selectionchange','pointerup','keyup'])original.addEventListener(event,aktualisieren)
+   wechseln()
+   uebernehmen.onclick=()=>{
+    if(nr!==revision||!dialog.open)return
+    const wort=auszug()
+    if(!/[\p{L}\d]/u.test(wort))return
+    const neu=ortszitat(wort,quelle.textContent)
+    schliesseTipp()
+    area.setRangeText(neu,start,ende,'select')
+    area.dispatchEvent(new Event('input',{bubbles:true}))
+    area.focus({preventScroll:true})
+    area.scrollIntoView({block:'nearest'})
+    clearTimeout(timer)
+    box.open=true
+    pruefen()
+   }
+  }
   function anzeigen(urteile){
    const befund={ohneFilm:true,zitate:[],stellen:[]}
    belege.forEach((z,i)=>{
@@ -134,12 +188,14 @@ function bildfrage(panel,id,player,start,dialog,orte){
      btn.onclick=()=>feld.select(ziel)
      if(!stelle)return
      liste.push({...stelle,art,inhalt(){
-      const p=document.createElement('p')
+      const hinweisbox=document.createElement('div')
+      const p=add(hinweisbox,'p')
       add(p,'b',titel)
       p.append(hinweis)
       if(!z.quelle)p.append(' '+angabe[1])
-      hilfen(p,thema)
-      return p
+      ersatzwahl(hinweisbox,z,thema)
+      hilfen(add(hinweisbox,'p'),thema)
+      return hinweisbox
      }})
     }
     eintrag('Zitat',z,beleg,befund.zitate)
@@ -201,6 +257,11 @@ function bildfrage(panel,id,player,start,dialog,orte){
 
 // Die vier Absätze der Ortsinfo sind die zitierbare Quelle. Bei einer
 // Auswahl über Überschriften hinweg erhält jeder Auszug seinen eigenen Beleg.
+function ortszitat(wort,quelle){
+ const text=/[«»]/.test(wort)?'„'+wort+'“':'«'+wort+'»'
+ return text+' '+quelle
+}
+
 function ortszitate(dialog,panel,area,id,add){
  const absaetze=[...panel.querySelectorAll(':scope > p')]
  const hilfe=add(panel,'div','Markieren Sie Text in der Ortsinfo, um ihn mit Quelle in Ihre Antwort einzufügen.','ortszitathilfe')
@@ -242,8 +303,7 @@ function ortszitate(dialog,panel,area,id,add){
    const wort=teil.toString().trim()
    if(!/[\p{L}\d]/u.test(wort))continue
    const quelle='(Ortsinfo „'+ortsfragen[id].title+'“, '+p.previousElementSibling.textContent+')'
-   const text=/[«»]/.test(wort)?'„'+wort+'“':'«'+wort+'»'
-   teile.push(text+' '+quelle)
+   teile.push(ortszitat(wort,quelle))
   }
   if(!teile.length)return leeren()
   zitat=teile.join(' ')
@@ -303,10 +363,12 @@ function bildaussagen(antwort,belege=bildbelege(antwort)){
 function bildbelege(antwort){
  const belege=[]
  // Auch ohne Klammer oder bei falscher Quelle bleibt der Auszug fremder Text.
- const muster=/(«[^»\n]+»|„[^“\n]+“|"[^"\n]+"|“[^”\n]+”)(?:[ \t]*(\([^()\n]*\)|\(Ortsinfo[^\n)]*$))?/giu
+ const muster=/(«[^»\n]+»|„[^“\n]+“|"[^"\n]+"|“[^”\n]+”)(?:[ \t]*(\([^()\n]*\)|\(Ortsinfo\s+„[^“\n]+“,\s*(?:Geschichte des Ortes|Judentum|Christentum|Islam)(?=\s|[.!?,;:]|$)))?/giu
  for(const m of antwort.matchAll(muster)){
   const start=m.index,end=start+m[1].length
-  const quelle=m[2]?{start:start+m[0].length-m[2].length,end:start+m[0].length,text:m[2]}:null
+  // Freie Anmerkungen in Klammern gehören zur Antwort.
+  const istQuelle=m[2]&&/^\(\s*(?:(?:ortsinfo|quelle)\b|[„«"]?(?:felsendom|tempelberg|westmauer|geschichte des ortes|judentum|christentum|islam)[“»"]?\s*[,·)])/i.test(m[2])
+  const quelle=istQuelle?{start:start+m[0].length-m[2].length,end:start+m[0].length,text:m[2]}:null
   belege.push({start,end,text:m[1].slice(1,-1),quelle})
  }
  return belege
