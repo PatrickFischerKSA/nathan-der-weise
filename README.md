@@ -170,3 +170,13 @@ Im Vergleich stehen die beiden Belege mit den benachbarten Transkriptabschnitten
 In beiden Transkriptausschnitten des Vergleichs lässt sich eine weitere Stelle markieren. „Ganzes Transkript“ erweitert den jeweiligen Ausschnitt auf alle 304 Abschnitte. Die Vorschau zeigt Wortlaut und Zeitbereich. „Als neuen Beleg übernehmen“ ersetzt das aktuell eingesetzte Zitat und aktualisiert den Vergleich. Der ursprüngliche Beleg bleibt auch bei mehreren Ersetzungen innerhalb des Vergleichs wiederherstellbar.
 
 Der Vergleich zeigt die bisher gewählten Zitate pro Hörfrage und Aussage. Sie bleiben in diesem Browser unter `lessing-belege-v1-H.*` gespeichert. Gleicher Wortlaut an derselben Fundstelle erscheint einmal. Eine geänderte Aussage beginnt einen eigenen Verlauf. Über „Alle Belege vergleichen“ lässt sich der Verlauf aus dem Zitathinweis erneut öffnen. Beim Vergleich werden die Belege neu bewertet. Nur inhaltlich passende, bestätigte Fundstellen kommen für die Empfehlung infrage. Bei ähnlich hoher semantischer Übereinstimmung werden mehrere Kandidaten angezeigt. Mit einem Klick wird der gewählte Beleg samt geprüfter Zeit an der aktuellen Stelle eingesetzt.
+
+### Porträts der Aufklärung
+
+In der Audio-Einführung öffnen die Porträts einen Hintergrundtext und die zugehörige Hörstelle. Direkte Einstiege sind `einfuehrung.html#lessing`, `einfuehrung.html#mendelssohn` und `einfuehrung.html#goeze`.
+
+- [Lessing von Anton Graff, 1771](https://commons.wikimedia.org/wiki/File:Gotthold_Lessing.jpg) · gemeinfrei
+- [Mendelssohn-Büste nach Jean-Pierre-Antoine Tassaert](https://commons.wikimedia.org/wiki/File:Moses.Mendelssohn.jpg) · Foto von Membeth, 2014, CC0
+- [Goeze von Franz Conrad Löhr nach Georg Ludwig Eckhardt, 1786](https://commons.wikimedia.org/wiki/File:Goeze_SUB_hh_007_web-1050.jpg) · gemeinfrei
+
+Der Mendelssohn-Text stützt sich auf das [Jüdische Museum Berlin](https://www.jmberlin.de/feature-moses-mendelssohn) und die [Stanford Encyclopedia of Philosophy](https://plato.stanford.edu/entries/mendelssohn/).
