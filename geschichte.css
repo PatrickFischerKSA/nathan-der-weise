@@ -106,3 +106,17 @@ body>.religionswahl{position:fixed;bottom:10px;left:50%;transform:translateX(-50
 .ersatzvers::before{content:attr(data-vers);position:absolute;left:0;top:4px;font:13px system-ui;color:#45675b;user-select:none}
 .religionsersatz .belegvorschau{max-height:12dvh;overflow:auto}
 .religionsersatz button:disabled{opacity:.55;cursor:default}
+.religionsvergleich[open]{display:grid;grid-template-rows:auto minmax(0,1fr) auto;max-height:90dvh;overflow:hidden;padding:0;overflow-wrap:anywhere}
+.religionsvergleich header,.vergleichsende{padding:12px 18px;background:#edf3ee;color:#173e3a;position:static}
+.religionsvergleich h2{font:600 23px/1.2 Georgia,serif;margin:4px 0}
+.vergleichstext{padding:16px;overflow:auto;overscroll-behavior:contain;font-size:16px}
+.vergleichstext p{margin:4px 0 12px}
+.belegpaar{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.belegpaar section{padding:12px;border-top:4px solid #727977;background:#f6f5ee}
+.belegpaar .richtig{border-color:#247650;background:#edf6ef}
+.belegpaar .teil{border-color:#b57914;background:#fff5db}
+.belegpaar .falsch{border-color:#a93c27;background:#fcf0eb}
+.belegpaar blockquote{font:17px/1.4 Georgia,serif;margin:10px 0;max-height:18dvh;overflow:auto}
+.vergleichstext .quellenvergleich{margin:14px 0}
+.vergleichsende{text-align:right}
+@media(max-width:620px){.belegpaar{grid-template-columns:1fr}.religionsvergleich h2{font-size:20px}}

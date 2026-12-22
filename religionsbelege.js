@@ -154,7 +154,7 @@ function zeigeReligionsbelege(body,area,id,befund,teile,urteile,wahl,wechsel,ver
    element(aktionen,'b','Zitat ersetzen')
    for(const quelle of religionsQuellen){
     element(aktionen,'button',quelle.ring?'Aus der Ringparabel wählen':'Aus der Infobox wählen').onclick=()=>{
-     religionsErsatz(area,z,quelle,teile[i]?.satz,u?.thema,id,wahl)
+     religionsErsatz(area,z,quelle,teile[i]?.satz,u,id,wahl,urteile)
     }
    }
    return div
@@ -165,7 +165,8 @@ function zeigeReligionsbelege(body,area,id,befund,teile,urteile,wahl,wechsel,ver
 }
 
 // Die Auswahl bleibt bis zur Bestätigung unabhängig vom Antwortfeld.
-function religionsErsatz(area,z,quelle,satz,thema,id,wahl){
+function religionsErsatz(area,z,quelle,satz,u,id,wahl,urteile){
+ const thema=u?.thema
  schliesseTipp()
  const vorher=area.value,end=z.q?.end??z.end
  const dialog=element(document.body,'dialog','','religionsersatz')
@@ -211,7 +212,9 @@ function religionsErsatz(area,z,quelle,satz,thema,id,wahl){
   area.dispatchEvent(new Event('input',{bubbles:true}))
   // Bei der erneuten Prüfung gelten die manuell zugewiesenen Aussagen weiter.
   for(const [start,i] of zuordnung)wahl.set(start>=end?start+delta:start,i)
-  dialog.close()
+  document.removeEventListener('selectionchange',markieren)
+  const neu=religionsBelege(auswahl.zitat).zitate[0]
+  religionsVergleich(dialog,id,satz,u,urteile,z,neu,vorher.slice(z.start,end),auswahl.zitat)
  }
  dialog.onclose=()=>{
   document.removeEventListener('selectionchange',markieren)
@@ -222,4 +225,91 @@ function religionsErsatz(area,z,quelle,satz,thema,id,wahl){
  dialog.showModal()
  const ziel=quelle.ring?(id==='richter'&&thema===0?1962:2043):id==='jesus'?geschichtsKriterien.jesus[thema]?.[0]:null
  zeilen.find(t=>t.nr===ziel)?.el.scrollIntoView({block:'center'})
+}
+
+// Beide Belege beziehen sich auf denselben Satz, auch bei manueller Zuordnung.
+function religionsBegruendung(id,satz,z,art,hinweis){
+ if(art==='offen'||!z.fund)return hinweis
+ if(art==='falsch'){
+  if(z.fund.ring&&id!=='richter')return id==='jesus'?'Die Ringparabel beschreibt keine religiöse Sicht auf Jesus.':'Die Ringparabel benennt hier keine gemeinsame Glaubensüberzeugung der drei Religionen.'
+  if(id==='richter'&&!z.fund.ring)return 'Die Infobox gibt den Wortlaut des Richters und den Streit um die Ringe nicht wieder.'
+  if(id==='jesus'&&hinweis.includes('Spalte'))return 'Der Beleg stammt aus dem Abschnitt „'+z.fund.a+'“. '+hinweis.split('. ')[0]+'.'
+  if(id==='richter'&&hinweis.startsWith('Unterscheiden')){
+   if(/nicht erweislich|unerweislich/i.test(z.wort))return 'Die Passage erklärt die Schwierigkeit des Beweises. Ein Beispiel für das Handeln der Söhne fehlt.'
+   if(/wohltun|sanftmut|verträglichkeit/i.test(z.wort))return 'Die Passage nennt eine Haltung der Söhne. Warum der Richter die Echtheit nicht klären kann, bleibt hier offen.'
+  }
+  return hinweis.split('. ')[0].replace(/[.]?$/,'.')
+ }
+ const details=[]
+ function erklaere(begriff,muster,grund){
+  const wort=z.wort.match(muster)?.[0]
+  if(wort&&begriff.test(satz))details.push('«'+wort+'» '+grund)
+ }
+ if(id==='abraham'&&z.fund.a==='Gemeinsamkeiten'){
+  erklaere(/gott|monothe/i,/einem Gott/i,'benennt die Zahl der verehrten Götter.')
+  erklaere(/abraham|ibrahim|stammvater/i,/berufen sich auf Abraham/i,'beschreibt die gemeinsame religiöse Überlieferung.')
+  erklaere(/ibrahim/i,/im Islam Ibrahim genannt/i,'verknüpft die beiden Namen ausdrücklich.')
+  if(details.length)erklaere(/./,/alle drei Religionen/i,'zeigt, für wen diese Aussage gilt.')
+ }else if(id==='jesus'&&!z.fund.ring){
+  erklaere(/prophet|gesandt/i,/Jesus \(Isa\) als Propheten/i,'ordnet Jesus die von Ihnen beschriebene Rolle zu.')
+  erklaere(/messias|sohn/i,/weder als Messias noch als Sohn Gottes/i,'schliesst beide Rollen ausdrücklich aus. Die Verneinung bestimmt hier den Sinn.')
+  erklaere(/sohn/i,/kein Sohn Gottes/i,'macht die Ablehnung dieser Zuschreibung deutlich.')
+  erklaere(/messias|sohn/i,/Jesus als Messias und Sohn Gottes/i,'verbindet Jesus ausdrücklich mit beiden Bezeichnungen.')
+  if(details.length)details.push('Die Stelle stammt aus dem Abschnitt „'+z.fund.a+'“.')
+ }else if(id==='richter'&&z.fund.ring){
+  erklaere(/entscheid|beweis|echte|nachweis|erweis|welcher|erkenn/i,/nicht erweislich|unerweislich/i,'zeigt, warum ein eindeutiges Urteil über die Echtheit scheitert.')
+  erklaere(/gutes tun|helf|hilf|wohlt|handel|taten/i,/Wohltun/i,'nennt eine konkrete Handlung zugunsten anderer.')
+  erklaere(/sanft|mild|fried/i,/Sanftmut/i,'beschreibt einen milden Umgang mit anderen.')
+  erklaere(/verträg|fried|toler/i,/herzlicher Verträglichkeit/i,'beschreibt den Umgang der Brüder miteinander.')
+  erklaere(/liebe|vorurteil/i,/von Vorurteilen freien Liebe/i,'erklärt, welche Art von Liebe der Richter meint.')
+  erklaere(/ergeben|gott/i,/Ergebenheit in Gott/i,'benennt die religiöse Haltung, die Sie ansprechen.')
+ }
+ if(art==='teil')details.push(hinweis.split('. ')[0].replace(/[.]?$/,'.'))
+ else if(!details.length)details.push(hinweis)
+ return details.join(' ')
+}
+
+function religionsVergleich(dialog,id,satz,u,urteile,alt,neu,vorher,nachher){
+ const bewerten=z=>religionsBelegUrteil(id,z,satz,u)
+ const [a,grundAlt]=bewerten(alt),[b,grundNeu]=bewerten(neu)
+ const rang={falsch:0,teil:1,richtig:2}
+ const gleich=alt.wort===neu.wort
+ const titel=gleich?'Der Wortlaut ist gleich geblieben':
+  a==='offen'||b==='offen'?'Die Belegkraft lässt sich noch nicht sicher vergleichen':
+  rang[b]>rang[a]?'Das neue Zitat passt besser':
+  rang[b]<rang[a]?'Das bisherige Zitat passte besser':
+  b==='richtig'?'Beide Zitate stützen Ihre Aussage':'Das neue Zitat zeigt noch keine klare Verbesserung'
+ const quelle=neu.q?.art!=='richtig'?neu.quellenhinweis:
+  alt.q?.art==='richtig'?'Beide Quellenangaben stimmen.':
+  !alt.q?'Die fehlende Quellenangabe ist jetzt ergänzt.':
+  alt.q.art==='falsch'?'Die falsche Quellenangabe ist jetzt korrigiert.':'Die neue Fundstelle lässt sich im Original bestätigen.'
+ const offen=geschichtsLuecken(id,new Set(urteile.flatMap(t=>t.abgedeckt)))
+ const naechster=b!=='richtig'?(grundNeu.includes('. ')?grundNeu.slice(grundNeu.indexOf('. ')+2):grundNeu):u?.art!=='richtig'?u?.hinweis:
+  offen.length?'Prüfen Sie auch diesen Aspekt Ihrer Antwort. '+offen[0]:
+  'Für diese Aussage ist keine weitere Lücke erkennbar. Prüfen Sie, ob Sie die Bedeutung des Zitats in eigenen Worten erklärt haben.'
+ dialog.className='religionsvergleich'
+ dialog.replaceChildren()
+ const kopf=element(dialog,'header','')
+ element(kopf,'small','Zitatvergleich · Automatische Einschätzung')
+ element(kopf,'h2',titel).id='ersatztitel'
+ const inhalt=element(dialog,'div','','vergleichstext')
+ inhalt.tabIndex=0
+ if(satz){
+  element(inhalt,'b','Ihre Aussage')
+  element(inhalt,'p',satz)
+ }
+ const paare=element(inhalt,'div','','belegpaar')
+ const status={richtig:'Passend',teil:'Teilweise passend',falsch:'Vermutlich unpassend',offen:'Unklar'}
+ for(const [label,z,text,art,grund] of [['Bisher',alt,vorher,a,grundAlt],['Neu',neu,nachher,b,grundNeu]]){
+  const card=element(paare,'section','',art)
+  element(card,'b',label+' · '+status[art])
+  element(card,'blockquote',text)
+  element(card,'p',religionsBegruendung(id,satz,z,art,grund))
+ }
+ element(inhalt,'p',quelle,'quellenvergleich')
+ element(inhalt,'b','Nächster Schritt')
+ element(inhalt,'p',naechster)
+ const fuss=element(dialog,'div','','vergleichsende')
+ element(fuss,'button','Zurück zur Antwort').onclick=()=>dialog.close()
+ inhalt.focus({preventScroll:true})
 }
