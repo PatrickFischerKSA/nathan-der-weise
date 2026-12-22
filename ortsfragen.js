@@ -91,6 +91,7 @@ function bildfrage(panel,id,player,start,dialog){
  area.placeholder='Schreiben Sie zu jedem Teil einen Satz.'
  area.rows=4
  try{area.value=localStorage.getItem(key)||''}catch{}
+ ortszitate(dialog,panel,area,id,add)
  const feld=markierfeld(area)
  const speicher=add(block,'div',area.value?'Lokal gespeichert':'Ihre Antwort bleibt in diesem Browser.','hint')
  const box=add(block,'details','','feedback')
@@ -117,14 +118,7 @@ function bildfrage(panel,id,player,start,dialog){
  async function pruefen(){
   if(!dialog.open||revision===geprueft)return
   const nr=geprueft=revision
-  const teile=[]
-  const text=area.value.replace(/\b(?:n|v)\.\s*Chr\.|\b\d+\.(?=\s*[a-zäöü])/gi,wort=>wort.replaceAll('.','·'))
-  for(const m of text.matchAll(/[^\n;.!?]+[.!?]*/gu)){
-   const satz=area.value.slice(m.index,m.index+m[0].length).trim()
-   if(!/\p{L}/u.test(satz))continue
-   const start=m.index+m[0].length-m[0].trimStart().length,end=start+satz.length
-   teile.push({satz,start,end,ranges:[[start,end]]})
-  }
+  const teile=bildaussagen(area.value)
   if(!teile.length){body.textContent='Schreiben Sie Ihre Antwort in eigenen Worten.';return}
   const status=t=>{if(nr===revision&&dialog.open)body.textContent=t}
   status(geladen?'Aussagen werden verglichen …':'Das Sprachmodell wird lokal geladen. Beim ersten Mal ca. 145 MB.')
@@ -174,4 +168,104 @@ function bildfrage(panel,id,player,start,dialog){
  }
  dialog.addEventListener('close',()=>{clearTimeout(timer);revision++;feld.clear()})
  return block
+}
+
+// Die vier Absätze der Ortsinfo sind die zitierbare Quelle. Bei einer
+// Auswahl über Überschriften hinweg erhält jeder Auszug seinen eigenen Beleg.
+function ortszitate(dialog,panel,area,id,add){
+ const absaetze=[...panel.querySelectorAll(':scope > p')]
+ const hilfe=add(panel,'div','Markieren Sie Text in der Ortsinfo, um ihn mit Quelle in Ihre Antwort einzufügen.','ortszitathilfe')
+ panel.prepend(hilfe)
+ const bar=document.createElement('div')
+ bar.className='ortszitatwahl'
+ bar.setAttribute('role','group')
+ bar.setAttribute('aria-label','Auswahl für die Bildfrage')
+ const vorschau=add(bar,'div','','ortszitatvorschau')
+ vorschau.setAttribute('aria-live','polite')
+ const aktionen=add(bar,'div','','ortszitattasten')
+ const ok=add(aktionen,'button','Als Zitat übernehmen')
+ const weg=add(aktionen,'button','Verwerfen')
+ let position=area.value.length
+ function merken(){position=area.selectionEnd}
+ for(const event of ['input','keyup','pointerup','select','blur'])area.addEventListener(event,merken)
+ area.addEventListener('selectionchange',()=>{
+  if(document.activeElement===area&&getSelection().isCollapsed)merken()
+ })
+ let zitat=''
+ function leeren(){
+  zitat=''
+  bar.remove()
+ }
+ function markieren(){
+  const sel=getSelection()
+  if(!dialog.open||!sel.rangeCount||sel.isCollapsed){
+   if(!bar.contains(document.activeElement))leeren()
+   return
+  }
+  const r=sel.getRangeAt(0)
+  if(!absaetze.some(p=>p.contains(r.startContainer))||!absaetze.some(p=>p.contains(r.endContainer)))return leeren()
+  const teile=[]
+  for(const p of absaetze){
+   if(!r.intersectsNode(p))continue
+   const teil=r.cloneRange()
+   if(!p.contains(r.startContainer))teil.setStart(p,0)
+   if(!p.contains(r.endContainer))teil.setEnd(p,p.childNodes.length)
+   const wort=teil.toString().trim()
+   if(!/[\p{L}\d]/u.test(wort))continue
+   const quelle='(Ortsinfo „'+ortsfragen[id].title+'“, '+p.previousElementSibling.textContent+')'
+   const text=/[«»]/.test(wort)?'„'+wort+'“':'«'+wort+'»'
+   teile.push(text+' '+quelle)
+  }
+  if(!teile.length)return leeren()
+  zitat=teile.join(' ')
+  vorschau.textContent=zitat
+  if(!bar.isConnected)dialog.append(bar)
+ }
+ bar.onmousedown=e=>e.preventDefault()
+ weg.onclick=()=>{leeren();getSelection().removeAllRanges()}
+ ok.onclick=()=>{
+  if(!zitat)return
+  const pos=Math.min(position,area.value.length),links=area.value.slice(0,pos),rechts=area.value.slice(pos)
+  const davor=links&&!/[\s([]$/.test(links)?' ':''
+  const danach=rechts&&!/^[\s.,!?:;)\]]/.test(rechts)?' ':''
+  const text=davor+zitat+danach
+  leeren()
+  getSelection().removeAllRanges()
+  area.setRangeText(text,pos,pos,'end')
+  area.dispatchEvent(new Event('input',{bubbles:true}))
+  area.focus({preventScroll:true})
+  area.scrollIntoView({block:'center'})
+ }
+ document.addEventListener('selectionchange',markieren)
+ dialog.addEventListener('close',()=>{
+  document.removeEventListener('selectionchange',markieren)
+  leeren()
+ },{once:true})
+}
+
+function bildaussagen(antwort){
+ // Auszüge samt Quellen maskieren, damit nur eigene Aussagen bewertet werden.
+ const zitate=[]
+ const ohne=antwort.replace(/(?:«[^»\n]+»|„[^“\n]+“)\s*\(Ortsinfo „[^“\n]+“, [^()\n]+\)/gu,(beleg,start)=>{
+  zitate.push({start,end:start+beleg.length})
+  return ' '.repeat(beleg.length)
+ })
+ const teile=[]
+ const text=ohne.replace(/\b(?:n|v)\.\s*Chr\.|\b\d+\.(?=\s*[a-zäöü])/gi,wort=>wort.replaceAll('.','·'))
+ for(const m of text.matchAll(/[^\n;.!?]+[.!?]*/gu)){
+  const roh=ohne.slice(m.index,m.index+m[0].length)
+  const satz=roh.trim().replace(/\s+/g,' ').replace(/ +([,.!?])/g,'$1')
+  if(!/\p{L}/u.test(satz))continue
+  const start=m.index+roh.length-roh.trimStart().length,end=m.index+roh.trimEnd().length
+  const ranges=[]
+  let pos=start
+  for(const z of zitate){
+   if(z.start<start||z.start>=end)continue
+   ranges.push([pos,z.start])
+   pos=z.end
+  }
+  if(pos<end)ranges.push([pos,end])
+  teile.push({satz,start,end,ranges})
+ }
+ return teile
 }

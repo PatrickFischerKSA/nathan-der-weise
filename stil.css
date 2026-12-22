@@ -368,3 +368,17 @@ dialog.fortschritt{width:min(92vw,490px);max-height:85dvh;overflow:auto;overscro
  .stadtfilm .stadtfilminhalt{display:block;overflow:auto}
  .stadtfilm .ortsinfo{overflow:visible}
 }
+.stadtfilm[open]:has(.ortszitatwahl){grid-template-rows:auto minmax(0,1fr) auto}
+.ortszitathilfe{font:14px/1.4 system-ui;color:#27594d;margin-bottom:12px}
+.stadtfilm .ortsinfo>p{user-select:text;-webkit-user-select:text}
+.stadtfilm .ortsinfo>p::selection{background:#9ad9c8;color:#132e27}
+.ortszitatwahl{padding:10px 12px;background:#edf3ee;border-top:3px solid #216856;border-radius:6px}
+.ortszitatvorschau{max-height:12dvh;overflow:auto;overflow-wrap:anywhere;font:16px/1.4 Georgia,serif}
+.ortszitattasten{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.ortszitattasten button{font-size:14px;padding:8px 10px}
+.ortszitattasten button:first-child{background:#173e3a;color:white}
+@media(max-width:480px){
+ .ortszitatwahl{padding:6px}
+ .ortszitattasten button{font-size:13px;padding:7px}
+ .stadtfilm:has(.ortszitatwahl) video{max-height:19dvh}
+}
