@@ -157,10 +157,13 @@ function lesemotive(z){
  }
  return m
 }
-function pruefeLesebelege(zitate,teile,urteile){
+function pruefeLesebelege(zitate,teile,urteile,verlauf=[]){
  const liste=zitate.filter(z=>z.leseart&&z.q.art==='richtig')
- for(const z of liste)z.motive=lesemotive(z)
- for(const z of liste){
+ const kandidaten=new Set([...liste,...verlauf.filter(z=>z.q?.art==='richtig')])
+ for(const z of kandidaten)z.motive=lesemotive(z)
+ for(const z of kandidaten){
+  // Nur die anderen Belege der aktuellen Antwort dürfen einen Kandidaten ergänzen.
+  const weitere=liste.filter(t=>t.start!==z.start&&t.i===z.i&&belegId(t)!==belegId(z))
   const s=teile[z.i].satz,u=urteile[z.i],w=lesewortlaut(z.wort)
   const [[treffer,wert]]=u.bezug
   const verneint=/\b(nicht|niemand|kein\w*|nie|weder|unmöglich)\b/i.test(s)
@@ -182,7 +185,6 @@ function pruefeLesebelege(zitate,teile,urteile){
   const paar=vergleich?[pflicht?'trennung':'gewissen',handlung?'taten':'freiheit']:
    ring&&handlung&&nachweis?['beweis','taten']:null
   if(paar)ziel=paar.find(k=>z.motive.has(k))||paar[vergleich&&z.leseart==='ringleser'?1:0]
-  const weitere=liste.filter(t=>t!==z&&t.i===z.i)
   if(ziel==='trennung'&&z.motive.size===1){
    const seite=['gesetz','gewissen'].find(k=>z.motive.has(k))
    if(!paar&&seite&&weitere.some(t=>t.motive.has(seite==='gesetz'?'gewissen':'gesetz')))ziel=seite
@@ -216,7 +218,7 @@ function pruefeLesebelege(zitate,teile,urteile){
   }else if(!z.motive.has(ziel)){
    const nah=ziel==='trennung'&&(z.motive.has('gesetz')||z.motive.has('gewissen'))||ziel==='taten'&&z.motive.has('rat')||ziel==='gewissen'&&z.motive.has('trennung')||ziel==='rat'&&z.motive.has('taten')
    befund(nah?'teil':'falsch','Das Zitat zeigt '+beleg+'. Ihre Aussage betrifft '+thema+'. '+frage)
-  }else if(paar&&paar.includes(ziel)&&!liste.some(t=>t.i===z.i&&t.motive.has(paar[0]===ziel?paar[1]:paar[0]))){
+  }else if(paar&&paar.includes(ziel)&&![z,...weitere].some(t=>t.motive.has(paar[0]===ziel?paar[1]:paar[0]))){
    const fehlt=paar[0]===ziel?paar[1]:paar[0]
    befund('teil','Die Stelle belegt '+thema+'. '+(vergleich?'Für den Vergleich fehlt die zweite Perspektive. ':'Belegen Sie auch den anderen Teil Ihres Satzes. ')+lesefragen[fehlt][2],fehlt)
   }else if(ziel==='taten'&&/um die Wette|wetteifer/i.test(s)&&!/um die Wette/i.test(w)){
@@ -232,15 +234,15 @@ function pruefeLesebelege(zitate,teile,urteile){
 }
 
 
-function lesetauschAnbieten(p,z,area,wert,wahl){
+function lesetauschAnbieten(p,z,area,wert,wahl,satz){
  const start=z.start,ende=z.q?.end??z.end
  const alt=wert.slice(start,ende)
  const zeichen=z.q?wert.slice(z.end,z.q.start).trim():''
  const wechsel={
   kurz:z.wort.length>58?z.wort.slice(0,55)+'…':z.wort,
-  ersetzen(zitat){
+  ersetzen(zitat,nurListe=false){
    if(area.value!==wert||!area.isConnected)return
-   const bezuege=[...wahl]
+   const bezuege=[...wahl],sammlung=new Map()
    function schreiben(text,bis){
     area.setRangeText(text,start,bis,'select')
     area.dispatchEvent(new Event('input',{bubbles:true}))
@@ -251,24 +253,33 @@ function lesetauschAnbieten(p,z,area,wert,wahl){
    }
    // Jeder weitere Versuch ersetzt nur die aktuelle Fassung. Die ursprüngliche
    // Auswahl und die Positionen der übrigen Belege bleiben der Bezugspunkt.
-   function anwenden(auswahl,bis,dialog){
-    const neu=auswahl+zeichen
-    schreiben(neu,bis)
+   function anwenden(auswahl,bis,dialog,ansehen=false){
+    const neu=ansehen?alt:auswahl+zeichen
+    if(!ansehen)schreiben(neu,bis)
     const stand=area.value
-    const rueck=document.createElement('button')
-    rueck.className='tauschRueck'
-    rueck.textContent='Ersetzung rückgängig machen'
-    area.closest('.antwortfeld').after(rueck)
-    area.addEventListener('input',()=>rueck.remove(),{once:true})
-    rueck.onclick=()=>{
-     if(area.value===stand)schreiben(alt,start+neu.length)
+    let rueck=null
+    if(!ansehen){
+     rueck=document.createElement('button')
+     rueck.className='tauschRueck'
+     rueck.textContent='Ersetzung rückgängig machen'
+     area.closest('.antwortfeld').after(rueck)
+     area.addEventListener('input',()=>rueck.remove(),{once:true})
+     rueck.onclick=()=>{
+      if(area.value===stand)schreiben(alt,start+neu.length)
+     }
     }
     const erneut=(text,fenster)=>{
      if(area.isConnected&&area.value===stand)anwenden(text,start+neu.length,fenster)
     }
-    area.dispatchEvent(new CustomEvent('lesevergleich',{detail:{area,start,vorher:z,alt,neu,rueck,erneut,dialog}}))
+    area.dispatchEvent(new CustomEvent('lesevergleich',{detail:{area,start,vorher:z,alt,neu,rueck,erneut,dialog,sammlung,ansehen}}))
    }
-   anwenden(zitat,ende)
+   anwenden(zitat,ende,undefined,nurListe)
+  }
+ }
+ if(z.leseart&&satz&&leseVerlauf(leseSpeicher,leseSchluessel(satz)).length>1){
+  element(p,'button','Alle bisherigen Textbelege vergleichen','tauschStart').onclick=()=>{
+   schliesseTipp()
+   wechsel.ersetzen(null,true)
   }
  }
  const nr=lesefragen[z.tipp]?.[0]
@@ -423,7 +434,7 @@ function kontextEinblenden(container,z,name){
  zeige(false)
  return {knopf,feld,zeige,auswahlzeilen,id:z.leseart}
 }
-function lesevergleichOeffnen({area,start,vorher,alt,neu,rueck,erneut,dialog=element(document.body,'dialog','')}){
+function lesevergleichOeffnen({area,start,vorher,alt,neu,rueck,erneut,sammlung,ansehen,dialog=element(document.body,'dialog','')}){
  dialog.replaceChildren()
  dialog.scrollTop=0
  dialog.id='lesevergleich'
@@ -435,6 +446,7 @@ function lesevergleichOeffnen({area,start,vorher,alt,neu,rueck,erneut,dialog=ele
  titel.id='lesetitel'
  const grund=element(bilanz,'div','','begruendung')
  const details=element(dialog,'div','')
+ const historie=element(dialog,'div','','historieAudio leseHistorie')
  const beide=element(dialog,'button','Beide Belege im Zusammenhang lesen','beideLesen')
  beide.hidden=true
  element(dialog,'p','Markieren Sie im geöffneten Text eine andere Stelle, um das neue Zitat samt Quelle zu ersetzen.','lesehilfe')
@@ -447,7 +459,8 @@ function lesevergleichOeffnen({area,start,vorher,alt,neu,rueck,erneut,dialog=ele
   karte.append(text)
   return karte
  }
- const erste=karte('Bisher',alt),zweite=karte('Neu',neu)
+ const erste=karte('Bisher',alt),zweite=karte(ansehen?'Aktuell':'Neu',neu)
+ if(ansehen)erste.parentElement.hidden=true
  const auswahl=element(dialog,'div','','leseVorschau')
  auswahl.hidden=true
  const info=element(auswahl,'div','')
@@ -455,8 +468,8 @@ function lesevergleichOeffnen({area,start,vorher,alt,neu,rueck,erneut,dialog=ele
  const uebernehmen=element(auswahl,'button','Auswahl als Zitat übernehmen')
  const abbrechen=element(auswahl,'button','Auswahl verwerfen')
  const aktionen=element(dialog,'div','','row')
- element(aktionen,'button','Neues Zitat behalten').onclick=()=>dialog.close()
- element(aktionen,'button','Ursprüngliches Zitat wiederherstellen').onclick=()=>{
+ element(aktionen,'button',ansehen?'Zur Antwort':'Neues Zitat behalten').onclick=()=>dialog.close()
+ if(!ansehen)element(aktionen,'button','Ursprüngliches Zitat wiederherstellen').onclick=()=>{
   dialog.close()
   if(rueck.isConnected)rueck.click()
  }
@@ -467,9 +480,14 @@ function lesevergleichOeffnen({area,start,vorher,alt,neu,rueck,erneut,dialog=ele
   area.focus({preventScroll:true})
  }
  if(!dialog.open)dialog.showModal()
- return {start,anzeigen(z,teil,u){
+ return {start,leseverlauf:true,sammeln(aktuell,teile){
+  const ziel=aktuell.find(z=>z.start===start)
+  if(!ziel)return []
+  const alle=[vorher,...aktuell.filter(z=>z.i===ziel.i),ziel].filter(z=>z.leseart)
+  return lesebelegeMerken(teile[ziel.i]?.satz,alle,sammlung,ziel)
+ },anzeigen(z,teil,u,f,verlauf){
   if(!dialog.open)return
-  const ergebnis=leseBilanz(vorher,z,teil,u)
+  const ergebnis=ansehen?{art:'offen',titel:'Ihre bisherigen Textbelege',grund:'Vergleichen Sie die Belege für diese Aussage.',tipp:z?.info}:leseBilanz(vorher,z,teil,u)
   bilanz.className='bilanz '+ergebnis.art
   titel.textContent=ergebnis.titel
   grund.textContent=ergebnis.grund
@@ -479,9 +497,16 @@ function lesevergleichOeffnen({area,start,vorher,alt,neu,rueck,erneut,dialog=ele
   }
   element(details,'b','So können Sie weiterarbeiten')
   element(details,'p',ergebnis.tipp)
+  function einsetzen(text){
+   if(rueck&&!rueck.isConnected)return
+   events.abort()
+   getSelection().removeAllRanges()
+   erneut(text,dialog)
+  }
+  zeigeLesebelege(historie,verlauf,z,teil,u,einsetzen)
   erste.className=vorher.art
   zweite.className=z?.art||'offen'
-  const ansichten=[kontextEinblenden(erste.parentElement,vorher,'Bisher'),kontextEinblenden(zweite.parentElement,z,'Neu')].filter(Boolean)
+  const ansichten=[!ansehen&&kontextEinblenden(erste.parentElement,vorher,'Bisher'),kontextEinblenden(zweite.parentElement,z,'Neu')].filter(Boolean)
   const quellen=[...ansichten]
   for(const id of ['mendelssohn','ringleser']){
    if(quellen.some(a=>a.id===id))continue
@@ -514,12 +539,7 @@ function lesevergleichOeffnen({area,start,vorher,alt,neu,rueck,erneut,dialog=ele
    getSelection().removeAllRanges()
    vorschau(null)
   }
-  uebernehmen.onclick=()=>{
-   if(!beleg||!rueck.isConnected)return
-   events.abort()
-   getSelection().removeAllRanges()
-   erneut(beleg.zitat,dialog)
-  }
+  uebernehmen.onclick=()=>{if(beleg)einsetzen(beleg.zitat)}
   function aktualisieren(){
    const offen=ansichten.every(a=>!a.feld.hidden)
    beide.textContent=offen?'Beide Textstellen ausblenden':'Beide Belege im Zusammenhang lesen'
@@ -547,4 +567,82 @@ function lesevergleichOeffnen({area,start,vorher,alt,neu,rueck,erneut,dialog=ele
    }
   }
  }}
+}
+
+// Wortlaut und Quelle bleiben lokal. Die Belegkraft hängt von der aktuellen Aussage ab.
+const leseSpeicher='H.4.lesen'
+let leseVerlaufLokal=true
+const leseSchluessel=satz=>lesewortlaut(satz).replace(/\s+([.,!?])/g,'$1').replace(/[.,:]+$/,'')
+const lesebelegText=z=>'«'+z.wort+'» '+z.q.wert
+function lesebelegeMerken(satz,belege,sammlung=new Map(),ziel){
+ const key=satz&&leseSchluessel(satz)
+ const gespeichert=key?leseVerlauf(leseSpeicher,key):[]
+ for(const text of gespeichert)sammlung.set(text,true)
+ for(const z of belege)sammlung.set(lesebelegText(z),true)
+ const texte=[...sammlung.keys()]
+ if(key&&texte.length!==gespeichert.length){
+  const daten=verlaufDaten(leseSpeicher)
+  daten.set(key,texte)
+  try{
+   localStorage.setItem('lessing-belege-v1-'+leseSpeicher,JSON.stringify([...daten]))
+   leseVerlaufLokal=true
+  }catch{leseVerlaufLokal=false}
+ }
+ if(!ziel)return
+ const liste=[]
+ for(const text of texte){
+  const z=ziel.leseart&&text===lesebelegText(ziel)?ziel:leseHoerbelege(text,'H.4').zitate[0]
+  if(!z?.leseart)continue
+  z.i=ziel.i
+  z.start=ziel.start
+  liste.push(z)
+ }
+ liste.fluechtig=!key||!leseVerlaufLokal
+ return liste
+}
+function zeigeLesebelege(box,liste,aktuell,teil,u,einsetzen){
+ if(!liste.length)return
+ const nummer=z=>liste.indexOf(z)+1
+ const geeignet=liste.filter(z=>z.art==='richtig'&&z.q.art==='richtig'&&z.motive?.has(z.belegziel)&&Number.isFinite(z.naehe))
+ // Die semantische Nähe entscheidet erst nach der inhaltlichen Prüfung.
+ // Kleine Abstände reichen für eine Rangfolge nicht aus.
+ const spitze=Math.max(...geeignet.map(z=>z.naehe))
+ const beste=geeignet.filter(z=>spitze-z.naehe<=.045).sort((a,b)=>a.wort.length-b.wort.length)
+ const favorit=beste[0]
+ element(box,'h3','Alle Textbelege zu Ihrer Aussage · '+liste.length)
+ if(!teil||!u){
+  element(box,'p',teil?'Die Bewertung ist vorübergehend nicht verfügbar.':'Ergänzen Sie eine eigene Aussage, damit sich die Belege vergleichen lassen.')
+ }else if(favorit){
+  const nr=nummer(favorit)
+  element(box,'b',beste.length===1?'Empfehlung · Beleg '+nr:'Ähnlich gut geeignet · '+beste.map(z=>'Beleg '+nummer(z)).join(', '))
+  let grund=leseArgument(favorit)+' Damit belegt die Stelle '+lesefragen[favorit.belegziel][1]+'.'
+  const anders=liste.find(z=>z!==favorit&&z.motive?.size&&!z.motive.has(favorit.belegziel)&&z.art!=='richtig')
+  if(beste.length>1)grund='Beleg '+nr+' ist eine passende Wahl. '+grund+' Die anderen markierten Belege stützen die Aussage ähnlich gut.'
+  else if(anders)grund+=' Beleg '+nummer(anders)+' behandelt dagegen '+lesefragen[[...anders.motive][0]][1]+'.'
+  else if(geeignet.length>1)grund+=' Der Wortlaut von Beleg '+nr+' liegt Ihrer Formulierung inhaltlich am nächsten.'
+  else if(liste.length>1)grund+=' Bei den übrigen Stellen ist dieser Bezug weniger klar.'
+  element(box,'p',grund)
+ }else{
+  const teilweise=liste.find(z=>z.art==='teil'&&z.motive?.has(z.belegziel))
+  element(box,'b','Noch kein eindeutig passender Beleg')
+  element(box,'p',teilweise?'Beleg '+nummer(teilweise)+' deckt einen Teil ab. '+teilweise.info:'Prüfen Sie die Hinweise zu den einzelnen Stellen. Für welche Wörter Ihrer Aussage fehlt noch ein Beleg?')
+ }
+ const karten=element(box,'div','','auswahlListe')
+ for(const z of [...beste,...liste.filter(k=>!beste.includes(k))]){
+  const empfohlen=beste.includes(z)
+  const k=element(karten,'section','',empfohlen?'empfohlen':'')
+  const status=empfohlen?(beste.length===1?'Empfohlen':'Gut geeignet'):kategorie[z.art]
+  element(k,'b','Beleg '+nummer(z)+' · '+status+(z===aktuell?' · Aktuell':''))
+  element(k,'q',z.wort)
+  element(k,'div',z.q.wert,'hinweis')
+  element(k,'p',z.art==='richtig'?leseArgument(z):z.info)
+  if(z.q.art!=='richtig'){
+   element(k,'p','Bitte markieren Sie die Stelle erneut, um die Quelle zu prüfen.','hinweis')
+   continue
+  }
+  const btn=element(k,'button',z===aktuell?'Bereits eingesetzt':empfohlen?'Empfehlung übernehmen':'Diesen Beleg übernehmen','nehmen')
+  btn.disabled=z===aktuell
+  btn.onclick=()=>einsetzen(lesebelegText(z))
+ }
+ element(box,'p',liste.fluechtig?'Dieser Verlauf ist nur vorübergehend verfügbar.':'Automatische Einschätzung · Der Verlauf bleibt für diese Aussage in diesem Browser gespeichert.','hinweis')
 }

@@ -94,7 +94,13 @@ function feedback(area,f,box){
     if(teile[i])sammleBelege(f.id,teile[i].satz,befund.zitate.find(z=>z.i===i&&z.fund),befund.zitate.filter(z=>z.fund))
    }
   }
-  const verlauf=vergleich?.sammeln?.(befund.zitate)??[]
+  if(f.id==='H.4'&&!vergleich?.leseverlauf){
+   const gelesen=befund.zitate.filter(z=>z.leseart)
+   for(const i of new Set(gelesen.map(z=>z.i))){
+    if(teile[i])lesebelegeMerken(teile[i].satz,gelesen.filter(z=>z.i===i))
+   }
+  }
+  const verlauf=vergleich?.sammeln?.(befund.zitate,teile)??[]
   function zeichne(urteile=[]){
    zeigeHoerbelege(body,f,befund,teile,feld,area,wahl,()=>{revision++;pruefen()})
    feld.draw(teile,urteile,befund)
@@ -134,7 +140,7 @@ function feedback(area,f,box){
      hoerBezug(f,z,teile[z.i],urteile[z.i],aussageVektoren[z.i],vektoren[j])
     })
    }
-   if(f.id==='H.4')pruefeLesebelege(befund.zitate,teile,urteile)
+   if(f.id==='H.4')pruefeLesebelege(befund.zitate,teile,urteile,vergleich?.leseverlauf?verlauf:[])
    body.replaceChildren()
    const erkannt=new Set(urteile.filter(u=>u.art==='richtig').map(u=>u.i))
    element(body,'b',erkannt.size===f.teile.length?(f.id==='H.4'?'Alle drei Vergleichspunkte erkannt':'Beide Gedanken erkannt'):'Noch zu prüfen')
