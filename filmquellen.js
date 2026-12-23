@@ -6,3 +6,64 @@ const freigaben=[
  "https://www.dropbox.com/scl/fi/7jjjh4q9njvc2jk3jmtd8/Was-Du-ber-den-Nahostkonflikt-wissen-musst-Terra-X.mp4?rlkey=kn836fz5k50b5sjnc3jkw2dkv&st=sumqj2r3&dl=0",
  "https://www.dropbox.com/scl/fi/8gn0bfonv4d9ov3lskzn9/M-nchen-1972-Terror-gegen-Olympia-Doku.mp4?rlkey=pjrl4p6npur9qc8ezaxr45a6z&st=j3gy2ko4&dl=0"
 ]
+
+// Die direkte Medienadresse vermeidet die Weiterleitung der Freigabeseite.
+// Bei Ladefehlern bleibt die zuletzt gewählte Filmposition erhalten.
+function geschichtsfilm(video,url,status){
+ const direkt=new URL(url)
+ direkt.hostname='dl.dropboxusercontent.com'
+ for(const key of ['st','raw','dl'])direkt.searchParams.delete(key)
+ const quellen=[direkt.href,url]
+ let position=Number(direkt.hash.slice(3).split(',')[0])||0
+ let timer,versuch=0,aktiv=true
+ const retry=document.createElement('button')
+ retry.type='button'
+ retry.textContent='Erneut versuchen'
+ retry.onclick=()=>{versuch=0;laden()}
+ function meldung(text){
+  status.hidden=false
+  status.textContent=text
+ }
+ function warten(){
+  clearTimeout(timer)
+  timer=setTimeout(()=>{
+   if(video.isConnected&&aktiv&&video.readyState<3&&(!video.paused||video.seeking))wechsel()
+  },18000)
+ }
+ function wechsel(){
+  if(!aktiv||!video.isConnected)return
+  clearTimeout(timer)
+  if(++versuch<quellen.length)laden()
+  else{
+   aktiv=false
+   meldung('Der Film lädt nicht. Öffnen Sie den Direktlink oder versuchen Sie es erneut. ')
+   status.append(retry)
+  }
+ }
+ function laden(){
+  aktiv=true
+  const nr=versuch
+  meldung(nr?'Zweiter Ladeversuch …':'Film wird geladen …')
+  video.onloadedmetadata=()=>{if(position)video.currentTime=position}
+  video.onerror=wechsel
+  video.src=quellen[nr].split('#')[0]+(position?'#t='+position:'')
+  warten()
+  video.play().catch(error=>{
+   if(versuch!==nr||!aktiv||!video.isConnected||error.name==='AbortError')return
+   if(error.name==='NotAllowedError'){
+    clearTimeout(timer)
+    meldung('Drücken Sie im Film auf ▶, um die Wiedergabe zu starten.')
+   }else if(!video.error)wechsel()
+  })
+ }
+ video.onplaying=()=>{aktiv=true;clearTimeout(timer);status.hidden=true}
+ video.onwaiting=warten
+ video.onseeking=()=>{
+  if(video.readyState>=1)position=video.currentTime
+  warten()
+ }
+ video.addEventListener('timeupdate',()=>{
+  if(video.readyState>=2&&!video.seeking&&!video.error)position=video.currentTime
+ })
+ laden()
+}

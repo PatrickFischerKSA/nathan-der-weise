@@ -69,23 +69,29 @@ function filmStart(container,taste,titel,i,clip){
  if(i===5){
   const frame=element(container,'iframe','')
   frame.title=titel
+  frame.referrerPolicy='strict-origin-when-cross-origin'
   frame.allowFullscreen=true
   frame.allow='autoplay; encrypted-media; picture-in-picture'
-  frame.src='https://www.youtube-nocookie.com/embed/1d_lACAcrDE?autoplay=1'+(clip?'&start='+clip.start+'&end='+clip.ende:'')
+  frame.src='https://www.youtube-nocookie.com/embed/1d_lACAcrDE?autoplay=1&playsinline=1'+(clip?'&start='+clip.start+'&end='+clip.ende:'')
+  element(container,'p','Falls der Film nicht startet, tippen Sie im YouTube-Player auf ▶ oder öffnen Sie den Link unten.','hint')
  }else{
   const video=element(container,'video','')
   video.controls=true
   video.playsInline=true
   video.setAttribute('aria-label',titel)
   if(i===6)nathanFilm.laden(video,clip?.start||0)
-  else video.src=adresse+bereich
+
   if(clip){
-   video.onloadedmetadata=()=>{video.currentTime=clip.start}
    video.ontimeupdate=()=>{if(!video.seeking&&video.currentTime>=clip.ende)video.pause()}
    video.onplay=()=>{if(video.currentTime>=clip.ende)video.currentTime=clip.start}
   }
-  video.onerror=()=>element(container,'p','Wiedergabe nicht möglich. Nutzen Sie den Direktlink.')
-  video.play().catch(()=>{})
+  const status=element(container,'p','','hint')
+  status.setAttribute('role','status')
+  if(i===6){
+   video.onerror=()=>{status.textContent='Wiedergabe nicht möglich. Nutzen Sie den Direktlink.'}
+   video.play().catch(()=>{if(!video.error)status.textContent='Drücken Sie im Film auf ▶.'})
+   video.onplaying=()=>{status.textContent=''}
+  }else geschichtsfilm(video,adresse+bereich,status)
  }
  if(clip){
   const back=element(container,'button','↩ Zur Aussage zurück','zurAussage')
@@ -94,7 +100,7 @@ function filmStart(container,taste,titel,i,clip){
  const link=element(container,'a',i===5?(clip?'Auf YouTube ab '+zeit(clip.start)+' ansehen ↗':'Auf YouTube öffnen ↗'):i===6?'Film öffnen ↗':'Auf Dropbox öffnen ↗')
  link.target='_blank'
  link.rel='noopener'
- link.href=i===5?yt+(clip?'&t='+clip.start+'s':''):clip?adresse+bereich:freigaben[i]
+ link.href=i===5?yt+(clip?'&t='+clip.start+'s':''):clip||i===6?adresse+bereich:freigaben[i]
  const zu=element(container,'button','Film schliessen')
  zu.onclick=()=>{
   nathanFilm.beenden(container.querySelector('video'))

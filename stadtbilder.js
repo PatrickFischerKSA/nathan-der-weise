@@ -154,16 +154,7 @@
    dialog.remove()
    link.focus({preventScroll:true})
   }
-  player.onloadedmetadata=()=>{player.currentTime=start}
-  player.onplaying=()=>{status.hidden=true}
-  player.onerror=()=>{
-   status.hidden=false
-   status.textContent='Film nicht verfügbar. Versuchen Sie den Direktlink.'
-  }
-  player.src=link.href
-  player.play().catch(()=>{
-   if(!player.error&&dialog.open)status.textContent='Zum Starten bitte im Film auf ▶ drücken.'
-  })
+  geschichtsfilm(player,link.href,status)
  }
  function oeffneBildfrage(){
   const ziel=stadtbilder.findIndex(([id])=>location.hash==='#bild-'+id)

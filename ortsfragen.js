@@ -757,18 +757,9 @@ function ortskontext(add,player,filmstelle,ersetzen,signal=aktiverTipp.events.si
   link.target='_blank'
   link.rel='noopener'
   link.onclick=()=>video.pause()
-  video.onloadedmetadata=()=>{video.currentTime=start}
-  video.onplaying=()=>{status.hidden=true}
-  video.onerror=()=>{
-   status.hidden=false
-   status.textContent='Film nicht verfügbar. Versuchen Sie den Direktlink.'
-  }
   video.ontimeupdate=()=>{if(ende&&!video.seeking&&video.currentTime>=ende)video.pause()}
   video.onplay=()=>{if(ende&&video.currentTime>=ende)video.currentTime=start}
-  video.src=url
-  video.play().catch(()=>{
-   if(!video.error)status.textContent='Drücken Sie im Film auf ▶.'
-  })
+  geschichtsfilm(video,url,status)
   kino.scrollIntoView({block:'nearest'})
  }
  return function(karte,name,text,beleg,daten,auswahl=null,preview=null){
