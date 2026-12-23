@@ -47,11 +47,8 @@ function filmHinweis(p,id,themen,zurueck){
  const ziele=[...new Set(themen.flatMap(t=>ausschnitte[id][t]))]
  if(ziele.some(z=>z[0]===4||z[0]===5))element(p,'span',' · Hinweis auf belastende Bilder')
  for(const [i,start,ende,titel] of ziele){
-  // Der Zeitlink funktioniert auch als App-Link. Den Link erst nach der
-  // Browsernavigation aus dem Feedback-Popup entfernen.
-  const taste=element(p,i===5?'a':'button','▶ '+titel+' · '+zeit(start)+'–'+zeit(ende)+(i===5?' · YouTube ↗':''),'sequenz')
-  if(i===5)youtubeLink(taste,start)
-  function anzeigen(){
+  const taste=element(p,'button','▶ '+titel+' · '+zeit(start)+'–'+zeit(ende),'sequenz')
+  taste.onclick=()=>{
    schliesseTipp()
    const bereich=document.getElementById(id)
    const kasten=bereich.querySelector('.medium')
@@ -60,7 +57,6 @@ function filmHinweis(p,id,themen,zurueck){
    kasten.scrollIntoView({block:'center'})
    kasten.querySelector('video,iframe,.zurAussage').focus({preventScroll:true})
   }
-  taste.onclick=i===5?()=>{setTimeout(anzeigen,0)}:anzeigen
  }
 }
 function youtubePlayer(titel,clip){
@@ -69,12 +65,77 @@ function youtubePlayer(titel,clip){
   frame.referrerPolicy='strict-origin-when-cross-origin'
   frame.allowFullscreen=true
   frame.allow='autoplay; encrypted-media; picture-in-picture'
-  frame.src='https://www.youtube-nocookie.com/embed/1d_lACAcrDE?autoplay=1&playsinline=1'+(clip?'&start='+clip.start+'&end='+clip.ende:'')
+  frame.src='https://www.youtube-nocookie.com/embed/1d_lACAcrDE?autoplay=1&playsinline=1'+(clip?'&start='+clip.start+'&end='+clip.ende+'&enablejsapi=1&origin='+encodeURIComponent(location.origin):'')
   return frame
+}
+// Die Start- und Endparameter wirken auch, wenn die API nicht geladen wird.
+let youtubeBereit
+function youtubeSequenz(container,titel,clip){
+ const frame=youtubePlayer(titel,clip)
+ container.append(frame)
+ const status=element(container,'p','Bei Bedarf auf ▶ tippen. Der Ausschnitt stoppt bei '+zeit(clip.ende)+'.','hint')
+ status.setAttribute('role','status')
+ let player,timer,geschlossen=false,beendet=false,gestartet=false
+ function fertig(){
+  if(geschlossen||beendet)return
+  beendet=true
+  clearInterval(timer)
+  player?.pauseVideo?.()
+  frame.hidden=true
+  frame.style.display='none'
+  status.textContent='Ausschnitt beendet · '+zeit(clip.ende)
+  const back=container.querySelector('.zurAussage')
+  back.focus({preventScroll:true})
+  back.scrollIntoView({block:'nearest'})
+ }
+ function pruefen(){
+  if(!gestartet||beendet||geschlossen)return
+  if(player.getCurrentTime()>=clip.ende)fertig()
+ }
+ function fehler(){
+  if(!geschlossen&&!beendet)status.textContent='Falls der Player nicht startet, öffnen Sie den YouTube-Link unten. Dort bitte bei '+zeit(clip.ende)+' stoppen.'
+ }
+ if(!youtubeBereit)youtubeBereit=new Promise((resolve,reject)=>{
+  if(window.YT?.Player)return resolve()
+  window.onYouTubeIframeAPIReady=resolve
+  const script=document.createElement('script')
+  script.src='https://www.youtube.com/iframe_api'
+  script.onerror=()=>{youtubeBereit=null;reject()}
+  document.head.append(script)
+ })
+ youtubeBereit.then(()=>{
+  if(geschlossen)return
+  player=new YT.Player(frame,{events:{
+   onReady:({target})=>{
+    if(geschlossen||beendet)return
+    gestartet=target.getPlayerState()===1
+    if(target.getPlayerState()===0)return fertig()
+    timer=setInterval(pruefen,100)
+   },
+   onStateChange:({data})=>{
+    if(geschlossen||beendet)return
+    if(data===1){
+     gestartet=true
+     status.textContent='Automatischer Stopp bei '+zeit(clip.ende)+'.'
+    }
+    if(data===2&&gestartet)status.textContent='Pausiert. Mit ▶ fortsetzen bis '+zeit(clip.ende)+'.'
+    if(data===0)fertig()
+   },
+   onError:fehler
+  }})
+ }).catch(fehler)
+ const wartezeit=setTimeout(()=>{if(!gestartet)fehler()},12000)
+ return ()=>{
+  geschlossen=true
+  clearInterval(timer)
+  clearTimeout(wartezeit)
+  player?.destroy?.()
+ }
 }
 let aktiv
 function filmStart(container,taste,titel,i,clip){
  if(aktiv){
+  aktiv.abbauen?.()
   nathanFilm.beenden(aktiv.container.querySelector('video'))
   aktiv.container.replaceChildren()
   aktiv.taste?.setAttribute('aria-pressed','false')
@@ -85,9 +146,7 @@ function filmStart(container,taste,titel,i,clip){
  const bereich=clip?'#t='+clip.start+','+clip.ende:''
  const adresse=i===6?nathanFilm.original:freigaben[i]?.replace('&dl=0','&raw=1')
  if(i===5&&clip){
-  element(container,'p','YouTube öffnet den Film ab '+zeit(clip.start)+' in einem neuen Tab oder in der App. Stoppen Sie bei '+zeit(clip.ende)+' und kehren Sie hierher zurück.','hint')
-  const intern=element(container,'button','Hier im Lernfenster ab '+zeit(clip.start)+' abspielen')
-  intern.onclick=()=>{intern.replaceWith(youtubePlayer(titel,clip))}
+  aktiv.abbauen=youtubeSequenz(container,titel,clip)
  }else if(i===5){
   container.append(youtubePlayer(titel))
   element(container,'p','Falls der Film nicht startet, tippen Sie im YouTube-Player auf ▶ oder öffnen Sie den Link unten.','hint')
@@ -113,14 +172,27 @@ function filmStart(container,taste,titel,i,clip){
  if(clip){
   const back=element(container,'button','↩ Zur Aussage zurück','zurAussage')
   back.onclick=()=>{zu.click();clip.zurueck()}
+  if(i===5){
+   const nochmal=element(container,'button','↻ Sequenz neu starten')
+   nochmal.onclick=()=>filmStart(container,taste,titel,i,clip)
+  }
  }else element(container,'p',blickpunkte[i],'blickpunkt')
- const link=element(container,'a',i===5?(clip?'Auf YouTube ab '+zeit(clip.start)+' ansehen ↗':'Auf YouTube öffnen ↗'):i===6?'Film öffnen ↗':'Auf Dropbox öffnen ↗')
+ const link=element(container,'a',i===5?(clip?'Auf YouTube ab '+zeit(clip.start)+' · ohne automatischen Stopp ↗':'Auf YouTube öffnen ↗'):i===6?'Film öffnen ↗':'Auf Dropbox öffnen ↗')
  link.target='_blank'
  link.rel='noopener'
- if(i===5)youtubeLink(link,clip?.start)
+ if(i===5){
+  youtubeLink(link,clip?.start)
+  if(clip)link.onclick=()=>{
+   aktiv.abbauen?.()
+   delete aktiv.abbauen
+   container.querySelector('iframe')?.remove()
+   container.querySelector('[role=status]').textContent='Auf YouTube bitte bei '+zeit(clip.ende)+' stoppen.'
+  }
+ }
  else link.href=clip||i===6?adresse+bereich:freigaben[i]
  const zu=element(container,'button','Film schliessen')
  zu.onclick=()=>{
+  aktiv.abbauen?.()
   nathanFilm.beenden(container.querySelector('video'))
   container.replaceChildren()
   taste?.setAttribute('aria-pressed','false')
