@@ -44,14 +44,16 @@ const nathanFilm=(()=>{
   video.addEventListener('waiting',warten,opt)
   video.addEventListener('playing',()=>clearTimeout(timer),opt)
   warten()
-  if(video.canPlayType('application/vnd.apple.mpegurl')){
-   video.src=stream
-  }else if(window.Hls?.isSupported()){
+  // Bei grossen Zeitsprüngen lädt der native Chrome-Player teilweise alle
+  // dazwischenliegenden Segmente. Über MediaSource gezielt am Ziel puffern.
+  const nativ=video.canPlayType('application/vnd.apple.mpegurl')
+  if(window.Hls?.isSupported()&&(!nativ||window.MediaSource&&!video.webkitSupportsPresentationMode)){
    hls=new Hls({startPosition:start,maxBufferLength:30,maxMaxBufferLength:60,backBufferLength:30})
    hls.on(Hls.Events.ERROR,(_,data)=>{if(data.fatal)ersatz()})
    hls.loadSource(stream)
    hls.attachMedia(video)
-  }else laden(video,start,true)
+  }else if(nativ)video.src=stream
+  else laden(video,start,true)
  }
  return {laden,beenden,original}
 })()
