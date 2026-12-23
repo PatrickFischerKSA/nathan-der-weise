@@ -160,9 +160,20 @@ async function textebene(blatt,papier){
   if(!papier.isConnected)return
   const w=papier.getBoundingClientRect().width
   if(w===breite)return
+  const neueBreite=breite!==undefined
   breite=w
   container.style.transform='scale('+(w/viewport.width)+')'
   markiereText(container)
+  if(neueBreite&&rueckziel&&!wechsel){
+   requestAnimationFrame(()=>{
+    const r=container.querySelector('.fundstelle')?.getBoundingClientRect()
+    const sicht=$('blatt').getBoundingClientRect()
+    if(!r||!container.isConnected||sicht.bottom<0||sicht.top>innerHeight)return
+    if(r.top<$('pdfNav').getBoundingClientRect().bottom||r.top<0||r.bottom>innerHeight){
+     $('seitenleiste').scrollIntoView({block:'start',behavior:'instant'})
+    }
+   })
+  }
  }
  groesse=new ResizeObserver(anpassen)
  groesse.observe(papier)
