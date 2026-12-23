@@ -147,6 +147,8 @@ Die Popups der Geschichtsaufgaben führen zu zeitlich begrenzten Filmausschnitte
 
 „Mein Heft“ speichert Antworten im Browser und bietet Text- und Druckexport. „Quelle einfügen“ übernimmt die aktuelle Seite oder den Seitenbereich der Aufgabe. Das lokale Sprachmodell vergleicht Aussagen mit den hinterlegten Deutungen. Bei geöffneter PDF prüft der Browser zusammenhängende Zitate gegen die Stückseiten 2 bis 55. Die Angaben folgen dem Format „(Akt I · Szene 1, S. 2)“ oder „(Akt II · Predigt, S. 18)“. Anführungszeichen und Leerraum werden beim Wortlautabgleich vereinheitlicht. Bei mehreren Aussagen lässt sich die Zuordnung im Feedback ändern. Sprachliche Ähnlichkeit, Hinweise auf Sprecherwechsel und Verneinungen helfen bei der Beurteilung des Bezugs. Diese Einschätzung ist eine Lernhilfe. Kürzungen und seitenübergreifende Passagen können getrennte Einzelbelege erfordern. Die Musterantworten mit Seitenbelegen stehen unter `lehrpersonen.html#messias`.
 
+Die Seitenlinks der Fragen und Hinweise markieren in der Verlagsausgabe den Lesebereich gelb. „Zum Beleg“ und „Im Stück ansehen“ zeigen bei gefundenen Zitaten die Zeilen mit dem Wortlaut. „Zur Aussage zurück“ wählt die zugehörige Aussage im Antwortfeld wieder aus, wenn die Antwort unverändert ist.
+
 Im Hinweis zu einem markierten Zitat oder seiner Quelle startet „Zitat aus der PDF ersetzen“ die Auswahl auf der ersten empfohlenen Seite der Aufgabe. Blättern bleibt möglich. „Zitat und Quelle ersetzen“ tauscht den ausgewählten Beleg gegen die neue Markierung mit Fundstelle aus. Bis zur nächsten Bearbeitung dieser Antwort oder bis zum Verlassen des Abschnitts ist die Ersetzung rückgängig zu machen.
 
 ### Einführung · Lessing hören

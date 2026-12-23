@@ -23,7 +23,64 @@ function fortschritt(){
  $('progress').textContent=n+' von 34 bearbeitet'
  $('saved').textContent=speicher?'Lokal gespeichert':'Nur in diesem Tab'
 }
-let groesse,wechsel
+let groesse,wechsel,rueckziel
+function verwerfeZiel(){
+ rueckziel=null
+ $('blatt').querySelectorAll('.fundstelle').forEach(el=>el.classList.remove('fundstelle'))
+ $('pdfNav').hidden=true
+ $('pdfStatus').textContent=''
+}
+function merkeZiel(area,teil,zitat){
+ if(!area)return
+ const {start=area.selectionStart,end=area.selectionEnd}=teil||{}
+ rueckziel={area,start,end,wert:area.value,zitat}
+ $('pdfZurueck').textContent='↩ '+(teil?'Zur Aussage':start!==end?'Zur Markierung':'Zur Antwort')+' zurück'
+ $('pdfNav').hidden=false
+}
+$('pdfZurueck').onclick=()=>{
+ if(!rueckziel)return
+ const {area,start,end,wert}=rueckziel
+ if(wechsel)beendeWechsel()
+ schliesseTipp()
+ getSelection()?.removeAllRanges()
+ verwerfeZiel()
+ if(!area.isConnected)return
+ area.focus({preventScroll:true})
+ if(area.value===wert){
+  area.setSelectionRange(start,end)
+  const layer=area.previousElementSibling
+  const mark=layer?.querySelector('mark[data-start="'+start+'"]')
+  if(mark)area.scrollTop=layer.scrollTop=Math.max(0,mark.offsetTop-area.clientHeight/3)
+ }
+ area.scrollIntoView({block:'center',behavior:'instant'})
+}
+function markiereText(container){
+ const ziel=rueckziel
+ if(!ziel||!container?.isConnected)return
+ const spans=[...container.querySelectorAll('span[data-y]')]
+ const bereich=messiasStellen[ziel.area.id]?.[seite]
+ const wort=ziel.zitat?.seite===seite&&normBeleg(ziel.zitat.wort||'')
+ let treffer=[],meldung=''
+ if(wort){
+  let text=''
+  const laengen=spans.map(el=>(text+=normBeleg(el.textContent)).length)
+  for(let i=text.indexOf(wort);i>=0;i=text.indexOf(wort,i+wort.length)){
+   const teile=spans.filter((el,j)=>laengen[j]>i&&(laengen[j-1]||0)<i+wort.length)
+   treffer.push(...teile)
+  }
+  if(treffer.length)meldung='Zitat im Zusammenhang'
+ }
+ if(!treffer.length&&bereich){
+  treffer=spans.filter(el=>+el.dataset.y>=bereich[0]&&+el.dataset.y<=bereich[1])
+  if(treffer.length)meldung='Lesestelle zu Frage '+ziel.area.id.slice(2)
+ }
+ $('pdfStatus').textContent='S. '+seite+' · '+(meldung||'Keine eindeutige Markierung')
+ for(const el of treffer)el.classList.add('fundstelle')
+ if(!treffer.length)return
+ const blatt=$('blatt'),rahmen=blatt.getBoundingClientRect(),r=treffer[0].getBoundingClientRect()
+ blatt.scrollTop+=r.top-rahmen.top-Math.min(55,blatt.clientHeight*.17)
+ blatt.scrollLeft+=r.left-rahmen.left-16
+}
 function beendeWechsel(){
  wechsel=null
  $('wechsel').hidden=true
@@ -33,6 +90,7 @@ function beendeWechsel(){
 $('abbruch').onclick=()=>{
  const {area,start,end}=wechsel
  beendeWechsel()
+ verwerfeZiel()
  area.focus()
  area.setSelectionRange(start,end)
  area.scrollIntoView({block:'nearest'})
@@ -45,13 +103,14 @@ function starteWechsel(area,z,text,von,auswahl,rueck){
  $('wechselTitel').textContent='Zitat in Antwort '+area.id.slice(2)+' ersetzen'
  $('bisher').textContent=text.slice(start,end)
  $('wechsel').hidden=false
- springe(von)
+ springe(von,area,z.aussage||z)
  $('wechsel').scrollIntoView({block:'start'})
 }
 function ersetzeBeleg(auftrag,zitat){
  if(wechsel!==auftrag)return
  const {area,start,end,text,z,auswahl,rueck}=auftrag
  beendeWechsel()
+ verwerfeZiel()
  if(!area.isConnected||area.value!==text)return
  const zwischen=z.q?text.slice(z.end,z.q.start).trim():''
  const neu=zitat+zwischen
@@ -82,14 +141,29 @@ async function textebene(blatt,papier){
  const {TextLayer}=await import('./pdfjs/pdf.min.mjs')
  const viewport=blatt.getViewport({scale:1})
  const container=add(papier,'div','','pdfText')
- const layer=new TextLayer({container,viewport,textContentSource:await blatt.getTextContent()})
+ const content=await blatt.getTextContent()
+ const layer=new TextLayer({container,viewport,textContentSource:content})
  await layer.render()
+ let i=0
+ for(const item of content.items){
+  if(typeof item.str!=='string')continue
+  const el=layer.textDivs[i++]
+  if(el)el.dataset.y=Math.round(blatt.view[3]-item.transform[5])
+ }
  // Die Fusszeile der Verlagsausgabe steht im Textstrom vor dem Stück.
  for(const el of container.querySelectorAll('span')){
   if(parseFloat(el.style.top)>93)el.remove()
  }
  if(!papier.isConnected)return
- const anpassen=()=>container.style.transform='scale('+(papier.getBoundingClientRect().width/viewport.width)+')'
+ let breite
+ const anpassen=()=>{
+  if(!papier.isConnected)return
+  const w=papier.getBoundingClientRect().width
+  if(w===breite)return
+  breite=w
+  container.style.transform='scale('+(w/viewport.width)+')'
+  markiereText(container)
+ }
  groesse=new ResizeObserver(anpassen)
  groesse.observe(papier)
  anpassen()
@@ -106,6 +180,7 @@ function fundort(vorher){
  return nameVon(grenze.test(vorher)?teile[1]:a)
 }
 function zitiere(f,text){
+ verwerfeZiel()
  const feld=$(f.id),pos=feld.selectionEnd
  const davor=feld.value.slice(0,pos),danach=feld.value.slice(pos)
  feld.setRangeText((/\S$/.test(davor)?' ':'')+text+(/^[\p{L}\p{N}]/u.test(danach)?' ':''),pos,pos,'end')
@@ -149,14 +224,19 @@ document.addEventListener('selectionchange',()=>{
 })
 async function zeigeSeite(n){
  const nr=++aufruf
- seite=n
+ seite=Math.max(1,Math.min(55,n))
+ n=seite
+ $('pdfStatus').textContent='S. '+n+' wird geladen …'
  groesse?.disconnect()
  leereZitat()
  $('seite').value=n
  $('links').disabled=n<=1
  $('rechts').disabled=n>=55
  document.querySelectorAll('[data-seite]').forEach(e=>e.setAttribute('aria-pressed',String(+e.dataset.seite===n)))
- if(!pdf)return
+ if(!pdf){
+  if(!laedtKlasse)$('pdfStatus').textContent='S. '+n+' · Bitte PDF öffnen'
+  return
+ }
  $('blatt').textContent='Seite wird geladen …'
  try{
   const blatt=await pdf.getPage(n)
@@ -171,8 +251,10 @@ async function zeigeSeite(n){
   papier.className='papier'
   papier.append(canvas)
   $('blatt').replaceChildren(papier)
+  $('blatt').scrollTo(0,0)
   if(n>1)try{await textebene(blatt,papier)}catch{if(nr===aufruf)$('auswahl').textContent='Die Textauswahl ist auf dieser Seite nicht verfügbar.'}
-  $('blatt').scrollTop=0
+  if(nr!==aufruf)return
+  if(!$('blatt').querySelector('.pdfText span'))$('pdfStatus').textContent='Seite '+n
  }catch{if(nr===aufruf)$('blatt').textContent='Seite konnte nicht angezeigt werden. Öffnen Sie die Ausgabe im PDF-Programm.'}
 }
 for(let i=1;i<=55;i++)$('seite').add(new Option('Seite '+i,i))
@@ -207,6 +289,7 @@ async function oeffneBuch(daten){
   $('seitenleiste').hidden=$('blatt').hidden=false
   $('dateiInfo').textContent=''
   await zeigeSeite(seite)
+  if(rueckziel)$('seitenleiste').scrollIntoView({block:'start'})
 }
 let laedtKlasse=false
 async function klassenAusgabe(){
@@ -237,9 +320,11 @@ async function klassenAusgabe(){
   $('laden').disabled=false
  }
 }
-function springe(n){
+function springe(n,area,teil,zitat){
+ schliesseTipp()
+ merkeZiel(area,teil,zitat)
  zeigeSeite(n)
- if(pdf)$('seitenleiste').scrollIntoView({block:'nearest'})
+ if(pdf)$('seitenleiste').scrollIntoView({block:'start'})
  else if(!laedtKlasse)$('datei').click()
 }
 function aufgabe(a,f){
@@ -253,7 +338,7 @@ function aufgabe(a,f){
  for(let n=von;n<=bis;n++){
   const b=add(leiste,'button','S. '+n)
   b.dataset.seite=n
-  b.onclick=()=>springe(n)
+  b.onclick=()=>springe(n,feld)
  }
  const hilfe=add(box,'details')
  add(hilfe,'summary','Lesehinweis')
@@ -280,6 +365,7 @@ function aufgabe(a,f){
  messiasFeedback(box,feld,f,von)
 }
 function render(){
+ verwerfeZiel()
  if(wechsel)beendeWechsel()
  schliesseTipp()
  let i=abschnitte.findIndex(a=>schluessel(a)===location.hash.slice(1))
@@ -368,6 +454,11 @@ function messiasFeedback(box,area,f,von){
    z.ersetzen=()=>starteWechsel(area,z,text,von,auswahl,rueck)
    z.i=auswahl.get(z.start)??Math.max(0,teile.findLastIndex(t=>t.start<z.start))
   }
+  for(const z of [...belege.zitate,...belege.stellen]){
+   const beleg=z.z||z
+   z.aussage=teile[beleg.i]||teile.findLast(t=>t.start<z.start)
+   z.anzeigen=n=>springe(n,area,z.aussage||z,beleg)
+  }
   const urteile=[],gefunden=new Set(),vektorenText=[]
   const update=()=>{
    feld.draw(teile,urteile,belege)
@@ -418,7 +509,11 @@ function messiasFeedback(box,area,f,von){
       const p=document.createElement('p')
       add(p,'b',kategorie[art])
       p.append(hinweis)
-      add(p,'button',pdf||laedtKlasse?'Zur Textstelle · '+seiten(f.seiten):'PDF öffnen · '+seiten(f.seiten)).onclick=()=>{schliesseTipp();springe(von)}
+      const z=belege.zitate.find(z=>z.i===i+j&&z.seite)
+      if(z)add(p,'button','Zum Beleg · S. '+z.seite).onclick=()=>z.anzeigen(z.seite)
+      for(const n of Object.keys(messiasStellen[f.id])){
+       add(p,'button','Zur Textstelle · S. '+n).onclick=()=>springe(+n,area,teile[i+j])
+      }
       return p
      }})
     })

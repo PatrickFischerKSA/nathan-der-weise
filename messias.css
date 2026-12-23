@@ -47,3 +47,10 @@ body.mitText h2{font-size:23px}
 #bisher{max-height:5em;overflow:auto;overflow-wrap:anywhere;margin:5px 0;font-family:Georgia,serif}
 #wechsel button,.ersatzZurueck{margin:6px 0;padding:6px 10px;font-size:14px}
 .direkttipp .ersatzStart{background:#18563e;color:white}
+
+#pdfNav:not([hidden]){display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:8px 0;font-size:14px;scroll-margin-top:12px}
+#pdfZurueck{background:var(--ink);color:white;padding:9px 12px}
+.pdfText .fundstelle{background:rgba(255,186,49,.42);border-radius:2px}
+#blatt{scroll-margin-block:10px}
+#seitenleiste{scroll-margin-top:12px}
+@media(max-width:900px){#pdfNav:not([hidden]){position:sticky;top:0;z-index:3;background:white;padding:6px 0}}

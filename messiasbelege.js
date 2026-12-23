@@ -48,21 +48,25 @@ function hinweisBeleg(obj,art,info,n){
   p.append(info)
   const z=obj.z||obj
   if(z.ersetzen)add(p,'button','Zitat aus der PDF ersetzen','ersatzStart').onclick=z.ersetzen
-  if(n)add(p,'button',(pdf?'Im Stück ansehen':'PDF öffnen')+' · S. '+n).onclick=()=>{schliesseTipp();springe(n)}
+  if(n)add(p,'button',(pdf?'Im Stück ansehen':'PDF öffnen')+' · S. '+n).onclick=()=>obj.anzeigen(n)
   return p
  }
 }
+function angegebeneSeite(q,standard){
+ const n=Number(q?.wert.match(/\bS(?:eite)?\.?\s*(\d+)\b/i)?.[1])
+ return n>=2&&n<=55?n:standard
+}
 function pruefeFundstellen(belege,index,von){
  for(const q of belege.stellen){
-  hinweisBeleg(q,'offen','Setzen Sie die Angabe direkt hinter ein wörtliches Zitat in «…». Ohne Wortlaut ist die Fundstelle nicht eindeutig prüfbar.',von)
+  hinweisBeleg(q,'offen','Setzen Sie die Angabe direkt hinter ein wörtliches Zitat in «…». Ohne Wortlaut ist die Fundstelle nicht eindeutig prüfbar.',angegebeneSeite(q,von))
  }
  for(const z of belege.zitate){
   const w=normBeleg(z.wort),q=z.q
   const treffer=index?.filter(t=>w&&t.wortlaut.includes(w))||[]
   if(!treffer.length){
    const grund=!index?'Öffnen Sie die Klassenausgabe, um Wortlaut und Fundstelle zu prüfen.':'Diesen Wortlaut finde ich nicht zusammenhängend auf einer Seite. Prüfen Sie ausgelassene oder veränderte Wörter und Satzzeichen. Markieren Sie die Stelle erneut in der PDF.'
-   hinweisBeleg(z,index?'teil':'offen',grund,von)
-   if(q)hinweisBeleg(q,'offen','Die Quelle ist noch nicht bestätigt. '+grund,von)
+   hinweisBeleg(z,index?'teil':'offen',grund,angegebeneSeite(q,von))
+   if(q)hinweisBeleg(q,'offen','Die Quelle ist noch nicht bestätigt. '+grund,angegebeneSeite(q,von))
    continue
   }
   let fund=treffer.length===1?treffer[0]:null
@@ -141,6 +145,6 @@ function zeigeBelege(body,belege,teile,feld,auswahl,erneut){
    b.onclick=()=>feld.select(obj)
    add(k,'p',obj.info)
   }
-  if(z.seite)add(k,'button','Im Stück ansehen · S. '+z.seite).onclick=()=>springe(z.seite)
+  if(z.seite)add(k,'button','Im Stück ansehen · S. '+z.seite).onclick=()=>z.anzeigen(z.seite)
  }
 }
