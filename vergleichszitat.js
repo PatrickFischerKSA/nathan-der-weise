@@ -69,6 +69,7 @@ function vergleichsQuellen(leiste,area){
   dialog.addEventListener('lesewahl',e=>{rueck=e.detail.rueck;modus(e.detail.wechsel)})
   dialog.addEventListener('close',()=>{if(!dialog.open){rueck=null;modus(null)}})
   function auswahl(){
+   if(document.querySelector('.belegmedium[open]'))return
    zitat=''
    taste.disabled=true
    info.textContent=wechsel?'Markieren Sie einen Ersatz für «'+wechsel.kurz+'».':'Markieren Sie eine Textstelle für die Vergleichsfrage.'
@@ -79,6 +80,11 @@ function vergleichsQuellen(leiste,area){
    const beleg=leseAuswahl(r,zeilen,id)
    if(!beleg)return
    info.textContent=beleg.vorschau
+   if(id==='ringleser')belegFilmLinks(info,'3.7',beleg.von,beleg.bis,()=>{
+    dialog.close()
+    if(rueck)rueck()
+    else leseRueckweg(area)()
+   })
    zitat=beleg.zitat
    taste.disabled=false
   }
@@ -384,6 +390,15 @@ function kontextEinblenden(container,z,name){
  if(!quelle)return null
  const {zeilen,treffer,titel,ortText,hinweis,von,ring}=quelle
  const knopf=element(container,'button',titel+' · '+ortText,'fundlink')
+ const zurueck=()=>container.closest('dialog').querySelector('.row button').click()
+ if(ring&&(treffer||!z.wort)&&Number.isFinite(von))belegFilmLinks(container,'3.7',von,treffer?.bis??von,zurueck)
+ if(z.leseart==='mendelssohn'){
+  const {von,bis}=$('mendelssohn').querySelector('[data-von]').dataset
+  const a=hoertext.findLastIndex(([t])=>t<=+von),b=hoertext.findLastIndex(([t])=>t<+bis)
+  const fund={...hoerZeit(a,b),a,b,start:+von,end:+bis}
+  belegTaste(container,'▶ Hörkontext zu Mendelssohn',()=>belegTon(fund,zurueck,true))
+ }
+ if(z.fund)belegTaste(container,'▶ Hörstelle und Transkript',()=>belegTon(z.fund,zurueck))
  const feld=element(container,'div','','fundtext')
  feld.id='lesestelle-'+name.replaceAll(' ','-')
  feld.hidden=true
@@ -517,15 +532,30 @@ function lesevergleichOeffnen({area,start,vorher,alt,neu,rueck,erneut,sammlung,a
    quellen.push(extra)
   }
   quellen.push(...archiv.felder)
+  const beobachter=new ResizeObserver(eintraege=>{
+   for(const {target} of eintraege){
+    const feld=quellen.find(a=>a.feld===target)
+    if(feld&&!target.hidden)feld.zeige(true)
+   }
+  })
+  for(const a of quellen)beobachter.observe(a.feld)
+  events.signal.addEventListener('abort',()=>beobachter.disconnect(),{once:true})
   let beleg
   function vorschau(neu){
    beleg=neu
    auswahl.hidden=!beleg
    aktionen.hidden=!!beleg
    info.textContent=beleg?.vorschau||''
+   if(beleg){
+    const quelle=leseHoerbelege(beleg.zitat,'H.4').zitate[0]
+    if(quelle?.leseart==='ringleser'){
+     const fund=zitatKontext(quelle).treffer
+     if(fund)belegFilmLinks(info,'3.7',fund.von,fund.bis,()=>aktionen.querySelector('button').click())
+    }
+   }
   }
   document.addEventListener('selectionchange',()=>{
-   if(!dialog.open)return
+   if(!dialog.open||document.querySelector('.belegmedium[open]'))return
    const sel=getSelection()
    if(!sel.rangeCount||sel.isCollapsed){
     if(!auswahl.contains(document.activeElement))vorschau(null)

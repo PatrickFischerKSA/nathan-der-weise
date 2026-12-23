@@ -101,6 +101,10 @@ Das Auswahlfeld unter jedem Zitat zeigt die automatisch zugeordnete Aussage. Än
 
 Im Antwortfeld kennzeichnet die durchgezogene Linie das Zitat und die gepunktete Linie seine Quellenangabe. Die Farbe des Zitats bewertet den Bezug zur gewählten Aussage. Ist der Wortlaut im Drama nicht auffindbar, erscheint das Zitat rot. Die Farbe der Quellenangabe zeigt getrennt davon die Übereinstimmung mit dem Fundort. Ohne eindeutige Zuordnung bleiben plausible Angaben grau. Schon während das Sprachmodell lädt, wird die Fundstelle geprüft. Beim Wechsel der zugehörigen Aussage wird die Belegfarbe aktualisiert.
 
+### Quellen im Vergleich und in der Vorschau
+
+Die Vorschau und der Vergleich verwenden für jeden Beleg dessen eigene Fundstelle. Film und Lesetext nutzen dieselben Verszeiten. Bei gestrichenen Versen bleibt der Text sichtbar. Der Hörverlauf öffnet die belegte Transkriptstelle. Der Hörkontext zu Mendelssohn gibt Hintergrundinformationen zum Porträt. „Zur Aussage zurück“ wählt die zugehörige Stelle im unveränderten Antwortfeld wieder aus. „Zurück zur Ansicht“ lässt den Vergleich offen.
+
 ### Hinweise direkt im Antwortfeld
 
 Klicken oder tippen Sie auf eine farbige Aussage, ein Zitat oder eine Quellenangabe. Das Popup zeigt den Hinweis zur gewählten Stelle und verlinkt, sofern vorhanden, die passende Textpassage. Mit «Stelle markieren» wählen Sie den Abschnitt im Antwortfeld zur Überarbeitung aus. Die Eingabe bleibt unverändert. Mit der Tastatur öffnet Alt + Enter den Hinweis an der Cursorposition. Escape, ein Klick ausserhalb oder das Weiterschreiben schliesst ihn.

@@ -63,5 +63,5 @@ function leseAuswahl(r,zeilen,id){
   :lesereferenz(id,teile[0].nr,teile.at(-1).nr)
  const text=teile.map(t=>t.wort).join(' ')
  if(!/\p{L}/u.test(text))return
- return {zitat:'«'+text+'» '+quelle,vorschau:'«'+(text.length>64?text.slice(0,61)+'…':text)+'» '+quelle}
+ return {von:teile[0].nr,bis:teile.at(-1).nr,zitat:'«'+text+'» '+quelle,vorschau:'«'+(text.length>64?text.slice(0,61)+'…':text)+'» '+quelle}
 }

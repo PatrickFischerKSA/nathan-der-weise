@@ -178,7 +178,11 @@ async function zeigeBelegwechsel(area,ziel,alt,wortlaut){
   window.removeEventListener('hashchange',verlassen)
   dialog.remove()
  }
- const rueckkehr={typ:'vergleich',vergleich:oeffnen,start:alt.start,end:ende}
+ const teile=aussagen(stand,leseBelege(stand))
+ const teil=teile[ziel.nummer-1]
+ const rueck=vergleichZurueck(area,teil&&teil.satz===ziel.satz?teil:{start:alt.start,end:ende},dialog)
+ zeile(auswahl,'button','↩ Zur Aussage zurück').onclick=rueck
+ const rueckkehr={typ:'vergleich',rueck,start:alt.start,end:ende}
  belegKontext(vorher,alt.z,area,rueckkehr)
  oeffnen()
  const neu=leseBelege(wortlaut).zitate[0]

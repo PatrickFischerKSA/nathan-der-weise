@@ -501,3 +501,6 @@ dialog.fortschritt{width:min(92vw,490px);max-height:85dvh;overflow:auto;overscro
  .stadtfilm.ortslesemodus .stadtfilmvideo video{max-height:45dvh}
  .stadtfilm.ortslesemodus h2{flex-basis:170px}
 }
+
+.ortskino .ortsFilmtext{font:16px/1.4 Georgia,serif;max-height:18dvh;overflow:auto;padding:6px;background:#fffefa}
+.ortskino .ortsFilmtext mark{background:#ffdf95;color:#172e2a}

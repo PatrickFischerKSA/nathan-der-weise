@@ -28,6 +28,20 @@
  })
  let zitat='',vorher=false,tausch=null
  const box=$('hoerzitat')
+ function vorschauLink(fund){
+  $('hoerVorschauLink')?.remove()
+  if(!fund)return
+  const auftrag=tausch
+  const area=auftrag?.area||antwortZiel
+  const teil=auftrag&&aussagen(area.value,leseHoerbelege(area.value,area.id.slice(8)))[auftrag.altBeleg.i]
+  const ziel=area&&(teil?leseRueckweg(area,teil):vorschauRueckweg(area))
+  const taste=belegTaste(box,'▶ Hörstelle und Transkript',()=>belegTon(fund,ziel&&(()=>{
+   verwerfen()
+   ziel()
+  })))
+  taste.id='hoerVorschauLink'
+  $('zitatwahl').before(taste)
+ }
  function markierung(){
   const sel=getSelection()
   if(!sel.rangeCount||sel.isCollapsed||!liste.contains(sel.anchorNode)||!liste.contains(sel.focusNode))return null
@@ -39,6 +53,7 @@
   ersetzen.disabled=true
   $('zeitraum').textContent='Neuen Beleg für Antwort '+tausch.area.id.split('.').pop()+' markieren'
   $('vorschau').textContent='Bisher '+tausch.wert.slice(tausch.start,tausch.ende)
+  vorschauLink(tausch.altBeleg.fund)
   box.hidden=false
  }
  function verwerfen(){
@@ -168,9 +183,10 @@
   ersetzen.disabled=false
   $('zeitraum').textContent=(tausch?'Neuer Beleg · ':'Zitat einfügen · ')+quelle
   $('vorschau').textContent=wortlaut
+  vorschauLink({...hoerZeit(von,bis),a:von,b:bis})
   box.hidden=false
  })
- document.addEventListener('keydown',e=>{if(e.key==='Escape')abbrechen()})
+ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!document.querySelector('.belegmedium[open]'))abbrechen()})
  function folgeModus(an){
   automatisch=an
   folge.setAttribute('aria-pressed',String(an))

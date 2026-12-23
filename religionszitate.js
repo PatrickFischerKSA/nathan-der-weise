@@ -62,6 +62,7 @@ let religionsLesen
   }
   bar.onmousedown=e=>e.preventDefault()
   document.addEventListener('selectionchange',()=>{
+   if(document.querySelector('.belegmedium[open]'))return
    const sel=getSelection()
    if(!sel.rangeCount||sel.isCollapsed){
     if(!bar.contains(document.activeElement))leeren()
@@ -72,6 +73,11 @@ let religionsLesen
    beleg=leseAuswahl(r,zeilen,id)
    if(!beleg)return leeren()
    vorschau.textContent=beleg.vorschau
+   if(id==='ringleser')belegFilmLinks(vorschau,'3.7',beleg.von,beleg.bis,ziel?()=>{
+    const back=dialog.querySelector('.leserueck')
+    if(back)back.click()
+    else{dialog.close();leseRueckweg(antwort(ziel))()}
+   }:null)
    for(const btn of tasten.querySelectorAll('[data-ziel]'))btn.classList.toggle('ziel',btn.dataset.ziel===ziel)
    bar.hidden=false
   })

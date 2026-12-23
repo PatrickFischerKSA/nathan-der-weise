@@ -84,10 +84,9 @@ function oeffneHoervergleich({altBeleg,aussage,alt,neu,rueck,erneut,nurVerlauf},
  const weiter=element(aktionen,'button','↩ Zur Aussage zurück')
  weiter.value='weiter'
  weiter.onclick=()=>{
+  const zurueck=leseRueckweg(area,area.value===wert?ziel:null)
   dialog.close()
-  area.focus({preventScroll:true})
-  if(area.value===wert&&ziel)area.setSelectionRange(ziel.start,ziel.end)
-  area.scrollIntoView({block:'center'})
+  zurueck()
  }
  if(!nurVerlauf)element(aktionen,'button','Altes Zitat wiederherstellen').onclick=()=>{
   dialog.close()
@@ -273,7 +272,7 @@ function hoerpaar(dialog,altBeleg,alt,neu,ersetzen){
     zeile.onclick=()=>{
      if(!getSelection().isCollapsed)return
      leeren()
-     spielen(zeile,start,i>=a&&i<=b?kontext.end:hoerZeit(i,Math.min(i+1,bis)).end)
+     spielen(zeile,start,hoerZeit(i,i).end)
     }
     zeile.onkeydown=e=>{
      if(e.key==='Enter'||e.key===' '){e.preventDefault();zeile.click()}
@@ -281,6 +280,14 @@ function hoerpaar(dialog,altBeleg,alt,neu,ersetzen){
    }
   }
   zeigeText(a,b)
+  const position=()=>{
+   if(!dialog.open)return
+   const ziel=liste.querySelector('mark')||liste.querySelector('[data-zeile="'+fund.a+'"]')
+   if(ziel)liste.scrollTop+=ziel.getBoundingClientRect().top-liste.getBoundingClientRect().top-liste.clientHeight*.25
+  }
+  const observer=new ResizeObserver(position)
+  observer.observe(liste)
+  dialog.addEventListener('close',()=>observer.disconnect(),{once:true})
   const zeige=element(aktionen,'button','Zur Textstelle')
   const alle=element(aktionen,'button','Ganzes Transkript')
   alle.setAttribute('aria-expanded','false')
@@ -291,13 +298,14 @@ function hoerpaar(dialog,altBeleg,alt,neu,ersetzen){
    alle.setAttribute('aria-expanded',String(ganz))
    alle.textContent=ganz?'Nur Kontext':'Ganzes Transkript'
    zeigeText(ganz?0:a,ganz?hoertext.length-1:b)
-   liste.scrollTop=liste.querySelector('[data-zeile="'+a+'"]').offsetTop
+   position()
   }
   aktionen.append(stopp)
   zeige.onclick=()=>{
    const zeile=liste.querySelector('[data-zeile="'+fund.a+'"]')
    zeile.focus({preventScroll:true})
-   zeile.scrollIntoView({block:'nearest'})
+   position()
+   liste.scrollIntoView({block:'center'})
   }
  }
  karte('Bisher',alt,altBeleg)
@@ -388,6 +396,7 @@ function zeigeVerlauf(box,liste,aktuell,teil,u,f,waehlen){
   const m=belegMerkmal(f.id,z.wort)
   element(k,'p',z.art==='richtig'&&m?'Diese Stelle zeigt '+m[1]+'. '+m[2]:z.info)
   if(!z.fund)continue
+  belegTaste(k,'▶ Hörstelle und Transkript · '+z.fund.label,()=>belegTon(z.fund,()=>box.closest('dialog').querySelector('button[value="weiter"]').click()))
   const bleibt=aktuellHier&&z.q?.art==='richtig'
   const btn=element(k,'button',bleibt?'Bereits eingesetzt':empfohlen?'Empfehlung übernehmen':'Diesen Beleg übernehmen','nehmen')
   btn.disabled=bleibt

@@ -62,7 +62,9 @@ function vergleichFuer(area,details){
    const zeile=element(original,'div','','versbezug')
    zeile.append(link)
   }
-  tippFilmLinks(original,area,{typ:'verbesserung',mark,start,end,ziel})
+  const rueck=vergleichZurueck(area,ziel.teil||{start,end},dialog)
+  tippFilmLinks(original,area,{typ:'verbesserung',mark,start,end,ziel,rueck})
+  taste(dialog,'↩ Zur Aussage zurück',rueck)
   taste(dialog,'Schliessen',()=>dialog.close())
   dialog.onclose=()=>dialog.remove()
   dialog.showModal()

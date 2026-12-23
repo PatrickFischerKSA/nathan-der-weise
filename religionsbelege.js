@@ -214,10 +214,13 @@ function vorschauKontext(ziel,aktion,ausloeser,rueck){
  const titel=element(dialog,'div','','kontextquelle')
  titel.setAttribute('aria-live','polite')
  let leser
+ const medien=element(dialog,'div','','belegMedien')
  if(z?.treffer.length){
   const anzeigen=f=>{
    const quelle=religionsQuellen.find(q=>q.ring===f.ring)
    titel.textContent=(z.mehrdeutig?'Mögliche Fundstelle · ':'')+f.quelle.slice(1,-1)
+   medien.replaceChildren()
+   if(f.ring)belegFilmLinks(medien,'3.7',f.a,f.b,()=>dialog.querySelector('.vorschauaktionen button:last-child').click())
    zeichneFundstelle(leser,quelle,f)
    zentriereFundstelle(leser)
   }
@@ -427,6 +430,7 @@ function religionsErsatz(area,z,quelle,satz,u,id,wahl,urteile){
   auswahl=bereich&&leseAuswahl(r,bereich.zeilen,bereich.id)
   ok.disabled=!auswahl
   vorschau.textContent=auswahl?auswahl.vorschau:'Markieren Sie eine Passage innerhalb eines Lesetextes.'
+  if(auswahl&&bereich.id==='ringleser')belegFilmLinks(vorschau,'3.7',auswahl.von,auswahl.bis,()=>dialog.close())
  }
  registrieren(leser,zeilen,quelle.ring)
  document.addEventListener('selectionchange',markieren)
@@ -603,6 +607,7 @@ function religionsVergleich(dialog,id,satz,u,urteile,alt,neu,vorher,nachher,ausw
    link.setAttribute('aria-label',label+' · '+link.textContent)
    link.onclick=()=>religionsKontext(inhalt,alt,neu,z,link,auswahlleiste,null,null,{id,satz,u})
   }else element(card,'small','Kein wörtlicher Treffer in den beiden Texten.')
+  if(z.fund?.ring&&!z.mehrdeutig)belegFilmLinks(card,'3.7',z.fund.a,z.fund.b,()=>dialog.close())
   element(card,'p',religionsBegruendung(id,satz,z,art,grund))
   if(!nurVerlauf&&uebernehmen&&z===alt&&rang[a]>rang[b]){
    belegUebernahme(card,z,'Bisherigen Beleg',nachher,uebernehmen)
@@ -711,6 +716,7 @@ function religionsKontext(inhalt,alt,neu,aktiv,link,auswahlleiste,einzel,verlauf
    z.treffer.forEach((f,i)=>wahl.add(new Option((i+1)+' · '+f.quelle,i)))
    wahl.onchange=()=>anzeigen(z.treffer[+wahl.value],true)
   }
+  const medien=element(karte,'div','','belegMedien')
   const text=element(karte,'div','','kontextleser')
   text.tabIndex=0
   text.setAttribute('role','region')
@@ -721,6 +727,8 @@ function religionsKontext(inhalt,alt,neu,aktiv,link,auswahlleiste,einzel,verlauf
    const quelle=religionsQuellen.find(q=>q.ring===f.ring)
    titel.textContent=(z.mehrdeutig?'Möglicher Treffer · ':z.q?.art==='falsch'?'Korrigierte Fundstelle · ':'')+f.quelle.slice(1,-1)
    text.setAttribute('aria-label',label+' · '+titel.textContent)
+   medien.replaceChildren()
+   if(f.ring)belegFilmLinks(medien,'3.7',f.a,f.b,()=>karte.closest('dialog').close())
    zeichneFundstelle(text,quelle,f,wertung?werte[platz]:null)
    if(auswahl){
     auswahl.registrieren(text,quelle.blocks.map(({nr},i)=>({nr,el:text.children[i]})),f.ring)

@@ -483,6 +483,8 @@ function zeigeTipp(area,mark,zeile,tastatur=false){
  document.addEventListener('scroll',e=>{
   // Nach dem Tastatursprung können Textfeld und Markierung noch nachscrollen.
   if(tastatur&&(e.target===area||e.target===mark.parentElement))return position()
+  // Das Einfügen der Vorschau verschiebt den Text im offenen Ortsdialog.
+  if(container.matches('dialog.stadtfilm')&&e.target.contains(area))return position()
   // Das synchronisierte Transkript scrollt unabhängig vom Antwortfeld.
   if(e.target!==document&&!e.target.contains(area)&&!e.target.contains(mark))return
   if(!box.contains(e.target)&&e.target!==document)schliesseTipp()

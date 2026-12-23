@@ -140,8 +140,13 @@ function bildfrage(panel,id,player,dialog,orte,filmstelle,sprung,abspielen){
      const alt={z,ausVorschau:true,original:neu,teile:bildaussagen(area.value),urteile:letzteUrteile}
      belegEinsetzen(start,neu,ortszitat(wort,angabe),false,alt)
     }
-    const aussage=bildaussagen(area.value).findLast(t=>t.start<wechsel.start)
-    verknuepfen=ortskontext(add,player,filmstelle,ausVorschau,ruecksprung(aussage),vorschauEvents.signal)
+    function zurAussage(){
+     if(wechsel!==zielwechsel||!gueltig(wechsel))return
+     const teile=bildaussagen(area.value)
+     const aussage=teile.findLast(t=>t.start<wechsel.start)||teile[0]
+     ruecksprung(aussage)()
+    }
+    verknuepfen=ortskontext(add,player,filmstelle,ausVorschau,zurAussage,vorschauEvents.signal)
    }
   }
   button.hidden=feld.hidden=!wechsel
@@ -783,7 +788,7 @@ function ortskontext(add,player,filmstelle,ersetzen,zurAussage,signal=aktiverTip
   kino.replaceChildren()
   kino.remove()
  }
- function abspielen(ziel,name,clip){
+ function abspielen(ziel,name,clip,original){
   stoppen()
   player.closest('dialog').querySelectorAll('video').forEach(v=>v.pause())
   ziel.append(kino)
@@ -804,6 +809,10 @@ function ortskontext(add,player,filmstelle,ersetzen,zurAussage,signal=aktiverTip
     taste.onclick=()=>sprung.click()
    }
   }
+  const auszug=original.cloneNode(true)
+  auszug.className='ortsFilmtext'
+  auszug.removeAttribute('tabindex')
+  kino.append(auszug)
   const video=add(kino,'video')
   video.controls=true
   video.playsInline=true
@@ -942,7 +951,7 @@ function ortskontext(add,player,filmstelle,ersetzen,zurAussage,signal=aktiverTip
     film.onclick=()=>{
      zeigen(true)
      const beschriftung=auswahl?name+' · '+titel.textContent:preview?titel.textContent:name
-     abspielen(auswahl||karte,beschriftung,ziel)
+     abspielen(auswahl||karte,beschriftung,ziel,absatz)
     }
    }
   }

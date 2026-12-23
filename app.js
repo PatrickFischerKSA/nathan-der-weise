@@ -212,18 +212,6 @@ $('download').onclick=()=>{
 }
 const video=$('player')
 
-// Sekunden in der veröffentlichten Bühnenaufnahme. Null kennzeichnet gestrichene Szenen.
-const starts={
- '1.1':116,'1.2':712,'1.3':1300,'1.4':1725,'1.5':1805,'1.6':2418,
- '2.1':2673,'2.2':3048.65,'2.3':3512,'2.4':3637,'2.5':3736,
- '2.6':4229,'2.7':4275,'2.8':4363,'2.9':4379,
- '3.1':4786,'3.2':5169.8,'3.3':5600,'3.4':5769,'3.5':5961,
- '3.6':6208,'3.7':6326,'3.8':7000,'3.9':7260,'3.10':7420,
- '4.1':7850,'4.2':8033.6,'4.3':8557,'4.4':8655,'4.5':9108,
- '4.6':9195,'4.7':9366,'4.8':10078,
- '5.1':null,'5.2':null,'5.3':10188.44,'5.4':10320.8,'5.5':10331,
- '5.6':10619,'5.7':10919,'5.8':11043
-}
 const clock=t=>new Date(t*1000).toISOString().slice(11,19)
 // Verse am originalen Zeilenumbruch trennen. Rollen und Regie bleiben unverändert.
 let displayedKey, verses=[], highlighted=null, follow=true
@@ -285,11 +273,23 @@ function captureQuote(){
  }
  $('quoteSource').textContent=quotation.source
  $('quotePreview').textContent='«'+text+'»'
+ $('quoteFilm')?.remove()
+ const zahlen=quotation.source.match(/V\. (\d+)(?:–(\d+))?$/)
+ if(zahlen){
+  const k=displayedKey,a=+zahlen[1],b=+(zahlen[2]||a)
+  const taste=belegTaste($('quoteInfo'),'Text und Film prüfen',()=>{
+   const area=$(ziel.value)
+   const rueck=area?.matches('textarea')?vorschauRueckweg(area):null
+   const teile=tippSequenzen(k,a,b)
+   belegFilm(k,a,b,rueck?()=>{dismissQuote();rueck()}:null,teile.length===1?teile[0]:null)
+  })
+  taste.id='quoteFilm'
+ }
  quoteBar.hidden=false
 }
 document.addEventListener('selectionchange',captureQuote)
 document.addEventListener('pointerdown',e=>{
- if(!quoteBar.contains(e.target) && !reader.contains(e.target))dismissQuote()
+ if(!e.target.closest('.belegmedium')&&!quoteBar.contains(e.target)&&!reader.contains(e.target))dismissQuote()
 })
 reader.addEventListener('click',()=>{
  if(window.getSelection().isCollapsed)dismissQuote()
@@ -355,40 +355,6 @@ function loadText(k){
  hint.textContent=(timings?'Grüner Strich · Klick startet den Film. ':'')+'Markieren Sie Text, um ihn mit Quellenangabe zu zitieren.'
  reader.prepend(hint)
  reader.scrollTop=0
-}
-function sceneEnd(k){
- return keys.slice(keys.indexOf(k)+1).map(x=>starts[x]).find(t=>t!=null)??11596.28
-}
-// Filmziele der Feedback-Popups. Der Film folgt den Zeitmarken, nicht der
-// Druckreihenfolge (einige Verse wurden in der Inszenierung umgestellt).
-function tippSequenzen(k,a,b){
- const nummern=versnummern[k],zeiten=zeitmarken[k]?.cues
- if(!zeiten||!nummern||!(a>0&&b>=a))return []
- const indices=[]
- nummern.forEach((n,i)=>{
-  const ende=k==='1.1'&&i===195?n+1:n
-  if(n<=b&&ende>=a)indices.push(i)
- })
- if(!indices.length)return []
- const first=indices[0],last=indices.at(-1)
- const gruppen=[]
- let gruppe=null
- for(const cue of zeiten){
-  if(cue[2]<first||cue[2]>last){
-   gruppe=null
-   continue
-  }
-  if(!gruppe){gruppe=[];gruppen.push(gruppe)}
-  gruppe.push(cue)
- }
- const vorhanden=new Set(gruppen.flat().map(c=>c[2]))
- const gekuerzt=indices.some(i=>!vorhanden.has(i))
- return gruppen.map(g=>({
-  key:k,first,last,anker:g[0][2],gekuerzt,
-  start:Math.max(starts[k],g[0][0]/100),
-  end:Math.min(sceneEnd(k),g.at(-1)[1]/100),
-  ref:roman[k[0]]+','+k.slice(2)+' · V. '+a+(a===b?'':'–'+b)
- })).filter(s=>s.end>s.start)
 }
 // Nur im laufenden Film die Stelle merken, von der das Popup geöffnet wurde.
 let rueckziel=null
@@ -481,7 +447,7 @@ function zitatZiel(stelle,teile,befund,text){
    return [{start,end,nr:i+1,aktiv:z===beleg,alt:text.slice(start,end),z}]
   })
  }
- if(teile[index])return {pos:teile[index].end,nummer:index+1,satz:teile[index].satz,kandidaten}
+ if(teile[index])return {pos:teile[index].end,teil:teile[index],nummer:index+1,satz:teile[index].satz,kandidaten}
  // Ohne eigene Aussage den vorhandenen Beleg samt Quelle zusammenlassen.
  return {pos:Math.max(beleg.end,beleg.stelle?.end??0),kandidaten}
 }
@@ -598,7 +564,15 @@ function popupZitat(block,area,k,a,b,ziel){
     tausch.append(liste)
    }
    vorschau.textContent=bisher?.alt??''
-   tausch.append(vorschau,ersetzen)
+   const medien=document.createElement('div')
+   function aktualisiereVorschau(){
+    medien.replaceChildren()
+    const fund=bisher?.z.pruefung?.fund
+    if(fund)belegFilmLinks(medien,fund.k,fund.a,fund.b,vergleichZurueck(area,ziel.teil,tausch))
+   }
+   tausch.append(vorschau,medien,ersetzen)
+   tausch.querySelector('select')?.addEventListener('change',aktualisiereVorschau)
+   aktualisiereVorschau()
    auswahl.append(tausch)
   }
   lesen()
@@ -615,6 +589,7 @@ function tippFilmLinks(text,area,stelle){
   btn.setAttribute('aria-label',bezeichnung+' · '+seq.ref+' · '+clock(seq.start)+' bis '+clock(seq.end))
   btn.onclick=()=>{
    const dialog=btn.closest('dialog')
+   if(stelle.rueck)return belegFilm(seq.key,seq.a,seq.b,stelle.rueck,seq)
    const scroll=dialog?.scrollTop
    dialog?.close()
    const ziel=stelle.vergleich?{...stelle,vergleich:()=>stelle.vergleich(btn,scroll)}:stelle
@@ -634,6 +609,11 @@ function tippFilmLinks(text,area,stelle){
   gesehen.add(ref)
   const [k,a,b]=ref.split(':')
   const sequenzen=tippSequenzen(k,+a,+b)
+  if(stelle.rueck)link.onclick=e=>{
+   if(e.ctrlKey||e.metaKey||e.shiftKey)return
+   e.preventDefault()
+   belegFilm(k,+a,+b,stelle.rueck)
+  }
   const block=document.createElement('div')
   link.after(block)
   if(stelle.ziel)popupZitat(block,area,k,+a,+b,stelle.ziel)
@@ -644,7 +624,7 @@ function tippFilmLinks(text,area,stelle){
   if(sequenzen[0].gekuerzt)notiz(block,'Im Film ist nur ein Teil der Passage zu sehen.')
   sequenzen.forEach((seq,i)=>block.append(knopf(seq,'Ansehen und mitlesen'+(sequenzen.length>1?' · Teil '+(i+1):''))))
  }
- if(text.querySelector('.tippFilm'))return
+ if(stelle.rueck||text.querySelector('.tippFilm'))return
  // Bei fehlenden oder nicht lokalisierbaren Zitaten nur als Kontext anbieten.
  const optionen=fragenZiele[area.id].filter(t=>t[3]!=='Text')
  const ort=links[0]?.dataset.filmstelle.split(':')[0]

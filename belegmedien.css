@@ -1,0 +1,19 @@
+dialog.belegmedium[open]{display:flex;flex-direction:column;gap:9px;width:min(94vw,800px);max-height:92dvh;padding:clamp(10px,2vw,18px);overflow:auto;overscroll-behavior:contain;background:#fffefa;color:#173e3a}
+.belegmedium video{width:100%;max-height:41dvh;min-height:90px;aspect-ratio:16/9;background:#112421}
+.belegmedium audio{width:100%;min-height:45px}
+.belegmedium .belegLeser{min-height:85px;height:32dvh;overflow:auto;padding:10px;background:#f5f3ec;font:18px/1.5 Georgia,serif;overscroll-behavior:contain}
+.belegLeser .verse{display:block}
+.belegLeser [data-vers]::before{content:attr(data-vers) "  ";font:13px system-ui;color:#76523b}
+.belegLeser .verse+br{display:none}
+.belegLeser .belegFund,.belegLeser mark{background:#ffe4a4;color:#162d2b}
+.belegLeser .gesprochen{box-shadow:inset 4px 0 #175747;background:#cceadd;padding-left:7px}
+.belegmedium .belegAktionen{display:flex;flex-wrap:wrap;gap:6px;position:sticky;bottom:0;background:#fffefa}
+button.belegSprung{font:600 14px/1.3 system-ui;padding:8px 10px;margin:3px 0;white-space:normal;overflow-wrap:anywhere}
+.belegAktionen button:first-child{background:#173e3a;color:white}
+#vergleichAudio .entscheidung{position:sticky;bottom:0;background:#fffefa;padding:6px 0;z-index:2}
+@media(max-height:510px) and (min-width:550px){
+ dialog.belegmedium[open]{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:auto minmax(0,1fr) auto auto}
+ .belegmedium>:is(strong,small,.belegAktionen){grid-column:1/-1}
+ .belegmedium .belegLeser{height:100%}
+ .belegmedium:not(:has(video,audio)) .belegLeser{grid-column:1/-1}
+}
