@@ -3,9 +3,11 @@
  const liste=$('protokoll'),folge=$('folgen'),kapitel=$('kapitel')
  let aktiv=-1,automatisch=true,ausstehend=null
  const abschnitte=[]
- function springen(i){
-  const [start]=hoertext[i]
-  abspielen(start,null,'Gesamter Beitrag · 30:31',zurueck,false)
+ function springen(i,kapitelwahl=false){
+  const [start,,titel]=hoertext[i]
+  const bis=kapitelwahl?(hoertext.slice(i+1).find(t=>t[2])?.[0]??1831):hoerZeit(i,i).end
+  const name=kapitelwahl?titel:'Transkript'
+  abspielen(start,bis,name+' · '+zeit(start)+'–'+zeit(bis),hoerRueckweg||(antwortZiel&&ruecksprung(antwortZiel))||zurueck,false)
  }
  const zeilen=hoertext.map(([start,text,titel],i)=>{
   if(titel){
@@ -175,6 +177,7 @@
   folge.textContent=an?'Mitscrollen an':'Mitscrollen fortsetzen'
  }
  function anzeigen(t,sofort=false){
+  if(hauptton.grenze&&t>=hauptton.grenze)t=hauptton.grenze-.001
   let l=0,r=hoertext.length
   while(l<r){
    const m=(l+r)>>1
@@ -197,7 +200,7 @@
   const weich=!sofort&&!matchMedia('(prefers-reduced-motion: reduce)').matches
   liste.scrollTo({top:knopf.offsetTop-Math.max(0,(liste.clientHeight-knopf.offsetHeight)*.42),behavior:weich?'smooth':'instant'})
  }
- kapitel.onchange=()=>springen(+kapitel.value)
+ kapitel.onchange=()=>springen(+kapitel.value,true)
  folge.onclick=()=>{
   folgeModus(!automatisch)
   if(automatisch)anzeigen(ausstehend??ton.currentTime,true)

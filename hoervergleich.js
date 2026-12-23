@@ -78,9 +78,17 @@ function oeffneHoervergleich({altBeleg,aussage,alt,neu,rueck,erneut,nurVerlauf},
  }
  if(!nurVerlauf)hoerpaar(dialog,altBeleg,alt,neu,waehlen)
  const aktionen=element(dialog,'div','','row entscheidung')
- const weiter=element(aktionen,'button','Zur Antwort')
+ const area=$('antwort-'+frage.id)
+ const wert=area.value
+ let ziel=aussagen(wert,leseHoerbelege(wert,frage.id)).findLast(t=>t.start<altBeleg.start&&t.satz===aussage)
+ const weiter=element(aktionen,'button','↩ Zur Aussage zurück')
  weiter.value='weiter'
- weiter.onclick=()=>dialog.close()
+ weiter.onclick=()=>{
+  dialog.close()
+  area.focus({preventScroll:true})
+  if(area.value===wert&&ziel)area.setSelectionRange(ziel.start,ziel.end)
+  area.scrollIntoView({block:'center'})
+ }
  if(!nurVerlauf)element(aktionen,'button','Altes Zitat wiederherstellen').onclick=()=>{
   dialog.close()
   if(rueck.isConnected)rueck.click()
@@ -91,6 +99,7 @@ function oeffneHoervergleich({altBeleg,aussage,alt,neu,rueck,erneut,nurVerlauf},
  return {start:altBeleg.start,sammeln:aktuell=>sammleBelege(frage.id,aussage,altBeleg,aktuell),anzeigen(z,teil,u,f,liste){
   if(!dialog.open)return
   if(!z||teil?.satz!==aussage){status.textContent='Die Aussage konnte nicht eindeutig zugeordnet werden. Prüfen Sie die Zuordnung im Sofortfeedback.';return}
+  ziel=teil
   zeigeVerlauf(historie,liste,z,teil,u,f,waehlen)
   if(nurVerlauf){status.hidden=true;return}
   const r=hoerDifferenz(altBeleg,z,teil,u,f)
@@ -110,10 +119,19 @@ function hoerpaar(dialog,altBeleg,alt,neu,ersetzen){
  const player=element(dialog,'audio','')
  player.hidden=true
  player.preload='none'
- let lauf=null,nummer=0
+ let lauf=null
+ const steuerung=hoerPlayer(player,text=>{if(lauf)lauf.status.textContent=text},bis=>{
+  const status=lauf?.status
+  stop()
+  if(status)status.textContent='Hörstelle beendet · '+zeit(bis)
+  const back=dialog.querySelector('button[value="weiter"]')
+  if(dialog.open&&back){
+   back.focus({preventScroll:true})
+   back.scrollIntoView({block:'nearest'})
+  }
+ },fehler)
  function stop(){
-  nummer++
-  player.pause()
+  steuerung.stoppen()
   if(!lauf)return
   lauf.knopf.setAttribute('aria-pressed','false')
   lauf.stopp.hidden=true
@@ -127,12 +145,10 @@ function hoerpaar(dialog,altBeleg,alt,neu,ersetzen){
   stop()
   if(status)status.textContent='Audio konnte nicht geladen werden. Prüfen Sie die Verbindung.'
  }
- player.onerror=fehler
- player.onended=stop
  player.ontimeupdate=()=>{
   if(!lauf||player.seeking||player.readyState<1)return
   const t=player.currentTime
-  if(t>=lauf.ende){stop();return}
+  if(t>=lauf.ende)return
   const i=hoertext.findLastIndex(([start])=>start<=t)
   if(lauf.index===i)return
   lauf.index=i
@@ -220,22 +236,16 @@ function hoerpaar(dialog,altBeleg,alt,neu,ersetzen){
   function spielen(knopf,von,bis){
    if(lauf?.knopf===knopf){stop();return}
    stop()
-   const nr=nummer
    ton.pause()
    lauf={knopf,karte:feld,ende:bis,status,stopp,name:knopf.textContent}
    stopp.hidden=!knopf.dataset.zeile
    knopf.setAttribute('aria-pressed','true')
    if(!knopf.dataset.zeile)knopf.textContent='■ Stopp'
    status.textContent='Hörstelle wird geladen …'
-   if(!player.src)player.src=ton.src
-   else if(player.error)player.load()
    player.playbackRate=ton.playbackRate
    player.volume=ton.volume
    player.muted=ton.muted
-   const seek=()=>{if(nr===nummer)player.currentTime=von}
-   if(player.readyState)seek()
-   else player.addEventListener('loadedmetadata',seek,{once:true})
-   player.play().then(()=>{if(nr===nummer)status.textContent=''}).catch(()=>{if(nr===nummer)fehler()})
+   steuerung.starten(von,bis)
   }
   function taste(name,von,bis){
    const knopf=element(aktionen,'button',name)

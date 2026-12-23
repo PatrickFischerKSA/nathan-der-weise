@@ -222,7 +222,7 @@ article label{display:block;font:23px/1.35 Georgia;margin:8px 0 14px}
 <h3>Warum ein Theaterstück?</h3>
 <p>Als Bibliothekar in Wolfenbüttel gab Lessing religionskritische Schriften von Hermann Samuel Reimarus heraus. Nach der Auseinandersetzung mit Goeze durfte er 1778 über Religion nur noch mit Genehmigung publizieren.</p>
 <p>Auf der Bühne konnte Lessing die Frage nach der Wahrheit einer Religion von seinen Figuren verhandeln lassen. In der Ringparabel erzählt Nathan dem Sultan eine Geschichte und überlässt ihm das Urteil.</p>
-<button data-von="489.42" data-bis="568">▶ Von der Zensur zur Bühne · 08:09</button>
+<button data-von="489.42" data-bis="572.66">▶ Von der Zensur zur Bühne · 08:09</button>
 </dialog>
 <dialog class="portraet" id="mendelssohn" aria-labelledby="mendelTitel">
 <form method="dialog"><button aria-label="Schliessen">×</button></form>
@@ -263,13 +263,13 @@ article label{display:block;font:23px/1.35 Georgia;margin:8px 0 14px}
 <section id="hoeren" aria-label="Hörbeitrag">
 <div class="row"><b id="titel">Gesamter Beitrag · 30:31</b><button id="ganz">Von Anfang an</button></div>
 <audio id="ton" controls preload="none" aria-label="Man verbot ihm das Streiten"></audio>
-<div class="row"><button id="zurueck" hidden>Zur Antwort zurück</button><button id="weiter" hidden>Weiterhören</button><a id="extern" target="_blank" rel="noopener">MP3 auf Dropbox ↗</a></div>
+<div class="row"><button id="zurueck" hidden>Zur Antwort zurück</button><button id="nochmal" hidden>Noch einmal</button><button id="weiter" hidden>Weiterhören</button><a id="extern" target="_blank" rel="noopener">MP3 auf Dropbox ↗</a></div>
 <div role="status" id="fehler"></div>
 </section>
 <section id="schrift" aria-label="Synchrones Transkript">
 <div class="row"><small>Transkript</small><button id="folgen" aria-pressed="true">Mitscrollen an</button></div>
 <div id="zitatbereich"><div id="anleitung">
-<p>Klicken Sie zum Anhören auf den Text. Markieren Sie einen Ausschnitt zum Zitieren. Die Zeitangabe umfasst die markierten Abschnitte.</p>
+<p>Klicken Sie auf einen Textabschnitt oder wählen Sie ein Kapitel. Am Ende pausiert die Aufnahme. Mit «Weiterhören» läuft sie weiter. Markieren Sie einen Ausschnitt zum Zitieren. Die Zeitangabe umfasst die markierten Abschnitte.</p>
 <select id="kapitel" aria-label="Kapitel hören"></select>
 </div>
 <div id="hoerzitat" hidden>
@@ -284,7 +284,7 @@ article label{display:block;font:23px/1.35 Georgia;margin:8px 0 14px}
 <div id="questions"></div></div></div>
 <footer>Ihre Antworten finden Sie unter „Mein Heft“ in der Lektüre. · <a href="index.html#1.1">Weiter zu Akt I →</a></footer>
 </main>
-<script src="hoerfragen.js?v=2"></script>
+<script src="hoerfragen.js?v=3"></script>
 <script src="feedback.js?v=bildfragen1"></script>
 <script src="hoertext.js?v=1"></script>
 <script src="werk.js?v=akt2"></script>
@@ -292,9 +292,9 @@ article label{display:block;font:23px/1.35 Georgia;margin:8px 0 14px}
 <script src="lesetext.js?v=2"></script>
 <script src="vergleichszitat.js?v=11"></script>
 <script src="hoerbelege.js?v=10"></script>
-<script src="hoervergleich.js?v=5"></script>
-<script src="hoeren.js?v=11"></script>
-<script src="mitlesen.js?v=7"></script>
+<script src="hoervergleich.js?v=6"></script>
+<script src="hoeren.js?v=12"></script>
+<script src="mitlesen.js?v=8"></script>
 <script>
 $('zurVergleichsfrage').onclick=()=>{
  $('mendelssohn').close()
@@ -309,6 +309,7 @@ for(const btn of document.querySelectorAll('[data-person]')){
   dialog.showModal()
   dialog.scrollTop=0
  }
+ zeigen.portraet=true
  btn.onclick=zeigen
  function direkt(){
   if(location.hash!=='#'+dialog.id||dialog.open)return
@@ -324,9 +325,7 @@ for(const btn of document.querySelectorAll('[data-person]')){
  taste.onclick=()=>{
   dialog.close()
   abspielen(+taste.dataset.von,+taste.dataset.bis,taste.textContent.slice(2),zeigen)
-  $('zurueck').textContent='Zum Porträt zurück'
  }
 }
-ton.addEventListener('hoersprung',()=>{$('zurueck').textContent='Zur Antwort zurück'})
 </script>
 </html>

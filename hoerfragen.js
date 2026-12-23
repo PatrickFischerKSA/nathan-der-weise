@@ -5,14 +5,14 @@ const hoerfragen=[
   "title": "Der Fragmentenstreit",
   "teile": [
    [
-    371,
-    452,
+    371.02,
+    452.76,
     "Anlass",
     "Wer schrieb die Fragmente und wer machte sie öffentlich? Was wurde darin hinterfragt?"
    ],
    [
-    451,
-    483,
+    452.76,
+    482.34,
     "Kern des Streits",
     "Welche Art von Diskussion wollte Lessing auch in Glaubensfragen ermöglichen?"
    ]
@@ -24,14 +24,14 @@ const hoerfragen=[
   "title": "Von der Streitschrift zur Bühne",
   "teile": [
    [
-    482,
-    511,
+    482.34,
+    511.26,
     "Eingriff des Herzogs",
     "Was durfte Lessing nur noch mit Genehmigung drucken lassen?"
    ],
    [
-    510,
-    568,
+    511.26,
+    572.66,
     "Die alte Kanzel",
     "Wer spricht im Drama anstelle des Verfassers einer Streitschrift? Welche Debatte kann so weitergehen?"
    ]
@@ -43,14 +43,14 @@ const hoerfragen=[
   "title": "Die Ringparabel",
   "teile": [
    [
-    917,
-    966,
+    917.08,
+    966.2,
     "Die drei Ringe",
     "Was lässt sich weder bei den Ringen noch bei den Religionen eindeutig beweisen?"
    ],
    [
-    1060,
-    1116,
+    1061.56,
+    1116.12,
     "Der Rat des Richters",
     "Woran können andere die Kraft des Rings im Alltag erkennen? Nennen Sie ein Beispiel."
    ]

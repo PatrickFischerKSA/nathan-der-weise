@@ -3,9 +3,14 @@ const $=id=>document.getElementById(id)
 const ton=$('ton')
 const stream='https://www.dropbox.com/scl/fi/5l6wul4ywvl5rln07rr2e/Man-verbot-ihm-das-Streiten-seine-Antwort-Nathan-der-Weise.mp3?rlkey=ssmclxdbfct3ej3me3i0rhl84&st=mju93dv6&raw=1'
 $('extern').href=stream.replace('raw=1','dl=0')
-ton.src=stream
-const zeit=n=>String(Math.floor(n/60)).padStart(2,'0')+':'+String(n%60).padStart(2,'0')
-let ende=null,zurueck,spielauftrag=0
+const mp3Adresse=new URL(stream)
+mp3Adresse.hostname='dl.dropboxusercontent.com'
+mp3Adresse.searchParams.delete('st')
+mp3Adresse.searchParams.delete('raw')
+const tonquellen=[mp3Adresse.href,stream]
+ton.src=tonquellen[0]
+const zeit=n=>String(Math.floor(n/60)).padStart(2,'0')+':'+String(Math.floor(n%60)).padStart(2,'0')
+let zurueck,antwortZiel,hoerRueckweg
 function element(el,tag,text,klasse=''){
  const kind=document.createElement(tag)
  kind.textContent=text
@@ -13,43 +18,171 @@ function element(el,tag,text,klasse=''){
  el.append(kind)
  return kind
 }
-function fortsetzen(){
- ende=null
- $('weiter').hidden=true
- $('titel').textContent='Gesamter Beitrag · 30:31'
+// Hauptaufnahme und Belegvergleich bleiben unabhängig voneinander.
+function hoerPlayer(player,meldung,amEnde,fehler){
+ let abschnitt=null,timer,warten,versuch=0,auftrag=0,position=0,vorbereitet=false,fertig=false
+ function reset(){
+  clearTimeout(timer)
+  clearTimeout(warten)
+  auftrag++
+ }
+ function pruefen(){
+  clearTimeout(timer)
+  if(!abschnitt||!vorbereitet||fertig||player.seeking||player.readyState<1)return
+  const t=player.currentTime
+  if(!Number.isFinite(t))return
+  position=t
+  if(!abschnitt.bis)return
+  const rest=abschnitt.bis-t
+  if(rest<=.001){
+   fertig=true
+   player.pause()
+   if(rest!==0)player.currentTime=abschnitt.bis
+   amEnde(abschnitt.bis)
+  }else if(!player.paused&&player.playbackRate>0){
+   timer=setTimeout(pruefen,Math.max(10,rest*1000/player.playbackRate))
+  }
+ }
+ function sprung(){
+  if(!abschnitt||vorbereitet||player.readyState<1)return
+  vorbereitet=true
+  if(Math.abs(player.currentTime-position)>.001)player.currentTime=position
+ }
+ function timeout(){
+  clearTimeout(warten)
+  warten=setTimeout(()=>{
+   if(abschnitt&&!player.paused&&player.readyState<3)wechsel()
+  },15000)
+ }
+ function wechsel(){
+  if(!abschnitt||!player.isConnected)return
+  if(versuch++===0){
+   meldung('Zweiter Ladeversuch …')
+   laden(true)
+  }else{
+   reset()
+   abschnitt=null
+   player.pause()
+   fehler()
+  }
+ }
+ function laden(wechseln=false){
+  reset()
+  const nr=auftrag
+  vorbereitet=false
+  fertig=false
+  if(wechseln||!player.src||player.error){
+   player.src=tonquellen[versuch]
+  }
+  sprung()
+  timeout()
+  player.play().catch(e=>{
+   if(nr!==auftrag||e.name==='AbortError'||player.error)return
+   if(e.name==='NotAllowedError'){
+    clearTimeout(warten)
+    player.controls=true
+    player.hidden=false
+    meldung('Zum Starten auf ▶ tippen.')
+   }else wechsel()
+  })
+ }
+ player.addEventListener('loadedmetadata',sprung)
+ player.addEventListener('error',wechsel)
+ player.addEventListener('waiting',timeout)
+ player.addEventListener('playing',()=>{
+  clearTimeout(warten)
+  if(!fertig)meldung('')
+  pruefen()
+ })
+ player.addEventListener('play',()=>{
+  if(!abschnitt&&player===ton){
+   abschnitt={von:0,bis:null}
+   vorbereitet=true
+   fertig=false
+   versuch=player.src===stream?1:0
+   timeout()
+  }
+  if(fertig&&abschnitt){
+   fertig=false
+   player.currentTime=abschnitt.von
+  }
+ })
+ player.addEventListener('seeked',()=>{
+  if(fertig&&abschnitt&&player.currentTime<abschnitt.bis-.001){
+   fertig=false
+   meldung('')
+  }
+  pruefen()
+ })
+ for(const typ of ['timeupdate','pause','ratechange','ended'])player.addEventListener(typ,pruefen)
+ return {
+  starten(von,bis){
+   player.pause()
+   abschnitt={von,bis}
+   position=von
+   versuch=player.src===stream&&!player.error?1:0
+   laden()
+  },
+  stoppen(){
+   reset()
+   abschnitt=null
+   player.pause()
+  },
+  weiter(){
+   const t=fertig&&abschnitt?abschnitt.bis:vorbereitet?player.currentTime:position
+   this.starten(t,null)
+  },
+  get grenze(){return fertig?abschnitt?.bis:null}
+ }
+}
+const meldung=text=>{$('fehler').textContent=text}
+const hauptton=hoerPlayer(ton,meldung,bis=>{
+ meldung('Hörstelle beendet · '+zeit(bis))
+ const ziel=zurueck?$('zurueck'):$('nochmal')
+ if(!document.querySelector('dialog[open]')&&!document.activeElement?.matches('textarea,input')){
+  ziel.focus({preventScroll:true})
+  ziel.scrollIntoView({block:'nearest'})
+ }
+},()=>meldung('Die Aufnahme lädt nicht. Bitte erneut starten oder die MP3 über Dropbox öffnen.'))
+function ruecksprung(area){
+ const {value,selectionStart,selectionEnd}=area
+ return ()=>{
+  area.focus({preventScroll:true})
+  if(area.value===value)area.setSelectionRange(selectionStart,selectionEnd)
+  area.scrollIntoView({block:'center'})
+ }
 }
 function abspielen(start,bis,titel,rueckweg,zeigePlayer=true){
- const nr=++spielauftrag
  schliesseTipp()
- $('fehler').textContent=''
+ meldung('')
  zurueck=rueckweg
+ if(zeigePlayer&&rueckweg&&!rueckweg.portraet)hoerRueckweg=rueckweg
  $('zurueck').hidden=!zurueck
- $('weiter').hidden=!bis
- ende=bis
+ $('zurueck').textContent=rueckweg?.portraet?'Zum Porträt zurück':'Zur Antwort zurück'
+ $('weiter').hidden=$('nochmal').hidden=!bis
+ $('nochmal').onclick=()=>abspielen(start,bis,titel,rueckweg,zeigePlayer)
  $('titel').textContent=titel
  if(zeigePlayer)$('hoeren').scrollIntoView({block:'nearest'})
  ton.dispatchEvent(new CustomEvent('hoersprung',{detail:start}))
- if(ton.error)ton.load()
- if(ton.readyState)ton.currentTime=start
- else ton.addEventListener('loadedmetadata',()=>{if(nr===spielauftrag)ton.currentTime=start},{once:true})
- ton.play().catch(()=>{if(nr===spielauftrag&&!ton.error)$('fehler').textContent='Drücken Sie im Player auf Wiedergabe.'})
+ hauptton.starten(start,bis)
 }
-ton.onerror=()=>{$('fehler').textContent='Der Stream ist nicht verfügbar. Öffnen Sie die MP3 über den Dropbox-Link.'}
-ton.ontimeupdate=()=>{if(ende&&!ton.seeking&&ton.currentTime>=ende){ton.pause();fortsetzen()}}
 $('ganz').onclick=()=>abspielen(0,null,'Gesamter Beitrag · 30:31')
-$('weiter').onclick=()=>{fortsetzen();ton.play().catch(()=>{})}
+$('weiter').onclick=()=>{
+ $('weiter').hidden=$('nochmal').hidden=true
+ $('titel').textContent='Gesamter Beitrag · 30:31'
+ meldung('')
+ hauptton.weiter()
+}
 $('zurueck').onclick=()=>{ton.pause();zurueck?.()}
 function hoerstelle(el,f,i,rueckweg){
  const [von,bis,name]=f.teile[i]
- if(f.id==='H.4'&&i===1){
-  if(el.classList.contains('zeiten'))return
+ if(f.id==='H.4'&&i===1&&!el.classList.contains('zeiten')){
   element(el,'button','Mendelssohn · Handeln und Glauben','wieder').onclick=()=>{
    vergleichLesen('mendelssohn')
   }
-  return
  }
  const titel=name+' · '+zeit(Math.floor(von))+'–'+zeit(Math.floor(bis))
- element(el,'button','▶ '+titel,'wieder').onclick=()=>abspielen(von,bis,titel,rueckweg)
+ element(el,'button','▶ '+titel,'wieder').onclick=()=>abspielen(von,bis,titel,rueckweg||ruecksprung($('antwort-'+f.id)))
 }
 function auswerten(f,satz,v,ref,daten){
  const score=i=>{
@@ -145,7 +278,7 @@ function feedback(area,f,box){
    const erkannt=new Set(urteile.filter(u=>u.art==='richtig').map(u=>u.i))
    element(body,'b',erkannt.size===f.teile.length?(f.id==='H.4'?'Alle drei Vergleichspunkte erkannt':'Beide Gedanken erkannt'):'Noch zu prüfen')
    f.teile.forEach((t,i)=>{
-    if(!erkannt.has(i))hoerstelle(element(body,'p',t[3]+' '),f,i,()=>area.focus())
+    if(!erkannt.has(i))hoerstelle(element(body,'p',t[3]+' '),f,i)
    })
    urteile.forEach((u,j)=>{
     u.inhalt=()=>{
@@ -209,11 +342,12 @@ for(const f of hoerfragen){
  area.value=hoerAntwort(f.id)
  area.setSelectionRange(area.value.length,area.value.length)
  area.placeholder='Ihre Antwort in eigenen Worten …'
+ area.onfocus=()=>{antwortZiel=area;hoerRueckweg=null}
  area.oninput=()=>{
   try{localStorage.setItem('lessing-hoeren-'+f.id,area.value)}catch{speicherbar=false}
   stand()
  }
- f.teile.forEach((t,i)=>hoerstelle(leiste,f,i,()=>area.focus()))
+ f.teile.forEach((t,i)=>hoerstelle(leiste,f,i))
  feedback(area,f,box)
  if(f.id==='H.4')vergleichsQuellen(leiste,area)
 }
