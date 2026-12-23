@@ -57,6 +57,7 @@ function filmHinweis(p,id,themen,zurueck){
 let aktiv
 function filmStart(container,taste,titel,i,clip){
  if(aktiv){
+  nathanFilm.beenden(aktiv.container.querySelector('video'))
   aktiv.container.replaceChildren()
   aktiv.taste?.setAttribute('aria-pressed','false')
  }
@@ -64,7 +65,7 @@ function filmStart(container,taste,titel,i,clip){
  taste?.setAttribute('aria-pressed','true')
  if(clip)element(container,'b',titel+' · '+zeit(clip.start)+'–'+zeit(clip.ende))
  const bereich=clip?'#t='+clip.start+','+clip.ende:''
- const adresse=i===6?'https://github.com/PatrickFischerKSA/nathan-der-weise/releases/download/film-v1/Nathan.mp4':freigaben[i]?.replace('&dl=0','&raw=1')
+ const adresse=i===6?nathanFilm.original:freigaben[i]?.replace('&dl=0','&raw=1')
  if(i===5){
   const frame=element(container,'iframe','')
   frame.title=titel
@@ -76,7 +77,8 @@ function filmStart(container,taste,titel,i,clip){
   video.controls=true
   video.playsInline=true
   video.setAttribute('aria-label',titel)
-  video.src=adresse+bereich
+  if(i===6)nathanFilm.laden(video,clip?.start||0)
+  else video.src=adresse+bereich
   if(clip){
    video.onloadedmetadata=()=>{video.currentTime=clip.start}
    video.ontimeupdate=()=>{if(!video.seeking&&video.currentTime>=clip.ende)video.pause()}
@@ -95,6 +97,7 @@ function filmStart(container,taste,titel,i,clip){
  link.href=i===5?yt+(clip?'&t='+clip.start+'s':''):clip?adresse+bereich:freigaben[i]
  const zu=element(container,'button','Film schliessen')
  zu.onclick=()=>{
+  nathanFilm.beenden(container.querySelector('video'))
   container.replaceChildren()
   taste?.setAttribute('aria-pressed','false')
   taste?.focus({preventScroll:true})

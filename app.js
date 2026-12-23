@@ -211,7 +211,7 @@ $('download').onclick=()=>{
  setTimeout(()=>URL.revokeObjectURL(a.href),5000)
 }
 const video=$('player')
-const movieUrl='https://github.com/PatrickFischerKSA/nathan-der-weise/releases/download/film-v1/Nathan.mp4'
+
 // Sekunden in der veröffentlichten Bühnenaufnahme. Null kennzeichnet gestrichene Szenen.
 const starts={
  '1.1':116,'1.2':712,'1.3':1300,'1.4':1725,'1.5':1805,'1.6':2418,
@@ -822,12 +822,20 @@ function playMovie(){
  $('filmError').hidden=true
  if(!video.src || video.error){
   $('chapters').disabled=true
-  video.src=movieUrl
+  nathanFilm.laden(video,pending??video.currentTime)
  }
  seekMovie()
  video.play().catch(error=>{
-  if(error.name!=='NotAllowedError' && error.name!=='AbortError') $('filmError').hidden=false
+  if(video.error&&error.name!=='NotAllowedError' && error.name!=='AbortError') $('filmError').hidden=false
  })
+}
+video.addEventListener('loadstart',()=>{
+ $('filmquelle').textContent=video.dataset.filmquelle==='mp4'?'Zur Streamingfassung wechseln':'Zur Originalfassung wechseln'
+})
+$('filmquelle').onclick=()=>{
+ pending=pending??video.currentTime
+ nathanFilm.laden(video,pending,video.dataset.filmquelle!=='mp4')
+ playMovie()
 }
 $('film').onclick=()=>openMovie(null)
 $('retry').onclick=()=>openMovie(clip)

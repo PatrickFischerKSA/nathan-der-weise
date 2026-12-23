@@ -83,6 +83,7 @@ main.watching{width:min(1720px,96%)}
 #controls button,#chapters{padding:7px 9px;font-size:14px;margin:3px 0;height:auto}
 #filmError{padding:0 12px}
 #retry{color:var(--ink)}
+#filmquelle{margin:5px 12px 10px;color:white;background:transparent;border-color:#ffffff80;font-size:14px;padding:7px 10px}
 @media(max-width:1120px){
  .watching #saved{font-size:11px}
  .watching .bar{padding:0 10px}
