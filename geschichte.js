@@ -12,6 +12,11 @@ const blickpunkte=[
  'Unterscheiden Sie Augenzeugenberichte von der späteren Einordnung. Der Film entstand im Oktober 2023 und zeigt einen frühen Wissensstand.'
 ]
 const yt='https://www.youtube.com/watch?v=1d_lACAcrDE'
+function youtubeLink(link,start=0){
+ link.href=yt+(start?'&t='+start+'s':'')
+ link.target='_blank'
+ link.rel='noopener'
+}
 function element(el,art,text,klasse=''){
  const x=document.createElement(art)
  x.className=klasse
@@ -42,17 +47,30 @@ function filmHinweis(p,id,themen,zurueck){
  const ziele=[...new Set(themen.flatMap(t=>ausschnitte[id][t]))]
  if(ziele.some(z=>z[0]===4||z[0]===5))element(p,'span',' · Hinweis auf belastende Bilder')
  for(const [i,start,ende,titel] of ziele){
-  const taste=element(p,'button','▶ '+titel+' · '+zeit(start)+'–'+zeit(ende),'sequenz')
-  taste.onclick=()=>{
+  // Der Zeitlink funktioniert auch als App-Link. Den Link erst nach der
+  // Browsernavigation aus dem Feedback-Popup entfernen.
+  const taste=element(p,i===5?'a':'button','▶ '+titel+' · '+zeit(start)+'–'+zeit(ende)+(i===5?' · YouTube ↗':''),'sequenz')
+  if(i===5)youtubeLink(taste,start)
+  function anzeigen(){
    schliesseTipp()
    const bereich=document.getElementById(id)
    const kasten=bereich.querySelector('.medium')
    const wahl=[...bereich.querySelectorAll('.filmwahl')].find(b=>+b.dataset.film===i)
    filmStart(kasten,wahl,titel,i,{start,ende,zurueck})
    kasten.scrollIntoView({block:'center'})
-   kasten.querySelector('video,iframe').focus({preventScroll:true})
+   kasten.querySelector('video,iframe,.zurAussage').focus({preventScroll:true})
   }
+  taste.onclick=i===5?()=>{setTimeout(anzeigen,0)}:anzeigen
  }
+}
+function youtubePlayer(titel,clip){
+  const frame=document.createElement('iframe')
+  frame.title=titel
+  frame.referrerPolicy='strict-origin-when-cross-origin'
+  frame.allowFullscreen=true
+  frame.allow='autoplay; encrypted-media; picture-in-picture'
+  frame.src='https://www.youtube-nocookie.com/embed/1d_lACAcrDE?autoplay=1&playsinline=1'+(clip?'&start='+clip.start+'&end='+clip.ende:'')
+  return frame
 }
 let aktiv
 function filmStart(container,taste,titel,i,clip){
@@ -66,13 +84,12 @@ function filmStart(container,taste,titel,i,clip){
  if(clip)element(container,'b',titel+' · '+zeit(clip.start)+'–'+zeit(clip.ende))
  const bereich=clip?'#t='+clip.start+','+clip.ende:''
  const adresse=i===6?nathanFilm.original:freigaben[i]?.replace('&dl=0','&raw=1')
- if(i===5){
-  const frame=element(container,'iframe','')
-  frame.title=titel
-  frame.referrerPolicy='strict-origin-when-cross-origin'
-  frame.allowFullscreen=true
-  frame.allow='autoplay; encrypted-media; picture-in-picture'
-  frame.src='https://www.youtube-nocookie.com/embed/1d_lACAcrDE?autoplay=1&playsinline=1'+(clip?'&start='+clip.start+'&end='+clip.ende:'')
+ if(i===5&&clip){
+  element(container,'p','YouTube öffnet den Film ab '+zeit(clip.start)+' in einem neuen Tab oder in der App. Stoppen Sie bei '+zeit(clip.ende)+' und kehren Sie hierher zurück.','hint')
+  const intern=element(container,'button','Hier im Lernfenster ab '+zeit(clip.start)+' abspielen')
+  intern.onclick=()=>{intern.replaceWith(youtubePlayer(titel,clip))}
+ }else if(i===5){
+  container.append(youtubePlayer(titel))
   element(container,'p','Falls der Film nicht startet, tippen Sie im YouTube-Player auf ▶ oder öffnen Sie den Link unten.','hint')
  }else{
   const video=element(container,'video','')
@@ -100,7 +117,8 @@ function filmStart(container,taste,titel,i,clip){
  const link=element(container,'a',i===5?(clip?'Auf YouTube ab '+zeit(clip.start)+' ansehen ↗':'Auf YouTube öffnen ↗'):i===6?'Film öffnen ↗':'Auf Dropbox öffnen ↗')
  link.target='_blank'
  link.rel='noopener'
- link.href=i===5?yt+(clip?'&t='+clip.start+'s':''):clip||i===6?adresse+bereich:freigaben[i]
+ if(i===5)youtubeLink(link,clip?.start)
+ else link.href=clip||i===6?adresse+bereich:freigaben[i]
  const zu=element(container,'button','Film schliessen')
  zu.onclick=()=>{
   nathanFilm.beenden(container.querySelector('video'))
