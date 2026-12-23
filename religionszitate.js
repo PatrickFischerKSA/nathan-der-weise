@@ -1,4 +1,5 @@
 'use strict'
+let religionsLesen
 ;(()=>{
  const fragen=geschichtsfragen.filter(f=>f.info)
  const info=document.getElementById('religionstext')
@@ -51,7 +52,7 @@
     const zitat=beleg.zitat
     leeren()
     getSelection().removeAllRanges()
-    if(dialog.open)dialog.close()
+    if(halter.open)halter.close()
     einsetzen(f.id,zitat)
    }
   }
@@ -74,10 +75,58 @@
    for(const btn of tasten.querySelectorAll('[data-ziel]'))btn.classList.toggle('ziel',btn.dataset.ziel===ziel)
    bar.hidden=false
   })
-  if(halter===dialog)dialog.addEventListener('close',leeren)
+  if(halter!==document.body)halter.addEventListener('close',leeren)
  }
  zitatleiste(info,abschnitte,'infobox',document.body)
  zitatleiste(lesetext,verse,'ringleser',dialog)
+ // Dieselben Textblöcke und Quellen wie in der eingebetteten Infobox.
+ const fenster=document.getElementById('religionsinfo')
+ const kopie=info.cloneNode(true)
+ kopie.removeAttribute('id')
+ fenster.append(kopie)
+ const original=[...info.querySelectorAll('*')],elemente=kopie.querySelectorAll('*')
+ const zielElement=new Map(abschnitte.map(({el})=>[el,elemente[original.indexOf(el)]]))
+ const zeilen=abschnitte.map(({el,nr})=>({el:zielElement.get(el),nr}))
+ zitatleiste(kopie,zeilen,'infobox',fenster)
+ let zurueck
+ function ringLesen(von,bis,rueck){
+  const stellen=verse.filter(t=>t.nr>=von&&t.nr<=bis)
+  leseSprung(dialog,stellen,rueck)
+ }
+ for(const box of [info,kopie])box.querySelector('a').onclick=e=>{
+  if(e.ctrlKey||e.metaKey||e.shiftKey)return
+  e.preventDefault()
+  const ausDialog=fenster.open
+  if(ausDialog)fenster.close()
+  ringLesen(2041,2047,ausDialog?zurueck:ziel?leseRueckweg(antwort(ziel)):null)
+ }
+ religionsLesen=(area,teil,thema,fund,ring=false)=>{
+  schliesseTipp()
+  ziel=area.id.replace('antwort-','')
+  getSelection()?.removeAllRanges()
+  zurueck=leseRueckweg(area,teil)
+  if(fund){
+   const stellen=fund.teile.map(({el,start})=>({
+    el:fund.ring?el:zielElement.get(el),von:Math.max(0,fund.start-start),bis:fund.end-start
+   }))
+   return leseSprung(fund.ring?dialog:fenster,stellen,zurueck)
+  }
+  if(ring){
+   if(ziel==='richter'&&thema===0)return ringLesen(1962,1964,zurueck)
+   return ringLesen(2041,2047,zurueck)
+  }
+  let stellen
+  if(ziel==='jesus'){
+   const name=geschichtsKriterien.jesus[thema]?.[0]
+   stellen=zeilen.filter(t=>t.el.tagName==='P'&&(!name||t.nr===name)&&t.el.closest('.glauben'))
+  }else if(ziel==='richter')stellen=[zeilen.at(-1)]
+  else{
+   const el=zeilen[0].el,text=lesewortlaut(el.textContent)
+   const grenze=text.indexOf(' und berufen')
+   stellen=[{el,von:thema===1?grenze+5:text.indexOf('Alle drei'),bis:thema===0?grenze:text.indexOf('genannt.')+8}]
+  }
+  leseSprung(fenster,stellen,zurueck)
+ }
  for(const f of fragen){
   const feld=antwort(f.id)
   feld.addEventListener('input',()=>{
@@ -87,16 +136,8 @@
   const leiste=document.createElement('div')
   leiste.className='belegquellen'
   feld.closest('.antwortfeld').before(leiste)
-  element(leiste,'button','Infobox zitieren').onclick=()=>{
-   ziel=f.id
-   const stelle=f.id==='jesus'?info.querySelector('.glauben'):f.id==='richter'?info.lastElementChild:info
-   stelle.scrollIntoView({block:'start'})
-  }
-  element(leiste,'button','Ringparabel zitieren').onclick=()=>{
-   ziel=f.id
-   getSelection().removeAllRanges()
-   leseSprung(dialog,verse.filter(t=>t.nr>=2043&&t.nr<=2047),leseRueckweg(feld))
-  }
+  element(leiste,'button','Infobox zitieren').onclick=()=>religionsLesen(feld)
+  element(leiste,'button','Ringparabel zitieren').onclick=()=>religionsLesen(feld,null,null,null,true)
  }
  const id=location.hash.slice(1)
  if(new URLSearchParams(location.search).get('zitat')==='ring'&&fragen.some(f=>f.id===id)){

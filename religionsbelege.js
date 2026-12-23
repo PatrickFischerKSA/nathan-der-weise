@@ -137,16 +137,7 @@ function zeigeReligionsbelege(body,area,id,befund,teile,urteile,wahl,wechsel,ver
    if(!quelle&&u&&art!=='richtig')verweis(p,u.thema,teile[i])
    if(quelle&&z.fund){
     const btn=element(p,'button','Fundstelle anzeigen')
-    btn.onclick=()=>{
-     schliesseTipp()
-     area.focus({preventScroll:true})
-     if(z.fund.ring){
-      const stellen=z.fund.teile.map(({el,start})=>({el,von:Math.max(0,z.fund.start-start),bis:z.fund.end-start}))
-      return leseSprung(document.getElementById('religionsring'),stellen,leseRueckweg(area,teile[i]||z))
-     }
-     z.fund.teile[0].el.scrollIntoView({block:'center'})
-     for(const {el} of z.fund.teile)el.animate([{backgroundColor:'#ffdb91'},{backgroundColor:'transparent'}],2800)
-    }
+    btn.onclick=()=>religionsLesen(area,teile[i]||z,u?.thema,z.fund)
    }
    return p
   }
@@ -198,6 +189,14 @@ function zeichneFundstelle(text,quelle,f,wert){
  }
  text.replaceChildren(fragment)
 }
+// Nach einem Wechsel ins Querformat können Verse neu umbrechen.
+function beobachteFundstellen(dialog){
+ const observer=new ResizeObserver(()=>{
+  for(const text of dialog.querySelectorAll('.kontextleser'))zentriereFundstelle(text)
+ })
+ observer.observe(dialog)
+ dialog.addEventListener('close',()=>observer.disconnect(),{once:true})
+}
 function zentriereFundstelle(text){
  const mark=text.querySelector('mark')
  if(!mark)return
@@ -205,7 +204,7 @@ function zentriereFundstelle(text){
  text.scrollTop+=rect.top-text.getBoundingClientRect().top-(text.clientHeight-Math.min(rect.height,text.clientHeight))/2
 }
 
-function vorschauKontext(ziel,aktion,ausloeser){
+function vorschauKontext(ziel,aktion,ausloeser,rueck){
  // Erst beim Öffnen nachschlagen. Beim Laden der gespeicherten Vorschau
  // stehen die Originaltexte noch nicht zur Verfügung.
  const z=religionsBelege(ziel).zitate[0]
@@ -239,17 +238,25 @@ function vorschauKontext(ziel,aktion,ausloeser){
   titel.textContent='Der Wortlaut wurde weder in der Infobox noch in der Ringparabel gefunden.'
   element(dialog,'blockquote',ziel)
  }
- element(dialog,'button','Zurück zur Vorschau').onclick=()=>dialog.close()
+ const aktionen=element(dialog,'div','','vorschauaktionen')
+ element(aktionen,'button','Zurück zur Vorschau').onclick=()=>dialog.close()
+ let direkt=false
+ element(aktionen,'button','↩ Zur Aussage zurück').onclick=()=>{
+  direkt=true
+  dialog.close()
+  rueck()
+ }
  dialog.onclose=()=>{
   dialog.remove()
-  ausloeser.focus({preventScroll:true})
+  if(!direkt)ausloeser.focus({preventScroll:true})
  }
  dialog.showModal()
+ beobachteFundstellen(dialog)
  if(leser)zentriereFundstelle(leser)
 }
 
 // Vorschau und Klick verwenden denselben unveränderten Ausschnitt aus dem Verlauf.
-function wechselVorschau(parent,kennung,zurueck,wieder,ausfuehren){
+function wechselVorschau(parent,kennung,zurueck,wieder,ausfuehren,rueck){
  parent.replaceChildren()
  for(const [aktion,schritt,label,klasse] of [
   ['zurueck',zurueck,'Übernahme rückgängig','belegundo'],
@@ -269,7 +276,7 @@ function wechselVorschau(parent,kennung,zurueck,wieder,ausfuehren){
   wortlaut.type='button'
   wortlaut.setAttribute('aria-label',label+' · Im Kontext lesen · '+wortlaut.textContent)
   wortlaut.setAttribute('aria-haspopup','dialog')
-  wortlaut.onclick=()=>vorschauKontext(ziel,label,wortlaut)
+  wortlaut.onclick=()=>vorschauKontext(ziel,label,wortlaut,()=>rueck(schritt))
   if(angabe)element(original,'div',angabe[0],'wechselquelle')
   else element(vorschau,'div','Ohne Quellenangabe','wechselquelle')
   taste.onclick=()=>ausfuehren(aktion,schritt,ziel)
@@ -278,6 +285,12 @@ function wechselVorschau(parent,kennung,zurueck,wieder,ausfuehren){
 // Popup und Antwortfeld teilen eine Folge von Änderungen pro Frage.
 // Die Positionen beziehen sich immer auf den aktuellen Antworttext.
 const belegwechselProFeld=new WeakMap()
+function religionsRueckkehr(area,start,wahl){
+ const befund=religionsBelege(area.value)
+ const teile=geschichtsTeile(area.value,befund.zitate)
+ const i=wahl.get(start)??Math.max(0,teile.findLastIndex(t=>t.start<start))
+ leseRueckweg(area,teile[i]||befund.zitate.find(z=>z.start===start))()
+}
 function belegwechselEinrichten(area,id,wahl){
  const key='nathan-zitatwechsel-v1-'+id
  let text=area.value,schritte=[],index=0
@@ -302,7 +315,7 @@ function belegwechselEinrichten(area,id,wahl){
  status.setAttribute('role','status')
  function anzeigen(meldung=''){
   leiste.hidden=!schritte.length&&!meldung
-  wechselVorschau(karten,area.id+'-vorschau',letzter(),naechster(),ausfuehren)
+  wechselVorschau(karten,area.id+'-vorschau',letzter(),naechster(),ausfuehren,s=>religionsRueckkehr(area,s.start,wahl))
   status.textContent=meldung
   try{
    if(schritte.length)localStorage.setItem(key,JSON.stringify({schritte,index}))
@@ -390,7 +403,7 @@ function religionsErsatz(area,z,quelle,satz,u,id,wahl,urteile){
  const tasten=element(unten,'div','','belegziele')
  const ok=element(tasten,'button','Zitat ersetzen','ziel')
  ok.disabled=true
- const schliessen=element(tasten,'button','Abbrechen')
+ const schliessen=element(tasten,'button','↩ Zur Aussage zurück')
  schliessen.onclick=()=>dialog.close()
  // Nur der aktive Lesebereich darf eine neue Auswahl liefern.
  const lesebereiche=new WeakMap()
@@ -451,30 +464,37 @@ function religionsErsatz(area,z,quelle,satz,u,id,wahl,urteile){
   const passend=s=>s?.start===start?s:null
   const karten=element(kopf,'div','','wechselvorschau')
   wechselVorschau(karten,'popup-vorschau',passend(verlauf.letzter()),passend(verlauf.naechster()),
-   (richtung,schritt,ziel)=>uebernehmen(ziel,richtung))
+   (richtung,schritt,ziel)=>uebernehmen(ziel,richtung),()=>dialog.close())
  }
  function auswahlleiste(){
   verwerfen()
   vorschau.textContent='Markieren Sie eine Passage. Sie ersetzt das aktuelle Zitat samt Quelle.'
   ok.textContent='Auswahl übernehmen'
-  schliessen.textContent='Zurück zur Antwort'
+  schliessen.textContent='↩ Zur Aussage zurück'
   return {unten,registrieren,uebernehmen,aktuell:vorher.slice(start,end)}
  }
  dialog.onclose=()=>{
   document.removeEventListener('selectionchange',markieren)
   dialog.remove()
-  area.focus({preventScroll:true})
-  area.scrollIntoView({block:'center'})
+  if(area.value===vorher)religionsRueckkehr(area,start,wahl)
+  else area.focus()
  }
  dialog.showModal()
+ beobachteFundstellen(dialog)
  if(nurVerlauf){
   const aktuell=vorher.slice(start,end)
   religionsVergleich(dialog,id,satz,u,urteile,z,z,aktuell,aktuell,auswahlleiste,uebernehmen,true)
   verlauftasten()
   return
  }
- const ziel=quelle.ring?(id==='richter'&&thema===0?1962:2043):id==='jesus'?geschichtsKriterien.jesus[thema]?.[0]:null
- zeilen.find(t=>t.nr===ziel)?.el.scrollIntoView({block:'center'})
+ const ziel=quelle.ring?(id==='richter'&&thema===0?1962:2043):
+  id==='jesus'?geschichtsKriterien.jesus[thema]?.[0]:
+  id==='richter'?'Bei Lessing':'Gemeinsamkeiten'
+ const stelle=zeilen.find((t,i)=>t.nr===ziel&&(id!=='jesus'||quelle.ring||quelle.blocks[i].el.tagName==='P'))
+ if(stelle){
+  stelle.el.classList.add('lesefund')
+  stelle.el.scrollIntoView({block:'center'})
+ }
 }
 
 // Beide Belege beziehen sich auf denselben Satz, auch bei manueller Zuordnung.
@@ -593,7 +613,7 @@ function religionsVergleich(dialog,id,satz,u,urteile,alt,neu,vorher,nachher,ausw
  element(inhalt,'b','Nächster Schritt')
  element(inhalt,'p',naechster)
  const fuss=element(dialog,'div','','vergleichsende')
- element(fuss,'button','Zurück zur Antwort').onclick=()=>dialog.close()
+ element(fuss,'button','↩ Zur Aussage zurück').onclick=()=>dialog.close()
  inhalt.focus({preventScroll:true})
 }
 
@@ -626,8 +646,13 @@ function religionsKontext(inhalt,alt,neu,aktiv,link,auswahlleiste,einzel,verlauf
   auswahl.registrieren(text,zeilen,einzel.ring)
   text.focus({preventScroll:true})
   const fund=[neu,alt].find(z=>z.fund?.ring===einzel.ring)?.fund
-  const ziel=zeilen.find(t=>t.nr===(fund?.a??2043))
-  if(ziel)ziel.el.scrollIntoView({block:'center'})
+  if(fund){
+   for(const block of fund.teile){
+    const el=zeilen[einzel.blocks.indexOf(block)].el
+    leseMarken(el,Math.max(0,fund.start-block.start),fund.end-block.start)
+   }
+   zentriereFundstelle(text)
+  }else if(einzel.ring)zeilen.find(t=>t.nr===2043)?.el.scrollIntoView({block:'center'})
   return
  }
  if(aufgabe?.satz&&neu)element(ansicht,'p','Ihre Aussage · '+aufgabe.satz,'paarsatz')

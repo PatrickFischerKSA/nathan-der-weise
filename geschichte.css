@@ -55,12 +55,12 @@ article{padding:clamp(18px,3vw,38px);margin:26px 0;scroll-margin-top:16px}
 #religionen{background:#edf3ee;border-radius:12px;padding:clamp(14px,2vw,24px);margin:16px 0;scroll-margin-top:12px;break-inside:avoid}
 #religionen h3{font-size:clamp(23px,2.5vw,30px);margin:0}
 #religionen p{margin:10px 0}
-#religionen .glauben{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+:is(#religionen,#religionsinfo) .glauben{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
 .glauben section{background:#fffefa;border-top:3px solid #a03f22;padding:12px 15px;display:flex;flex-direction:column;border-radius:4px 4px 9px 9px}
 .glauben h4{font:600 21px Georgia;margin:0 0 6px;color:#893c20}
 .glauben section>div:last-child{margin-top:auto;padding-top:7px;border-top:1px solid #ddd9ce;font-size:15px;font-weight:600}
 #religionen .quellen{margin:8px 0 0}
-@media(max-width:745px){#religionen .glauben{grid-template-columns:1fr}#religionen{margin-inline:-8px}}
+@media(max-width:745px){:is(#religionen,#religionsinfo) .glauben{grid-template-columns:1fr}#religionen{margin-inline:-8px}}
 .religionsfragen{background:#fffefa;border:1px solid #d3dad5;border-radius:10px;padding:clamp(12px,2vw,22px);margin-top:18px}
 .religionsfragen h4{font:600 22px Georgia;margin:0}
 .religionsfragen .auftrag{scroll-margin-top:14px;margin-top:15px;padding-top:14px}
@@ -71,16 +71,16 @@ article{padding:clamp(18px,3vw,38px);margin:26px 0;scroll-margin-top:16px}
 @media print{#religionen{break-inside:auto}.religionsfragen>a{display:none}}
 .belegquellen,.belegziele{display:flex;flex-wrap:wrap;gap:7px}
 .belegquellen{margin:10px 0}
-.belegquellen button,.belegziele button,#religionsring form button{font-size:14px;padding:7px 10px}
-#religionsring{max-height:88dvh;overscroll-behavior:contain;padding:18px}
-#religionsring form{position:sticky;top:0;text-align:right;z-index:1}
+.belegquellen button,.belegziele button,:is(#religionsring,#religionsinfo) form button{font-size:14px;padding:7px 10px}
+:is(#religionsring,#religionsinfo){max-height:88dvh;overscroll-behavior:contain;padding:18px}
+:is(#religionsring,#religionsinfo) form{position:sticky;top:0;text-align:right;z-index:1}
 #ringlesetext{font:19px/1.5 Georgia,serif}
 #ringlesetext .verse{display:block;padding-left:3em;position:relative}
 #ringlesetext .verse::before{content:attr(data-vers);position:absolute;left:0;top:4px;font:13px system-ui;color:#45675b;user-select:none}
 #religionstext ::selection,#ringlesetext ::selection{background:#9ad9c8;color:#132e27}
 .religionswahl{background:#edf5ef;border:1px solid #aecec0;border-top:3px solid #216856;padding:12px;box-shadow:0 -2px 18px #10262320;font-size:15px;overflow-wrap:anywhere}
 body>.religionswahl{position:fixed;bottom:10px;left:50%;transform:translateX(-50%);width:min(96%,850px);border-radius:10px;z-index:1010}
-#religionsring .religionswahl{position:sticky;bottom:0;z-index:2}
+:is(#religionsring,#religionsinfo) .religionswahl{max-height:42dvh;overflow:auto;position:sticky;bottom:0;z-index:2}
 .belegvorschau{margin-bottom:8px}
 .belegziele .ziel{background:#173e3a;color:white}
 @media(max-width:600px){
@@ -210,3 +210,12 @@ body>.religionswahl{position:fixed;bottom:10px;left:50%;transform:translateX(-50
 .vorschaukontext .kontextleser{height:50dvh;margin-bottom:14px}
 .vorschaukontext p{font-size:14px;margin:6px 0}
 .vorschaukontext::backdrop{background:#10262380}
+
+#religionsinfo{width:min(95vw,980px);background:#edf3ee}
+#religionsinfo h2{font-size:clamp(20px,3vw,27px)}
+#religionsinfo p{margin:10px 0}
+#religionsinfo ::selection{background:#9ad9c8;color:#132e27}
+#religionsinfo .lesefund,.ersatztext .lesefund,.kontextleser .lesefund{background:#ffdf89;color:#182e29}
+.vorschaukontext .vorschauaktionen{position:sticky;bottom:0;background:#fffefa;display:flex;gap:6px;flex-wrap:wrap}
+.vorschauaktionen button{font-size:14px;padding:8px}
+@media(max-height:500px){.vorschaukontext .kontextleser{height:37dvh}}

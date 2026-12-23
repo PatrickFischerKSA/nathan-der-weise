@@ -161,13 +161,11 @@ function geschichtsFeedback(area,id,aufgabe){
  function verweis(parent,thema,teil){
   const abschnitt=document.getElementById(id)
   if(abschnitt.closest('#religionen')){
-   const ziel=id==='jesus'?document.querySelector('#religionen .glauben section:nth-child('+(thema+1)+')'):document.getElementById('religionen')
    const link=element(parent,'a','Zur Infobox ↑')
    link.href='#religionen'
    link.onclick=e=>{
     e.preventDefault()
-    schliesseTipp()
-    ziel.scrollIntoView({block:id==='jesus'?'center':'start'})
+    religionsLesen(area,teil,thema)
    }
    if(id==='richter'){
     const belege=element(parent,'a',thema?'Ringparabel · V. 2041–2047 ↗':'Ringparabel · V. 1962–1964 ↗')
@@ -175,13 +173,7 @@ function geschichtsFeedback(area,id,aufgabe){
     belege.onclick=e=>{
      if(e.ctrlKey||e.metaKey||e.shiftKey)return
      e.preventDefault()
-     schliesseTipp()
-     const dialog=document.getElementById('religionsring')
-     const stellen=[...dialog.querySelectorAll('[data-vers]')].filter(el=>{
-      const n=+el.dataset.vers
-      return thema?n>=2041&&n<=2047:n>=1962&&n<=1964
-     }).map(el=>({el}))
-     leseSprung(dialog,stellen,leseRueckweg(area,teil))
+     religionsLesen(area,teil,thema,null,true)
     }
     link.after(' · ',belege)
    }
@@ -246,6 +238,11 @@ function geschichtsFeedback(area,id,aufgabe){
      element(p,'b',kategorie[u.art])
      p.append(u.hinweis,' ')
      verweis(p,u.thema,teile[i])
+     for(const z of befund.zitate){
+      const zuordnung=wahl.get(z.start)??Math.max(0,teile.findLastIndex(t=>t.start<z.start))
+      if(zuordnung!==i||!z.fund)continue
+      element(p,'button','Zum Beleg · '+(z.fund.ring?'V. ':'')+z.fund.a,'wieder').onclick=()=>religionsLesen(area,teile[i],u.thema,z.fund)
+     }
      const themen=[...new Set([u.thema,...u.abgedeckt])]
      if(id==='gewalt'&&/1972/.test(teile[i].satz)&&/2023/.test(teile[i].satz))themen.push(2)
      filmHinweis(p,id,themen,()=>{if(area.value===text)feld.select(teile[i]);else area.focus()})
