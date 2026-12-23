@@ -397,9 +397,15 @@ function merkeStelle(area,stelle){
  rueckziel=stelle?{area,...stelle,wert:area.value,scroll:area.scrollTop}:null
  btn.hidden=!rueckziel
  if(!rueckziel)return
- const name={aussage:'Zur Aussage',zitat:'Zum Zitat',quelle:'Zur Quellenangabe',verbesserung:'Zur Verbesserung',vergleich:'Zum Belegvergleich'}[stelle.typ]
+ const name={antwort:'Zur Antwort',auswahl:'Zur markierten Stelle',aussage:'Zur Aussage',zitat:'Zum Zitat',quelle:'Zur Quellenangabe',verbesserung:'Zur Verbesserung',vergleich:'Zum Belegvergleich'}[stelle.typ]
  btn.textContent='↩ '+name+' zurück'
  btn.title=tag(area.id)+(stelle.vergleich?' · Belegvergleich erneut öffnen':stelle.mark?' · Verbesserung erneut anzeigen':' · Markierte Stelle bearbeiten')
+}
+function merkeAntwort(id){
+ const area=$(id)
+ if(!area||!$('questions').contains(area))return
+ const start=area.selectionStart,end=area.selectionEnd
+ merkeStelle(area,{start,end,typ:start===end?'antwort':'auswahl'})
 }
 function zielBereich({area,wert,start,end}){
  const neu=area.value
@@ -667,8 +673,9 @@ function jumpToQuestion(id,index){
  lines.forEach(el=>el.classList.add('passage'))
  let anchor=lines[0]
  if(!textOnly){
+  merkeAntwort(id)
   const cues=zeitmarken[k].cues.filter(([, ,n])=>n>=first&&n<=last)
-  const start=cues[0][0]/100
+  const start=Math.max(starts[k],cues[0][0]/100)
   const end=Math.min(sceneEnd(k),cues.at(-1)[1]/100)
   anchor=verses[cues[0][2]]
   openMovie({key:k,name:tag(id)+' · '+roman[k[0]]+','+k.slice(2)+' · '+werk[k].title,start,end,question:true})
@@ -766,12 +773,12 @@ function scrollToParable(){
 function showClips(k){
  const box=$('clips')
  box.replaceChildren()
- function add(title,name,start,end){
+ function add(title,name,start,end,ziel=k){
   const btn=document.createElement('button')
   btn.textContent='▶  '+title+' · '+clock(start)
   btn.onclick=()=>{
-   if(displayedKey!==k)loadText(k)
-   openMovie({name,start,end,key:k})
+   if(displayedKey!==ziel)loadText(ziel)
+   openMovie({name,start,end,key:ziel})
    if(k==='3.7' && start===6398) scrollToParable()
    else if(start===starts[k]) $('reading').scrollTop=0
   }
@@ -784,29 +791,39 @@ function showClips(k){
  }
  if(starts[k]===null){
   note('Dieser Auftritt entfällt in der Inszenierung. Akt V beginnt im Film mit dem dritten Auftritt.')
-  add('Zu V,3',label('5.3')+' · '+werk['5.3'].title,starts['5.3'],starts['5.4'])
+  add('Zu V,3',label('5.3')+' · '+werk['5.3'].title,starts['5.3'],starts['5.4'],'5.3')
   return
  }
  const end=sceneEnd(k)
  if(k==='5.4') note('Nur Nathans Auftritt ist zu sehen. Das Gespräch mit dem Klosterbruder entfällt.')
  add(k==='5.4'?'Nathans Auftritt':'Auftritt ansehen',label(k)+' · '+(k==='5.4'?'Nathans Auftritt':werk[k].title),starts[k],end)
  if(k==='3.7') add('Zur Erzählung','III,7 · Die Ringparabel ab „Vor grauen Jahren“',6398,end)
- if(k==='5.4') add('Brevier in IV,7','IV,7 · Der Klosterbruder erwähnt das Brevier',10016,starts['4.8'])
+ if(k==='5.4') add('Brevier in IV,7','IV,7 · Der Klosterbruder erwähnt das Brevier',10016,starts['4.8'],'4.7')
 }
-let clip=null,pending=null
+let clip=null,pending=null,stoppAufheben
 function setClip(selection){
+ stoppAufheben?.()
+ stoppAufheben=null
+ $('clipStatus').hidden=true
  clip=selection
+ if(clip){
+  const back=$('zurAntwort')
+  stoppAufheben=sequenzStopp(video,{start:clip.start,ende:clip.end},$('clipStatus'),back,
+   ()=>pending===null&&video.readyState>=1)
+ }
  $('movieTitle').textContent=clip?clip.name:'Film zur Lektüre'
  $('movieInfo').textContent=clip?clock(clip.start)+' – '+clock(clip.end)+(clip.question?' · Pause am Ende der Textstelle':' · Automatische Pause am Ende der Szene'):'3 Std. 15 Min. 37 Sek. · 15 Filmkapitel'
  $('replay').hidden=!clip
 }
 function seekMovie(){
  if(pending!==null && video.readyState>=1){
-  video.currentTime=pending
+  if(Math.abs(video.currentTime-pending)>.001)video.currentTime=pending
   pending=null
  }
 }
 function openMovie(selection){
+ if(selection&&!rueckziel)merkeAntwort($('quoteTarget').value)
+ if(selection)video.pause()
  setClip(selection)
  if($('movie').hidden){
   $('controls').open=matchMedia('(min-width: 960px)').matches
@@ -819,6 +836,7 @@ function openMovie(selection){
  playMovie()
 }
 function playMovie(){
+ $('clipStatus').hidden=true
  $('filmError').hidden=true
  if(!video.src || video.error){
   $('chapters').disabled=true
@@ -826,6 +844,10 @@ function playMovie(){
  }
  seekMovie()
  video.play().catch(error=>{
+  if(error.name==='NotAllowedError'&&!$('movie').hidden){
+   $('clipStatus').textContent='Zum Starten im Film auf ▶ tippen.'
+   $('clipStatus').hidden=false
+  }
   if(video.error&&error.name!=='NotAllowedError' && error.name!=='AbortError') $('filmError').hidden=false
  })
 }
@@ -841,15 +863,13 @@ $('film').onclick=()=>openMovie(null)
 $('retry').onclick=()=>openMovie(clip)
 $('again').onclick=()=>openMovie(clip)
 $('continueMovie').onclick=()=>openMovie(null)
-video.addEventListener('play',()=>{
- if(clip && pending===null && video.currentTime>=clip.end) setClip(null)
-})
+video.addEventListener('playing',()=>{$('clipStatus').hidden=true})
 video.onerror=()=>{$('filmError').hidden=false}
 function closeMovie(){
+ setClip(null)
  merkeStelle(null,null)
  video.pause()
  pending=null
- clip=null
  markLine(null)
  if(displayedKey!==$('scene').value)loadText($('scene').value)
  $('movie').hidden=true
@@ -876,7 +896,6 @@ $('chapters').onchange=e=>{
 video.ontimeupdate=()=>{
  syncText()
  $('chapters').selectedIndex=times.findLastIndex(t=>t<=video.currentTime)
- if(clip && pending===null && !video.seeking && video.currentTime>=clip.end) video.pause()
 }
 $('pip').onclick=async()=>{if(document.pictureInPictureElement) await document.exitPictureInPicture();else await video.requestPictureInPicture()}
 render()

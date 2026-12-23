@@ -22,7 +22,7 @@ Gotthold Ephraim Lessing, [Nathan der Weise](https://projekt-gutenberg.org/autho
 
 ## Film zum Auftritt
 
-«Auftritt ansehen» springt zum Beginn der zugeordneten Sequenz und pausiert am Ende. «Film fortsetzen» hebt die Begrenzung auf. «Film» im Kopfbereich öffnet die fortlaufende Wiedergabe. Die Zeitmarken in `app.js` beziehen sich auf diese Inszenierung und enthalten teilweise den Bühneneintritt vor dem ersten gesprochenen Satz. Einzelne Verse sind gekürzt.
+«Auftritt ansehen» springt zum Beginn der zugeordneten Sequenz und pausiert am Ende. Beim Stopp bleibt der Rücksprung zur Antwort sichtbar. Aus dem Sofortfeedback führt er zur markierten Stelle. Bei einem Start über eine Frage wird die dortige Textauswahl oder die Cursorposition gespeichert. «Noch einmal» wiederholt den Ausschnitt. «Film fortsetzen» hebt die Begrenzung auf. «Film» im Kopfbereich öffnet die fortlaufende Wiedergabe. Die Zeitmarken in `app.js` beziehen sich auf diese Inszenierung und enthalten teilweise den Bühneneintritt vor dem ersten gesprochenen Satz. Einzelne Verse sind gekürzt.
 
 - III,7 bietet einen zweiten Einstieg direkt bei Nathans Erzählung.
 - V,1 und V,2 entfallen. Der Link führt zum ersten gespielten Auftritt V,3.

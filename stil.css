@@ -79,6 +79,7 @@ main.watching{width:min(1720px,96%)}
 #player{margin:0;aspect-ratio:35/27;max-height:55dvh}
 #controls{padding:12px 15px;background:#e6efe9;color:var(--ink)}
 #controls summary{cursor:pointer;font-weight:600;font-size:14px}
+#clipStatus{padding:5px 12px;color:#ffdfac;font-size:14px}
 #movieInfo{font-size:14px;margin:10px 0}
 #controls button,#chapters{padding:7px 9px;font-size:14px;margin:3px 0;height:auto}
 #filmError{padding:0 12px}

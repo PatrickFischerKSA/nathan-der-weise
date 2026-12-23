@@ -74,13 +74,13 @@ function geschichtsfilm(video,url,status){
  laden()
 }
 
-function sequenzStopp(video,clip,status,back){
+function sequenzStopp(video,clip,status,back,bereit=()=>true){
  let timer,beendet=false
  const events=new AbortController()
  const opt={signal:events.signal}
  function pruefen(){
   clearTimeout(timer)
-  if(!video.isConnected||video.seeking||beendet||!Number.isFinite(video.currentTime))return
+  if(!bereit()||!video.isConnected||video.seeking||beendet||!Number.isFinite(video.currentTime))return
   const rest=clip.ende-video.currentTime
   if(rest<=0.001){
    beendet=true
@@ -88,7 +88,7 @@ function sequenzStopp(video,clip,status,back){
    if(rest!==0)video.currentTime=clip.ende
    status.hidden=false
    status.textContent='Ausschnitt beendet · '+new Date(clip.ende*1000).toISOString().slice(clip.ende>=3600?11:14,19)
-   if(back.isConnected&&!back.closest('[hidden]')){
+   if(back?.isConnected&&!back.closest('[hidden]')&&(!document.querySelector('dialog[open]')||back.closest('dialog[open]'))&&!document.activeElement?.matches('textarea,input')){
     back.focus({preventScroll:true})
     back.scrollIntoView({block:'nearest'})
    }
@@ -97,12 +97,13 @@ function sequenzStopp(video,clip,status,back){
   }
  }
  video.addEventListener('play',()=>{
+  if(!bereit())return
   if(video.currentTime>=clip.ende||beendet)video.currentTime=clip.start
-  if(beendet)status.hidden=true
+  status.hidden=true
   beendet=false
  },opt)
  video.addEventListener('seeked',()=>{
-  if(video.currentTime<clip.ende-0.001)beendet=false
+  if(video.currentTime<clip.ende-0.001&&beendet){beendet=false;status.hidden=true}
   pruefen()
  },opt)
  for(const event of ['playing','timeupdate','pause','ratechange'])video.addEventListener(event,pruefen,opt)
