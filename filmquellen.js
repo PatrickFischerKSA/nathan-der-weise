@@ -4,7 +4,8 @@ const freigaben=[
  "https://www.dropbox.com/scl/fi/b8mc1ni8y589e99buw24h/Kreuzz-ge-im-Mittelalter.mp4?rlkey=mk7cx8yik0el7v7gaq3inwr95&st=mgofd83y&dl=0",
  "https://www.dropbox.com/scl/fi/t9vtk1kwlrfr58qgieo9x/Doku-Reportage-Jerusalem-Ewiger-Kampf-um-die-Heilige-Stadt.mp4?rlkey=0562exymp1oy8n29ty7iw0naf&st=m625hau8&dl=0",
  "https://www.dropbox.com/scl/fi/7jjjh4q9njvc2jk3jmtd8/Was-Du-ber-den-Nahostkonflikt-wissen-musst-Terra-X.mp4?rlkey=kn836fz5k50b5sjnc3jkw2dkv&st=sumqj2r3&dl=0",
- "https://www.dropbox.com/scl/fi/8gn0bfonv4d9ov3lskzn9/M-nchen-1972-Terror-gegen-Olympia-Doku.mp4?rlkey=pjrl4p6npur9qc8ezaxr45a6z&st=j3gy2ko4&dl=0"
+ "https://www.dropbox.com/scl/fi/8gn0bfonv4d9ov3lskzn9/M-nchen-1972-Terror-gegen-Olympia-Doku.mp4?rlkey=pjrl4p6npur9qc8ezaxr45a6z&st=j3gy2ko4&dl=0",
+ "https://www.dropbox.com/scl/fi/8yzt1y1axv79awa3gag7b/Angriff-auf-Israel-Was-am-Tag-des-Terrors-wirklich-passiert-ist-ZDFzeit.mp4?rlkey=3bf3ooq9z3jzzmbdb1kx3c3si&st=5b0ybd6k&dl=0"
 ]
 
 // Die direkte Medienadresse vermeidet die Weiterleitung der Freigabeseite.
@@ -46,7 +47,8 @@ function geschichtsfilm(video,url,status){
   meldung(nr?'Zweiter Ladeversuch …':'Film wird geladen …')
   video.onloadedmetadata=()=>{if(position)video.currentTime=position}
   video.onerror=wechsel
-  video.src=quellen[nr].split('#')[0]+(position?'#t='+position:'')
+  // Nur einmal springen. Der zusätzliche Medienfragment-Sprung kann WebKit blockieren.
+  video.src=quellen[nr].split('#')[0]
   warten()
   video.play().catch(error=>{
    if(versuch!==nr||!aktiv||!video.isConnected||error.name==='AbortError')return
