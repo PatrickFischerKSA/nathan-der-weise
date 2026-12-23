@@ -2,9 +2,9 @@
 {
  const jerusalem='Jerusalem – Ewiger Kampf um die Heilige Stadt'
  const stadtbilder=[
-  ['felsendom','Felsendom','Blick über die Arkaden auf den Felsendom und die Dächer Jerusalems',jerusalem,2,172],
-  ['tempelberg','Tempelberg','Luftaufnahme des Tempelbergs mit dem Felsendom und der Altstadt','Terra X – Welches Geheimnis verbirgt sich unter dem Tempelberg?',0,45],
-  ['westmauer','Westmauer','Blick auf den Platz vor der Westmauer in Jerusalem',jerusalem,2,165]
+  ['felsendom','Felsendom','Blick über die Arkaden auf den Felsendom und die Dächer Jerusalems',jerusalem,2,172,182],
+  ['tempelberg','Tempelberg','Luftaufnahme des Tempelbergs mit dem Felsendom und der Altstadt','Terra X – Welches Geheimnis verbirgt sich unter dem Tempelberg?',0,45,71],
+  ['westmauer','Westmauer','Blick auf den Platz vor der Westmauer in Jerusalem',jerusalem,2,165,172]
  ]
  const dom=['Smarthistory · Felsendom','https://smarthistory.org/the-dome-of-the-rock-qubbat-al-sakhra/']
  const lukas=['Lukas 19,45–48','https://bible.usccb.org/bible/luke/19']
@@ -62,9 +62,9 @@
   return block
  }
  function filmstelle({id,name},nurBild=false){
-  const [,ort,,,film,zeit]=stadtbilder.find(([datei])=>datei===id)
+  const [,ort,,,film,zeit,bis]=stadtbilder.find(([datei])=>datei===id)
   // Die thematischen Ausschnitte stammen aus dem Geschichtsblock.
-  let [nr,start,ende,titel]=[film,zeit,null,'Ortsansicht '+ort]
+  let [nr,start,ende,titel]=[film,zeit,bis,'Ortsansicht '+ort]
   if(!nurBild&&id==='felsendom'&&name==='Islam'){
    [nr,start,ende,titel]=[0,965,985,'Felsendom und Himmelsreise']
   }else if(!nurBild&&(id==='tempelberg'||id==='westmauer')&&['Geschichte des Ortes','Judentum'].includes(name)){
@@ -86,11 +86,11 @@
  let index=stadtbilder.findIndex(([datei])=>bild.getAttribute('src')==='jerusalem/'+datei+'.jpg')
  function wechseln(schritt){
   index=(index+schritt+stadtbilder.length)%stadtbilder.length
-  const [datei,titel,alt,quelle,film,start]=stadtbilder[index]
+  const [datei,titel,alt,quelle,film,start,ende]=stadtbilder[index]
   const zeit=new Date(start*1000).toISOString().slice(14,19)
   if(schritt)bild.src='jerusalem/'+datei+'.jpg'
   bild.alt=alt
-  link.href=freigaben[film].replace('&dl=0','&raw=1')+'#t='+start
+  link.href=freigaben[film].replace('&dl=0','&raw=1')+'#t='+start+','+ende
   link.title=titel+' · Film ab '+zeit+' ansehen und Ortsgeschichte lesen'
   link.setAttribute('aria-label',link.title)
   info.querySelector('b').textContent=titel+' · '+(index+1)+' / '+stadtbilder.length
@@ -103,7 +103,7 @@
  link.onclick=e=>{
   if(e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return
   e.preventDefault()
-  const [datei,titel,,quelle,,start]=stadtbilder[index]
+  const [datei,titel,,quelle,,start,ende]=stadtbilder[index]
   const dialog=document.createElement('dialog')
   dialog.className='stadtfilm'
   dialog.setAttribute('aria-labelledby','stadtfilmtitel')
@@ -111,7 +111,7 @@
   kopf.className='row'
   const name=document.createElement('h2')
   name.id='stadtfilmtitel'
-  name.textContent=titel+' · ab '+new Date(start*1000).toISOString().slice(14,19)
+  name.textContent=titel+' · '+[start,ende].map(t=>new Date(t*1000).toISOString().slice(14,19)).join('–')
   const zu=document.createElement('button')
   zu.textContent='Schliessen'
   zu.onclick=()=>dialog.close()
@@ -135,11 +135,12 @@
   film.className='stadtfilmvideo'
   film.append(player,status,direkt)
   const panel=ortsinfo(orte[datei])
-  const frage=bildfrage(panel,datei,player,start,dialog,orte,filmstelle)
   const sprung=document.createElement('button')
   sprung.className='zurBildfrage'
   sprung.textContent='Zur Verständnisfrage ↓'
+  const frage=bildfrage(panel,datei,player,start,dialog,orte,filmstelle,sprung)
   sprung.onclick=()=>frage.scrollIntoView({block:'start'})
+  const abbauen=sequenzStopp(player,{start,ende},status,sprung)
   film.append(sprung)
   inhalt.append(film,panel)
   dialog.append(kopf,inhalt)
@@ -147,6 +148,7 @@
   document.body.append(dialog)
   dialog.showModal()
   dialog.onclose=()=>{
+   abbauen()
    if(dialog.contains(aktiverTipp?.area))schliesseTipp()
    player.pause()
    player.removeAttribute('src')

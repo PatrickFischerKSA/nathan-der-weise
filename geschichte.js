@@ -53,39 +53,11 @@ function filmHinweis(p,id,themen,zurueck){
   }
  }
 }
-function oktoberStopp(video,clip,status,back){
- let timer,beendet=false
- function pruefen(){
-  clearTimeout(timer)
-  if(!video.isConnected||video.seeking||beendet)return
-  const rest=clip.ende-video.currentTime
-  if(rest<=0.001){
-   beendet=true
-   video.pause()
-   if(rest!==0)video.currentTime=clip.ende
-   status.hidden=false
-   status.textContent='Ausschnitt beendet · '+zeit(clip.ende)
-   back.focus({preventScroll:true})
-   back.scrollIntoView({block:'nearest'})
-  }else if(!video.paused){
-   timer=setTimeout(pruefen,Math.max(10,rest*1000/video.playbackRate))
-  }
- }
- video.onplay=()=>{
-  if(video.currentTime>=clip.ende||beendet)video.currentTime=clip.start
-  beendet=false
- }
- video.addEventListener('seeked',()=>{
-  if(video.currentTime<clip.ende)beendet=false
-  pruefen()
- })
- for(const event of ['playing','timeupdate','pause','ratechange'])video.addEventListener(event,pruefen)
- return ()=>clearTimeout(timer)
-}
 let aktiv
 function filmStart(container,taste,titel,i,clip){
  if(aktiv){
   aktiv.abbauen?.()
+  aktiv.container.querySelector('video')?.pause()
   nathanFilm.beenden(aktiv.container.querySelector('video'))
   aktiv.container.replaceChildren()
   aktiv.taste?.setAttribute('aria-pressed','false')
@@ -101,10 +73,6 @@ function filmStart(container,taste,titel,i,clip){
  video.setAttribute('aria-label',titel)
  if(i===6)nathanFilm.laden(video,clip?.start||0)
 
- if(clip&&i!==5){
-  video.ontimeupdate=()=>{if(!video.seeking&&video.currentTime>=clip.ende)video.pause()}
-  video.onplay=()=>{if(video.currentTime>=clip.ende)video.currentTime=clip.start}
- }
  const status=element(container,'p','','hint')
  status.setAttribute('role','status')
  if(i===6){
@@ -115,11 +83,9 @@ function filmStart(container,taste,titel,i,clip){
  if(clip){
   const back=element(container,'button','↩ Zur Aussage zurück','zurAussage')
   back.onclick=()=>{zu.click();clip.zurueck()}
-  if(i===5){
-   aktiv.abbauen=oktoberStopp(video,clip,status,back)
-   const nochmal=element(container,'button','↻ Sequenz neu starten')
-   nochmal.onclick=()=>filmStart(container,taste,titel,i,clip)
-  }
+  aktiv.abbauen=sequenzStopp(video,clip,status,back)
+  const nochmal=element(container,'button','↻ Sequenz neu starten')
+  nochmal.onclick=()=>filmStart(container,taste,titel,i,clip)
  }else element(container,'p',blickpunkte[i],'blickpunkt')
  const link=element(container,'a',i===6?'Film öffnen ↗':'Auf Dropbox öffnen ↗')
  link.target='_blank'
@@ -129,6 +95,7 @@ function filmStart(container,taste,titel,i,clip){
  const zu=element(container,'button','Film schliessen')
  zu.onclick=()=>{
   aktiv.abbauen?.()
+  aktiv.container.querySelector('video')?.pause()
   nathanFilm.beenden(container.querySelector('video'))
   container.replaceChildren()
   taste?.setAttribute('aria-pressed','false')

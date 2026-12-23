@@ -74,7 +74,7 @@ function bildurteil(id,satz,v,ref,daten){
  return {art,thema,hinweis,abgedeckt:art==='richtig'?abgedeckt:[]}
 }
 
-function bildfrage(panel,id,player,start,dialog,orte,filmstelle){
+function bildfrage(panel,id,player,start,dialog,orte,filmstelle,sprung){
  const quellen=ortsquellen(orte)
  const key='nathan-geschichte-v1-bild-'+id
  function add(parent,tag,text='',klasse=''){
@@ -95,6 +95,16 @@ function bildfrage(panel,id,player,start,dialog,orte,filmstelle){
  ortszitate(dialog,panel,area,id,add)
  const sammlung=ortssammlung(key,quellen)
  const feld=markierfeld(area)
+ function ruecksprung(ziel){
+  const vorher=area.value
+  return ()=>{
+   schliesseTipp()
+   player.pause()
+   if(ziel&&area.value===vorher)feld.select(ziel)
+   else area.focus()
+   area.scrollIntoView({block:'nearest'})
+  }
+ }
  const speicher=add(block,'div',area.value?'Lokal gespeichert':'Ihre Antwort bleibt in diesem Browser.','hint')
  const vorschau=add(block,'div','','ortswechselvorschau')
  const zurueck=add(block,'button','','ortsruecknahme')
@@ -116,7 +126,8 @@ function bildfrage(panel,id,player,start,dialog,orte,filmstelle){
      const alt={z,ausVorschau:true,original:neu,teile:bildaussagen(area.value),urteile:letzteUrteile}
      belegEinsetzen(start,neu,ortszitat(wort,angabe),false,alt)
     }
-    verknuepfen=ortskontext(add,player,filmstelle,ausVorschau,vorschauEvents.signal)
+    const aussage=bildaussagen(area.value).findLast(t=>t.start<wechsel.start)
+    verknuepfen=ortskontext(add,player,filmstelle,ausVorschau,ruecksprung(aussage),vorschauEvents.signal)
    }
   }
   button.hidden=feld.hidden=!wechsel
@@ -217,7 +228,7 @@ function bildfrage(panel,id,player,start,dialog,orte,filmstelle){
  }
  sammeln()
  let revision=0,geprueft=-1,timer
- function hilfen(parent,i){
+ function hilfen(parent,i,ziel){
   const rubrik=ortshinweise[id][i][0]
   const titel=rubrik==='Geschichte'?panel.querySelector('h3'):[...panel.querySelectorAll('h4')].find(el=>el.textContent===rubrik)
   add(parent,'button','Zum Text · '+rubrik).onclick=()=>{
@@ -227,6 +238,8 @@ function bildfrage(panel,id,player,start,dialog,orte,filmstelle){
   }
   add(parent,'button','▶ Filmstelle wiederholen').onclick=()=>{
    schliesseTipp()
+   sprung.textContent=ziel?'↩ Zur Aussage zurück':'↩ Zur Antwort zurück'
+   sprung.onclick=ruecksprung(ziel)
    player.currentTime=start
    player.play().catch(()=>{})
    player.scrollIntoView({block:'nearest'})
@@ -311,7 +324,7 @@ function bildfrage(panel,id,player,start,dialog,orte,filmstelle){
       const hinweisbox=document.createElement('div')
       const p=add(hinweisbox,'p')
       add(p,'b',titel)
-      const verknuepfen=ortskontext(add,player,filmstelle,ersetzen)
+      const verknuepfen=ortskontext(add,player,filmstelle,ersetzen,ruecksprung(teile[index]||ziel))
       const gewechselt=stelle===z&&tausch?.z.start===z.start
       if(gewechselt&&!tausch.ruecknahme){
        // Auch Schreibweise, Anführungszeichen und Quellenfehler exakt zurücksetzen.
@@ -329,7 +342,7 @@ function bildfrage(panel,id,player,start,dialog,orte,filmstelle){
       }
       ortsrang(hinweisbox,add,sammlung.liste,id,z,teile,urteile,quellen,ersetzen,verknuepfen)
       ersatzwahl(hinweisbox,jetzt,ersetzen)
-      hilfen(add(hinweisbox,'p'),thema)
+      hilfen(add(hinweisbox,'p'),thema,teile[index]||ziel)
       return hinweisbox
      }})
     }
@@ -366,7 +379,7 @@ function bildfrage(panel,id,player,start,dialog,orte,filmstelle){
      const p=document.createElement('p')
      add(p,'b',kategorie[u.art])
      p.append(u.hinweis)
-     hilfen(p,u.thema)
+     hilfen(p,u.thema,teile[i])
      return p
     }
     const btn=add(body,'button',(i+1)+' · '+kategorie[u.art]+' · '+u.hinweis,'satzwahl '+u.art)
@@ -715,12 +728,14 @@ function ortsvergleich(parent,add,id,alt,z,jetzt,teile,urteile,verknuepfen,wechs
 }
 
 // Das Vergleichspaar und alle Einträge im Verlauf teilen sich einen Player.
-function ortskontext(add,player,filmstelle,ersetzen,signal=aktiverTipp.events.signal){
+function ortskontext(add,player,filmstelle,ersetzen,zurAussage,signal=aktiverTipp.events.signal){
  const kino=document.createElement('div')
  kino.className='ortskino'
  signal.addEventListener('abort',stoppen,{once:true})
  player.addEventListener('play',stoppen,{signal})
+ let abbauen
  function stoppen(){
+  abbauen?.()
   kino.querySelector('video')?.pause()
   kino.replaceChildren()
   kino.remove()
@@ -757,8 +772,9 @@ function ortskontext(add,player,filmstelle,ersetzen,signal=aktiverTipp.events.si
   link.target='_blank'
   link.rel='noopener'
   link.onclick=()=>video.pause()
-  video.ontimeupdate=()=>{if(ende&&!video.seeking&&video.currentTime>=ende)video.pause()}
-  video.onplay=()=>{if(ende&&video.currentTime>=ende)video.currentTime=start}
+  const back=add(kino,'button','↩ Zur Aussage zurück','zurAussage')
+  back.onclick=()=>{stoppen();zurAussage()}
+  abbauen=sequenzStopp(video,clip,status,back)
   geschichtsfilm(video,url,status)
   kino.scrollIntoView({block:'nearest'})
  }
@@ -872,7 +888,8 @@ function ortskontext(add,player,filmstelle,ersetzen,signal=aktiverTipp.events.si
    karte.querySelectorAll(':scope > .ortsclip').forEach(el=>el.remove())
    if(suche&&kontext.hidden)return
    const clip=filmstelle(quelle)
-   const ziele=clip.ende?[clip,filmstelle(quelle,true)]:[clip]
+   const bild=filmstelle(quelle,true)
+   const ziele=clip.url===bild.url?[clip]:[clip,bild]
    for(const ziel of ziele){
     const film=add(karte,'button','▶ '+ziel.titel,'ortsclip')
     film.dataset.film=ziel.url

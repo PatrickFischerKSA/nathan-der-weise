@@ -16,7 +16,7 @@ function geschichtsfilm(video,url,status){
  for(const key of ['st','raw','dl'])direkt.searchParams.delete(key)
  const quellen=[direkt.href,url]
  let position=Number(direkt.hash.slice(3).split(',')[0])||0
- let timer,versuch=0,aktiv=true
+ let timer,versuch=0,aktiv=true,gestartet=false
  const retry=document.createElement('button')
  retry.type='button'
  retry.textContent='Erneut versuchen'
@@ -43,6 +43,7 @@ function geschichtsfilm(video,url,status){
  }
  function laden(){
   aktiv=true
+  gestartet=false
   const nr=versuch
   meldung(nr?'Zweiter Ladeversuch …':'Film wird geladen …')
   video.onloadedmetadata=()=>{if(position)video.currentTime=position}
@@ -58,7 +59,10 @@ function geschichtsfilm(video,url,status){
    }else if(!video.error)wechsel()
   })
  }
- video.onplaying=()=>{aktiv=true;clearTimeout(timer);status.hidden=true}
+ video.onplaying=()=>{gestartet=true;aktiv=true;clearTimeout(timer);status.hidden=true}
+ video.addEventListener('canplay',()=>{
+  if(!gestartet&&video.paused&&aktiv&&!status.hidden&&!video.error)meldung('Zum Starten im Film auf ▶ tippen.')
+ })
  video.onwaiting=warten
  video.onseeking=()=>{
   if(video.readyState>=1)position=video.currentTime
@@ -68,4 +72,39 @@ function geschichtsfilm(video,url,status){
   if(video.readyState>=2&&!video.seeking&&!video.error)position=video.currentTime
  })
  laden()
+}
+
+function sequenzStopp(video,clip,status,back){
+ let timer,beendet=false
+ const events=new AbortController()
+ const opt={signal:events.signal}
+ function pruefen(){
+  clearTimeout(timer)
+  if(!video.isConnected||video.seeking||beendet||!Number.isFinite(video.currentTime))return
+  const rest=clip.ende-video.currentTime
+  if(rest<=0.001){
+   beendet=true
+   video.pause()
+   if(rest!==0)video.currentTime=clip.ende
+   status.hidden=false
+   status.textContent='Ausschnitt beendet · '+new Date(clip.ende*1000).toISOString().slice(clip.ende>=3600?11:14,19)
+   if(back.isConnected&&!back.closest('[hidden]')){
+    back.focus({preventScroll:true})
+    back.scrollIntoView({block:'nearest'})
+   }
+  }else if(!video.paused){
+   timer=setTimeout(pruefen,Math.max(10,rest*1000/video.playbackRate))
+  }
+ }
+ video.addEventListener('play',()=>{
+  if(video.currentTime>=clip.ende||beendet)video.currentTime=clip.start
+  if(beendet)status.hidden=true
+  beendet=false
+ },opt)
+ video.addEventListener('seeked',()=>{
+  if(video.currentTime<clip.ende-0.001)beendet=false
+  pruefen()
+ },opt)
+ for(const event of ['playing','timeupdate','pause','ratechange'])video.addEventListener(event,pruefen,opt)
+ return ()=>{events.abort();clearTimeout(timer)}
 }
