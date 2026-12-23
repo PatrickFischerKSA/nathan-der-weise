@@ -136,14 +136,15 @@ function zeigeHoerbelege(body,f,befund,teile,feld,area,wahl,neu){
     liste.onchange=()=>{wahl.set(z.start,+liste.value);neu()}
    }
   }
+  const zurAussage=leseRueckweg(area,teile[z.i]||z)
   for(const obj of [z,z.q].filter(Boolean)){
    const titel=(obj.wort?'Zitat':z.leseart?'Quellenangabe':'Zeitangabe')+' · '+kategorie[obj.art]
    const hinweis=obj.info+(obj.fehlt||'')
    const rueck=()=>area.value===wert?feld.select(obj):area.focus()
    function links(p){
     if(z.leseart){
-     element(p,'button','Im Text nachlesen','wieder').onclick=()=>vergleichLesen(z.leseart,z.zeile)
-     if(obj.wort&&z.tipp)lesetipp(p,z.tipp)
+     element(p,'button','Im Text nachlesen','wieder').onclick=()=>vergleichLesen(z.leseart,null,null,zurAussage,z)
+     if(obj.wort&&z.tipp)lesetipp(p,z.tipp,zurAussage)
      return
     }
     if(obj.fund){
@@ -156,7 +157,7 @@ function zeigeHoerbelege(body,f,befund,teile,feld,area,wahl,neu){
     const p=document.createElement('p')
     element(p,'b',titel)
     p.append(hinweis)
-    if(f.id==='H.4'&&z.wort)lesetauschAnbieten(p,z,area,wert,wahl,teile[z.i]?.satz)
+    if(f.id==='H.4'&&z.wort)lesetauschAnbieten(p,z,area,wert,wahl,teile[z.i]?.satz,zurAussage)
     if(z.wort&&!z.leseart){
      const start=element(p,'button','Zitat im Transkript ersetzen','tauschStart')
      function wechsel(nurVerlauf){
@@ -178,7 +179,8 @@ function zeigeHoerbelege(body,f,befund,teile,feld,area,wahl,neu){
    element(k,'button',titel,'belegStatus '+obj.art).onclick=()=>feld.select(obj)
    element(k,'p',hinweis)
   }
-  if(z.tipp)lesetipp(k,z.tipp)
+  if(z.leseart)element(k,'button','Im Text nachlesen','wieder').onclick=()=>vergleichLesen(z.leseart,null,null,zurAussage,z)
+  if(z.tipp)lesetipp(k,z.tipp,zurAussage)
   if(z.fund)element(k,'button','▶ Original · '+z.fund.label,'wieder').onclick=()=>abspielen(z.fund.start,z.fund.end,'Zitat · '+z.fund.label,()=>area.value===wert?feld.select(z):area.focus())
  }
 }

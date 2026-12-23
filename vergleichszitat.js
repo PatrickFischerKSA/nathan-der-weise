@@ -1,13 +1,24 @@
 'use strict'
 const lesestellen={}
-function vergleichLesen(id,zeile,wechsel=null){
+function vergleichLesen(id,nr,wechsel=null,rueck=leseRueckweg($('antwort-H.4')),z=null){
  schliesseTipp()
  ton.pause()
- const dialog=$(id)
- dialog.showModal()
- dialog.dispatchEvent(new CustomEvent('lesewahl',{detail:wechsel}))
- const ziel=zeile||(id==='ringleser'?dialog.querySelector('[data-vers="2033"]'):$('glaubensfreiheit'))
- ziel.scrollIntoView({block:'center'})
+ const dialog=$(id),zeilen=lesestellen[id]
+ dialog.dispatchEvent(new CustomEvent('lesewahl',{detail:{wechsel,rueck}}))
+ const kontext=z&&zitatKontext(z)
+ const fund=kontext?.treffer
+ const von=kontext?.von??nr??(id==='ringleser'?2033:4)
+ const bis=fund?.bis??(z?Number(z.q.wert.match(/(\d+)\)$/)?.[1]):({1962:1964,2033:2047,2034:2035,2038:2040,2043:2047,2050:2053}[von]||von))
+ const stellen=[]
+ for(const [i,{el,nr}] of zeilen.entries()){
+  if(!(nr>=von&&nr<=bis))continue
+  if(fund){
+   const t=kontext.zeilen[i]
+   stellen.push({el,von:Math.max(0,fund.pos-t.start),bis:fund.ende-t.start})
+  }else stellen.push({el})
+ }
+ if(!stellen.length)dialog.scrollTop=0
+ leseSprung(dialog,stellen,rueck,stellen.length?kontext?.hinweis:'Fundstelle nicht gefunden. Prüfen Sie Absatz oder Versnummer.')
 }
 function pruefeLesestelle(z){
  const q=z.q
@@ -44,7 +55,7 @@ function vergleichsQuellen(leiste,area){
   const taste=element(bar,'button','In Vergleichsantwort übernehmen')
   const abbrechen=element(bar,'button','Abbrechen','leseAbbruch')
   abbrechen.onclick=()=>dialog.close()
-  let zitat='',wechsel=null
+  let zitat='',wechsel=null,rueck
   function modus(auftrag){
    wechsel=auftrag
    abbrechen.hidden=!wechsel
@@ -53,10 +64,10 @@ function vergleichsQuellen(leiste,area){
   }
   if(id==='mendelssohn')$('zumRing').onclick=()=>{
    dialog.close()
-   vergleichLesen('ringleser',null,wechsel)
+   vergleichLesen('ringleser',null,wechsel,rueck)
   }
-  dialog.addEventListener('lesewahl',e=>modus(e.detail))
-  dialog.addEventListener('close',()=>{if(!dialog.open)modus(null)})
+  dialog.addEventListener('lesewahl',e=>{rueck=e.detail.rueck;modus(e.detail.wechsel)})
+  dialog.addEventListener('close',()=>{if(!dialog.open){rueck=null;modus(null)}})
   function auswahl(){
    zitat=''
    taste.disabled=true
@@ -114,9 +125,9 @@ const lesefragen={
  taten:[2043,'die Bewährung im Handeln','Lesen Sie V. 2043–2047. Welche Verhaltensweisen machen die Kraft des Rings für andere sichtbar?'],
  aufschub:[2050,'die spätere Entscheidung','Achten Sie in V. 2050–2053 darauf, wann und durch wen entschieden werden soll.']
 }
-function lesetipp(el,key){
+function lesetipp(el,key,rueck){
  const [nr]=lesefragen[key],id=nr===4?'mendelssohn':'ringleser'
- element(el,'button',nr===4?'Zum Porträt · Abs. 4':'Zur Ringparabel · V. '+nr,'wieder').onclick=()=>vergleichLesen(id,lesestellen[id].find(t=>t.nr===nr)?.el)
+ element(el,'button',nr===4?'Zum Porträt · Abs. 4':'Zur Ringparabel · V. '+nr,'wieder').onclick=()=>vergleichLesen(id,nr,null,rueck)
 }
 function lesemotive(z){
  const w=lesewortlaut(z.wort),m=new Set()
@@ -211,7 +222,7 @@ function pruefeLesebelege(zitate,teile,urteile,verlauf=[]){
 }
 
 
-function lesetauschAnbieten(p,z,area,wert,wahl,satz){
+function lesetauschAnbieten(p,z,area,wert,wahl,satz,rueckweg){
  const start=z.start,ende=z.q?.end??z.end
  const alt=wert.slice(start,ende)
  const zeichen=z.q?wert.slice(z.end,z.q.start).trim():''
@@ -265,8 +276,8 @@ function lesetauschAnbieten(p,z,area,wert,wahl,satz){
   taste.setAttribute('aria-haspopup','dialog')
   taste.onclick=()=>{
    if(area.value!==wert)return
-   const ziel=lesestellen[id].find(t=>t.nr===nr)?.el
-   vergleichLesen(id,ziel,wechsel)
+   const ziel=lesestellen[id].find(t=>t.nr===nr)?.nr
+   vergleichLesen(id,ziel,wechsel,rueckweg)
   }
  }
 }
@@ -406,7 +417,13 @@ function kontextEinblenden(container,z,name){
   feld.hidden=!offen
   if(warnung)warnung.hidden=!offen
   knopf.setAttribute('aria-expanded',String(offen))
-  if(offen&&ziel)feld.scrollTop+=ziel.getBoundingClientRect().top-feld.getBoundingClientRect().top-feld.clientHeight*.27
+  if(offen&&ziel){
+   const position=()=>{
+    if(!feld.hidden&&feld.isConnected)feld.scrollTop+=ziel.getBoundingClientRect().top-feld.getBoundingClientRect().top-feld.clientHeight*.27
+   }
+   position()
+   requestAnimationFrame(position)
+  }
  }
  zeige(false)
  return {knopf,feld,zeige,auswahlzeilen,id:z.leseart}
@@ -445,7 +462,12 @@ function lesevergleichOeffnen({area,start,vorher,alt,neu,rueck,erneut,sammlung,a
  const uebernehmen=element(auswahl,'button','Auswahl als Zitat übernehmen')
  const abbrechen=element(auswahl,'button','Auswahl verwerfen')
  const aktionen=element(dialog,'div','','row')
- element(aktionen,'button',ansehen?'Zur Antwort':'Neues Zitat behalten').onclick=()=>dialog.close()
+ let zurAussage=leseRueckweg(area)
+ element(aktionen,'button','↩ Zur Aussage zurück').onclick=()=>{
+  dialog.close()
+  zurAussage()
+ }
+ if(!ansehen)element(aktionen,'button','Neues Zitat behalten').onclick=()=>dialog.close()
  if(!ansehen)element(aktionen,'button','Ursprüngliches Zitat wiederherstellen').onclick=()=>{
   dialog.close()
   if(rueck.isConnected)rueck.click()
@@ -464,6 +486,7 @@ function lesevergleichOeffnen({area,start,vorher,alt,neu,rueck,erneut,sammlung,a
   return lesebelegeMerken(teile[ziel.i]?.satz,alle,sammlung,ziel)
  },anzeigen(z,teil,u,f,verlauf){
   if(!dialog.open)return
+  zurAussage=leseRueckweg(area,teil)
   const ergebnis=ansehen?{art:'offen',titel:'Ihre bisherigen Textbelege',grund:'Vergleichen Sie die Belege für diese Aussage.',tipp:z?.info}:leseBilanz(vorher,z,teil,u)
   bilanz.className='bilanz '+ergebnis.art
   titel.textContent=ergebnis.titel

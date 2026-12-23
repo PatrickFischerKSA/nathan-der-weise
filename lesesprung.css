@@ -1,0 +1,9 @@
+dialog form.lesekopf{position:sticky;top:0;float:none;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px;background:#fffefa;padding:4px;z-index:3}
+dialog .lesekopf small{flex-basis:100%;font:14px/1.3 system-ui;max-height:14dvh;overflow:auto}
+dialog .lesekopf button.leserueck{background:#173e3a;color:white;font:600 14px/1.25 system-ui;padding:9px 12px}
+dialog .lesefund,#ringleser .verse.lesefund,#religionsring .lesefund{background:#ffdf89;color:#182e29;border-radius:3px}
+dialog .quellwahl span{max-height:12dvh;overflow:auto}
+@media(max-height:500px){
+ dialog .quellwahl{padding:4px;gap:4px}
+ dialog .quellwahl span{flex-basis:120px}
+}

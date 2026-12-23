@@ -134,13 +134,16 @@ function zeigeReligionsbelege(body,area,id,befund,teile,urteile,wahl,wechsel,ver
    const p=element(parent,'p','')
    element(p,'b',(quelle?'Quelle':'Belegkraft')+' · '+(quelle&&!z.q?'Fehlt':kategorie[quelle?z.q.art:art]))
    p.append(' '+(quelle?z.quellenhinweis:hinweis)+' ')
-   if(!quelle&&u&&art!=='richtig')verweis(p,u.thema)
+   if(!quelle&&u&&art!=='richtig')verweis(p,u.thema,teile[i])
    if(quelle&&z.fund){
     const btn=element(p,'button','Fundstelle anzeigen')
     btn.onclick=()=>{
      schliesseTipp()
      area.focus({preventScroll:true})
-     if(z.fund.ring)document.getElementById('religionsring').showModal()
+     if(z.fund.ring){
+      const stellen=z.fund.teile.map(({el,start})=>({el,von:Math.max(0,z.fund.start-start),bis:z.fund.end-start}))
+      return leseSprung(document.getElementById('religionsring'),stellen,leseRueckweg(area,teile[i]||z))
+     }
      z.fund.teile[0].el.scrollIntoView({block:'center'})
      for(const {el} of z.fund.teile)el.animate([{backgroundColor:'#ffdb91'},{backgroundColor:'transparent'}],2800)
     }

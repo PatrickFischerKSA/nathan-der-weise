@@ -158,7 +158,7 @@ function geschichtsFeedback(area,id,aufgabe){
  body.setAttribute('aria-live','polite')
  element(box,'p','Automatischer Inhaltsvergleich auf diesem Gerät. Jahreszahlen, Rollen und Verneinungen können falsch eingeordnet werden. Prüfen Sie die Hinweise am Text.','hint')
  let timer,revision=0,gestartet=-1
- function verweis(parent,thema){
+ function verweis(parent,thema,teil){
   const abschnitt=document.getElementById(id)
   if(abschnitt.closest('#religionen')){
    const ziel=id==='jesus'?document.querySelector('#religionen .glauben section:nth-child('+(thema+1)+')'):document.getElementById('religionen')
@@ -172,8 +172,17 @@ function geschichtsFeedback(area,id,aufgabe){
    if(id==='richter'){
     const belege=element(parent,'a',thema?'Ringparabel · V. 2041–2047 ↗':'Ringparabel · V. 1962–1964 ↗')
     belege.href='index.html?verse='+(thema?'2041-2047':'1962-1964')+'#3.7'
-    belege.target='_blank'
-    belege.rel='noopener'
+    belege.onclick=e=>{
+     if(e.ctrlKey||e.metaKey||e.shiftKey)return
+     e.preventDefault()
+     schliesseTipp()
+     const dialog=document.getElementById('religionsring')
+     const stellen=[...dialog.querySelectorAll('[data-vers]')].filter(el=>{
+      const n=+el.dataset.vers
+      return thema?n>=2041&&n<=2047:n>=1962&&n<=1964
+     }).map(el=>({el}))
+     leseSprung(dialog,stellen,leseRueckweg(area,teil))
+    }
     link.after(' · ',belege)
    }
    return
@@ -236,7 +245,7 @@ function geschichtsFeedback(area,id,aufgabe){
      const p=document.createElement('p')
      element(p,'b',kategorie[u.art])
      p.append(u.hinweis,' ')
-     verweis(p,u.thema)
+     verweis(p,u.thema,teile[i])
      const themen=[...new Set([u.thema,...u.abgedeckt])]
      if(id==='gewalt'&&/1972/.test(teile[i].satz)&&/2023/.test(teile[i].satz))themen.push(2)
      filmHinweis(p,id,themen,()=>{if(area.value===text)feld.select(teile[i]);else area.focus()})

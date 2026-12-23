@@ -95,8 +95,7 @@
   element(leiste,'button','Ringparabel zitieren').onclick=()=>{
    ziel=f.id
    getSelection().removeAllRanges()
-   dialog.showModal()
-   lesetext.querySelector('[data-vers="2043"]').scrollIntoView({block:'center'})
+   leseSprung(dialog,verse.filter(t=>t.nr>=2043&&t.nr<=2047),leseRueckweg(feld))
   }
  }
  const id=location.hash.slice(1)

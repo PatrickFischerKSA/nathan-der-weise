@@ -176,10 +176,10 @@ $('weiter').onclick=()=>{
 $('zurueck').onclick=()=>{ton.pause();zurueck?.()}
 function hoerstelle(el,f,i,rueckweg){
  const [von,bis,name]=f.teile[i]
- if(f.id==='H.4'&&i===1&&!el.classList.contains('zeiten')){
-  element(el,'button','Mendelssohn · Handeln und Glauben','wieder').onclick=()=>{
-   vergleichLesen('mendelssohn')
-  }
+ if(f.id==='H.4'&&!el.classList.contains('zeiten')){
+  element(el,'button','Mendelssohn · Abs. 4','wieder').onclick=()=>vergleichLesen('mendelssohn',4,null,rueckweg)
+  const nr=i===0?2043:2034
+  element(el,'button','Ringparabel · V. '+nr,'wieder').onclick=()=>vergleichLesen('ringleser',nr,null,rueckweg)
  }
  const titel=name+' · '+zeit(Math.floor(von))+'–'+zeit(Math.floor(bis))
  element(el,'button','▶ '+titel,'wieder').onclick=()=>abspielen(von,bis,titel,rueckweg||ruecksprung($('antwort-'+f.id)))
@@ -286,6 +286,9 @@ function feedback(area,f,box){
      element(p,'b',kategorie[u.art])
      p.append(u.hinweis)
      hoerstelle(p,f,u.i,()=>area.value===text?feld.select(teile[j]):area.focus())
+     for(const z of befund.zitate.filter(z=>z.i===j&&z.leseart)){
+      element(p,'button','Zum Beleg · '+zitatKontext(z).ortText,'wieder').onclick=()=>vergleichLesen(z.leseart,null,null,leseRueckweg(area,teile[j]),z)
+     }
      return p
     }
     const b=element(body,'button',kategorie[u.art],'satzwahl '+u.art)
