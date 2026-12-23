@@ -466,6 +466,8 @@ function zeigeTipp(area,mark,zeile,tastatur=false){
  const opt={capture:true,signal:events.signal}
  document.addEventListener('pointerdown',e=>{if(!box.contains(e.target))schliesseTipp()},opt)
  document.addEventListener('focusin',e=>{
+  // Beim Antippen einer Taste im Dialog fokussiert WebKit kurz den Dialog selbst.
+  if(e.target===container&&container.matches('dialog.stadtfilm'))return
   if(e.target!==area&&!box.contains(e.target))schliesseTipp()
  },opt)
  document.addEventListener('keydown',e=>{

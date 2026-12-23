@@ -74,7 +74,7 @@ function bildurteil(id,satz,v,ref,daten){
  return {art,thema,hinweis,abgedeckt:art==='richtig'?abgedeckt:[]}
 }
 
-function bildfrage(panel,id,player,start,dialog,orte,filmstelle,sprung){
+function bildfrage(panel,id,player,dialog,orte,filmstelle,sprung,abspielen){
  const quellen=ortsquellen(orte)
  const key='nathan-geschichte-v1-bild-'+id
  function add(parent,tag,text='',klasse=''){
@@ -95,14 +95,28 @@ function bildfrage(panel,id,player,start,dialog,orte,filmstelle,sprung){
  ortszitate(dialog,panel,area,id,add)
  const sammlung=ortssammlung(key,quellen)
  const feld=markierfeld(area)
+ const abschnitte=[...panel.querySelectorAll(':scope > p')]
+ const videoBox=player.parentElement
+ function aufraeumen(){
+  for(const p of abschnitte){
+   p.classList.remove('ortsfund')
+   if(p.querySelector('mark'))p.textContent=p.textContent
+  }
+  dialog.classList.remove('ortslesemodus')
+  videoBox.append(sprung)
+  sprung.textContent='Zur Verständnisfrage ↓'
+  sprung.onclick=()=>block.scrollIntoView({block:'start'})
+ }
  function ruecksprung(ziel){
   const vorher=area.value
   return ()=>{
    schliesseTipp()
    player.pause()
+   getSelection()?.removeAllRanges()
+   aufraeumen()
    if(ziel&&area.value===vorher)feld.select(ziel)
    else area.focus()
-   area.scrollIntoView({block:'nearest'})
+   area.scrollIntoView({block:'center',behavior:'instant'})
   }
  }
  const speicher=add(block,'div',area.value?'Lokal gespeichert':'Ihre Antwort bleibt in diesem Browser.','hint')
@@ -228,21 +242,44 @@ function bildfrage(panel,id,player,start,dialog,orte,filmstelle,sprung){
  }
  sammeln()
  let revision=0,geprueft=-1,timer
- function hilfen(parent,i,ziel){
-  const rubrik=ortshinweise[id][i][0]
-  const titel=rubrik==='Geschichte'?panel.querySelector('h3'):[...panel.querySelectorAll('h4')].find(el=>el.textContent===rubrik)
-  add(parent,'button','Zum Text · '+rubrik).onclick=()=>{
-   schliesseTipp()
-   titel.scrollIntoView({block:'start'})
-   titel.nextElementSibling.animate([{backgroundColor:'#ffdf95'},{backgroundColor:'transparent'}],3000)
+ function fundstelle(q,ziel,wort='',clip=null){
+  const rueck=ruecksprung(ziel)
+  schliesseTipp()
+  player.pause()
+  aufraeumen()
+  const p=abschnitte.find(p=>p.previousElementSibling.textContent===q.name)
+  if(!p)return
+  const pos=wort?q.text.indexOf(wort):-1
+  if(pos>=0){
+   p.textContent=q.text.slice(0,pos)
+   add(p,'mark',wort)
+   p.append(q.text.slice(pos+wort.length))
+  }else p.classList.add('ortsfund')
+  dialog.classList.add('ortslesemodus')
+  const kopf=dialog.firstElementChild
+  kopf.insertBefore(sprung,kopf.lastElementChild)
+  sprung.textContent=ziel?'↩ Zur Aussage zurück':'↩ Zur Antwort zurück'
+  sprung.onclick=rueck
+  abspielen(clip||filmstelle(q),!!clip)
+  sprung.focus({preventScroll:true})
+  const ausrichten=()=>{
+   if(dialog.open&&sprung.onclick===rueck){
+    const text=p.querySelector('mark')||p
+    text.scrollIntoView({block:'center',behavior:'instant'})
+   }
   }
-  add(parent,'button','▶ Filmstelle wiederholen').onclick=()=>{
-   schliesseTipp()
-   sprung.textContent=ziel?'↩ Zur Aussage zurück':'↩ Zur Antwort zurück'
-   sprung.onclick=ruecksprung(ziel)
-   player.currentTime=start
-   player.play().catch(()=>{})
-   player.scrollIntoView({block:'nearest'})
+  ausrichten()
+  requestAnimationFrame(ausrichten)
+ }
+ function hilfen(parent,i,ziel,beleg=null){
+  const rubrik=ortshinweise[id][i][0]
+  const q=beleg?.quelle?.id===id?beleg.quelle:quellen.find(q=>q.id===id&&q.name.startsWith(rubrik))
+  const wort=beleg?.quelle===q?beleg.wort:''
+  add(parent,'button','Zum Text · '+q.name,'ortstextlink').onclick=()=>fundstelle(q,ziel,wort)
+  const clip=filmstelle(q),bild=filmstelle(q,true)
+  for(const ausschnitt of clip.url===bild.url?[clip]:[clip,bild]){
+   const taste=add(parent,'button','▶ '+ausschnitt.titel,'ortsfilmlink')
+   taste.onclick=()=>fundstelle(q,ziel,wort,ausschnitt)
   }
  }
  async function pruefen(tausch=null){
@@ -340,9 +377,9 @@ function bildfrage(panel,id,player,start,dialog,orte,filmstelle,sprung){
        p.append(hinweis)
        if(!z.quelle)p.append(' '+angabe[1])
       }
+      hilfen(add(hinweisbox,'p'),thema,teile[index]||ziel,ortsquelle(z,quellen))
       ortsrang(hinweisbox,add,sammlung.liste,id,z,teile,urteile,quellen,ersetzen,verknuepfen)
       ersatzwahl(hinweisbox,jetzt,ersetzen)
-      hilfen(add(hinweisbox,'p'),thema,teile[index]||ziel)
       return hinweisbox
      }})
     }
@@ -380,6 +417,11 @@ function bildfrage(panel,id,player,start,dialog,orte,filmstelle,sprung){
      add(p,'b',kategorie[u.art])
      p.append(u.hinweis)
      hilfen(p,u.thema,teile[i])
+     for(const z of belege){
+      if(Math.max(0,teile.findLastIndex(t=>t.start<z.start))!==i)continue
+      const {quelle,wort}=ortsquelle(z,quellen)
+      if(quelle?.id===id)add(p,'button','Zum Beleg · '+quelle.name,'ortsbeleglink').onclick=()=>fundstelle(quelle,teile[i],wort,filmstelle(quelle))
+     }
      return p
     }
     const btn=add(body,'button',(i+1)+' · '+kategorie[u.art]+' · '+u.hinweis,'satzwahl '+u.art)
@@ -397,6 +439,7 @@ function bildfrage(panel,id,player,start,dialog,orte,filmstelle,sprung){
  }
  box.ontoggle=()=>{if(box.open)pruefen()}
  area.oninput=event=>{
+  if(dialog.classList.contains('ortslesemodus'))aufraeumen()
   letzteUrteile=[]
   revision++
   clearTimeout(timer)
@@ -520,7 +563,7 @@ function bildaussagen(antwort,belege=bildbelege(antwort)){
 function bildbelege(antwort){
  const belege=[]
  // Auch ohne Klammer oder bei falscher Quelle bleibt der Auszug fremder Text.
- const muster=/(«[^»\n]+»|„[^“\n]+“|"[^"\n]+"|“[^”\n]+”)(?:[ \t]*(\([^()\n]*\)|\(Ortsinfo\s+„[^“\n]+“,\s*(?:Geschichte des Ortes|Judentum|Christentum|Islam)(?=\s|[.!?,;:]|$)))?/giu
+ const muster=/(«(?:[^«»\n]|«[^»\n]*»)+»|„[^“\n]+“|"[^"\n]+"|“[^”\n]+”)(?:[ \t]*(\([^()\n]*\)|\(Ortsinfo\s+„[^“\n]+“,\s*(?:Geschichte des Ortes|Judentum|Christentum|Islam)(?=\s|[.!?,;:]|$)))?/giu
  for(const m of antwort.matchAll(muster)){
   const start=m.index,end=start+m[1].length
   // Freie Anmerkungen in Klammern gehören zur Antwort.
@@ -774,8 +817,9 @@ function ortskontext(add,player,filmstelle,ersetzen,zurAussage,signal=aktiverTip
   link.onclick=()=>video.pause()
   const back=add(kino,'button','↩ Zur Aussage zurück','zurAussage')
   back.onclick=()=>{stoppen();zurAussage()}
-  abbauen=sequenzStopp(video,clip,status,back)
-  geschichtsfilm(video,url,status)
+  const stopp=sequenzStopp(video,clip,status,back)
+  const beenden=geschichtsfilm(video,url,status)
+  abbauen=()=>{stopp();beenden()}
   kino.scrollIntoView({block:'nearest'})
  }
  return function(karte,name,text,beleg,daten,auswahl=null,preview=null){
@@ -824,6 +868,8 @@ function ortskontext(add,player,filmstelle,ersetzen,zurAussage,signal=aktiverTip
   absatz.className='ortsoriginal'
   // Beim Ziehen darf der Fokus nicht auf den äusseren Filmdialog wechseln.
   absatz.tabIndex=0
+  const zurueck=add(kontext,'button','↩ Zur Aussage zurück','zurAussage')
+  zurueck.onclick=()=>{stoppen();zurAussage()}
   const vorschau=add(kontext,'div','','ortsauswahl')
   const zitat=add(vorschau,'p')
   zitat.setAttribute('aria-live','polite')
@@ -882,7 +928,7 @@ function ortskontext(add,player,filmstelle,ersetzen,zurAussage,signal=aktiverTip
   zeigen(!!auswahl?.classList.contains('ortsdirekt'))
   taste.onclick=()=>{
    zeigen(kontext.hidden)
-   if(!auswahl)karte.scrollIntoView({block:'nearest'})
+   if(!kontext.hidden)(absatz.querySelector('mark')||absatz).scrollIntoView({block:'center'})
   }
   function filme(){
    karte.querySelectorAll(':scope > .ortsclip').forEach(el=>el.remove())

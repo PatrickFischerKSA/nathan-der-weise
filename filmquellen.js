@@ -10,13 +10,14 @@ const freigaben=[
 
 // Die direkte Medienadresse vermeidet die Weiterleitung der Freigabeseite.
 // Bei Ladefehlern bleibt die zuletzt gewählte Filmposition erhalten.
-function geschichtsfilm(video,url,status){
+function geschichtsfilm(video,url,status,autostart=true){
+ const events=new AbortController()
  const direkt=new URL(url)
  direkt.hostname='dl.dropboxusercontent.com'
  for(const key of ['st','raw','dl'])direkt.searchParams.delete(key)
  const quellen=[direkt.href,url]
  let position=Number(direkt.hash.slice(3).split(',')[0])||0
- let timer,versuch=0,aktiv=true,gestartet=false
+ let timer,versuch=0,aktiv=true,gestartet=false,erneut=false
  const retry=document.createElement('button')
  retry.type='button'
  retry.textContent='Erneut versuchen'
@@ -44,25 +45,43 @@ function geschichtsfilm(video,url,status){
  function laden(){
   aktiv=true
   gestartet=false
+  erneut=false
   const nr=versuch
   meldung(nr?'Zweiter Ladeversuch …':'Film wird geladen …')
-  video.onloadedmetadata=()=>{if(position)video.currentTime=position}
+  video.onloadedmetadata=()=>{if(aktiv&&position)video.currentTime=position}
   video.onerror=wechsel
   // Nur einmal springen. Der zusätzliche Medienfragment-Sprung kann WebKit blockieren.
   video.src=quellen[nr].split('#')[0]
+  if(!autostart){
+   meldung('Zum Starten im Film auf ▶ tippen.')
+   return
+  }
   warten()
   video.play().catch(error=>{
-   if(versuch!==nr||!aktiv||!video.isConnected||error.name==='AbortError')return
+   if(versuch!==nr||!aktiv||!video.isConnected)return
+   if(error.name==='AbortError'){
+    if(!gestartet&&video.paused)meldung('Zum Starten im Film auf ▶ tippen.')
+    return
+   }
    if(error.name==='NotAllowedError'){
     clearTimeout(timer)
     meldung('Drücken Sie im Film auf ▶, um die Wiedergabe zu starten.')
    }else if(!video.error)wechsel()
   })
  }
- video.onplaying=()=>{gestartet=true;aktiv=true;clearTimeout(timer);status.hidden=true}
+ video.addEventListener('pause',()=>{erneut=true},{signal:events.signal})
+ video.onplaying=()=>{autostart=true;gestartet=true;aktiv=true;clearTimeout(timer);status.hidden=true}
  video.addEventListener('canplay',()=>{
   if(!gestartet&&video.paused&&aktiv&&!status.hidden&&!video.error)meldung('Zum Starten im Film auf ▶ tippen.')
- })
+ },{signal:events.signal})
+ // WebKit kann den ersten Start beim Sprung nach loadedmetadata unterbrechen.
+ video.addEventListener('seeked',()=>{
+  if(!autostart||!aktiv||gestartet||erneut||!video.paused||video.error||!video.isConnected)return
+  erneut=true
+  video.play().catch(()=>{
+   if(aktiv&&!gestartet&&video.paused)meldung('Zum Starten im Film auf ▶ tippen.')
+  })
+ },{signal:events.signal})
  video.onwaiting=warten
  video.onseeking=()=>{
   if(video.readyState>=1)position=video.currentTime
@@ -70,8 +89,15 @@ function geschichtsfilm(video,url,status){
  }
  video.addEventListener('timeupdate',()=>{
   if(video.readyState>=2&&!video.seeking&&!video.error)position=video.currentTime
- })
+ },{signal:events.signal})
  laden()
+ return ()=>{
+  aktiv=false
+  clearTimeout(timer)
+  events.abort()
+  video.onloadedmetadata=video.onerror=video.onplaying=video.onwaiting=video.onseeking=null
+  video.pause()
+ }
 }
 
 function sequenzStopp(video,clip,status,back,bereit=()=>true){

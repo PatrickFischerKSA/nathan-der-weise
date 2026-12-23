@@ -72,7 +72,7 @@
   }
   const uhr=t=>new Date(t*1000).toISOString().slice(14,19)
   const url=freigaben[nr].replace('&dl=0','&raw=1')+'#t='+start+(ende?','+ende:'')
-  return {url,start,ende,titel:titel+' · '+uhr(start)+(ende?'–'+uhr(ende):'')}
+  return {url,start,ende,id,quelle:stadtbilder.find(b=>b[4]===nr)[3],titel:titel+' · '+uhr(start)+(ende?'–'+uhr(ende):'')}
  }
  const galerie=document.getElementById('stadtbilder')
  const bild=galerie.querySelector('img')
@@ -103,7 +103,7 @@
  link.onclick=e=>{
   if(e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return
   e.preventDefault()
-  const [datei,titel,,quelle,,start,ende]=stadtbilder[index]
+  const [datei]=stadtbilder[index]
   const dialog=document.createElement('dialog')
   dialog.className='stadtfilm'
   dialog.setAttribute('aria-labelledby','stadtfilmtitel')
@@ -111,7 +111,6 @@
   kopf.className='row'
   const name=document.createElement('h2')
   name.id='stadtfilmtitel'
-  name.textContent=titel+' · '+[start,ende].map(t=>new Date(t*1000).toISOString().slice(14,19)).join('–')
   const zu=document.createElement('button')
   zu.textContent='Schliessen'
   zu.onclick=()=>dialog.close()
@@ -119,16 +118,12 @@
   const player=document.createElement('video')
   player.controls=true
   player.playsInline=true
-  player.poster=bild.src
-  player.setAttribute('aria-label',quelle)
   const status=document.createElement('p')
   status.setAttribute('role','status')
   status.textContent='Film wird geladen …'
   const direkt=document.createElement('a')
-  direkt.href=link.href
   direkt.target='_blank'
   direkt.rel='noopener'
-  direkt.textContent=quelle+' · Direktlink ↗'
   const inhalt=document.createElement('div')
   inhalt.className='stadtfilminhalt'
   const film=document.createElement('div')
@@ -138,9 +133,21 @@
   const sprung=document.createElement('button')
   sprung.className='zurBildfrage'
   sprung.textContent='Zur Verständnisfrage ↓'
-  const frage=bildfrage(panel,datei,player,start,dialog,orte,filmstelle,sprung)
+  let abbauen
+  // Beim Wechsel der Quelle auch die bisherige Stoppzeit und Ladeversuche lösen.
+  function abspielen(clip,autostart=true){
+   abbauen?.()
+   name.textContent=clip.titel
+   player.setAttribute('aria-label',clip.titel)
+   player.poster='jerusalem/'+clip.id+'.jpg'
+   direkt.href=clip.url
+   direkt.textContent=clip.quelle+' · Direktlink ↗'
+   const stopp=sequenzStopp(player,clip,status,sprung)
+   const beenden=geschichtsfilm(player,clip.url,status,autostart)
+   abbauen=()=>{stopp();beenden()}
+  }
+  const frage=bildfrage(panel,datei,player,dialog,orte,filmstelle,sprung,abspielen)
   sprung.onclick=()=>frage.scrollIntoView({block:'start'})
-  const abbauen=sequenzStopp(player,{start,ende},status,sprung)
   film.append(sprung)
   inhalt.append(film,panel)
   dialog.append(kopf,inhalt)
@@ -156,7 +163,7 @@
    dialog.remove()
    link.focus({preventScroll:true})
   }
-  geschichtsfilm(player,link.href,status)
+  abspielen(filmstelle({id:datei},true))
  }
  function oeffneBildfrage(){
   const ziel=stadtbilder.findIndex(([id])=>location.hash==='#bild-'+id)

@@ -482,3 +482,22 @@ dialog.fortschritt{width:min(92vw,490px);max-height:85dvh;overflow:auto;overscro
 .ortsfilmwahl{display:flex;gap:8px;margin:8px 0}
 .ortsfilmwahl button{flex:1;font-size:14px;padding:7px}
 .ortsfilmwahl button[aria-pressed=true]{background:var(--ink);color:white}
+
+/* Die Rückkehr bleibt auch beim Lesen längerer Ortsinformationen erreichbar. */
+.stadtfilm.ortslesemodus>.row{display:flex;flex-wrap:wrap;gap:5px;align-items:center}
+.stadtfilm.ortslesemodus h2{flex:1 1 200px;font-size:18px;margin:0}
+.stadtfilm.ortslesemodus>.row button{font-size:14px;padding:8px;margin:0}
+.stadtfilm .ortsinfo>p.ortsfund,.stadtfilm .ortsinfo>p mark{background:#ffdf95;color:#172e2a;border-radius:3px}
+.stadtfilm .ortsinfo>p mark{user-select:text;-webkit-user-select:text}
+.stadtfilm .zurAussage{background:#173e3a;color:white;font-size:14px;padding:8px 10px}
+.stadtfilm.ortslesemodus .stadtfilminhalt{overflow:hidden;align-items:stretch}
+.stadtfilm.ortslesemodus .ortsinfo,.stadtfilm.ortslesemodus .stadtfilmvideo{overflow:auto;overscroll-behavior:contain;position:static}
+@media(max-width:800px){
+ .stadtfilm.ortslesemodus h2{flex-basis:100%;font-size:16px}
+ .stadtfilm.ortslesemodus .stadtfilmvideo video{max-height:25dvh}
+}
+@media(max-height:540px) and (min-width:550px){
+ .stadtfilm.ortslesemodus .stadtfilminhalt{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:minmax(0,1fr)}
+ .stadtfilm.ortslesemodus .stadtfilmvideo video{max-height:45dvh}
+ .stadtfilm.ortslesemodus h2{flex-basis:170px}
+}
